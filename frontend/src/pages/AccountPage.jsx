@@ -6,7 +6,42 @@ import { dateShort, peso } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
 
-const NEXT = ['Edit personal information', 'Saved delivery addresses', 'Payment transactions', 'Appointments: order pickup and care consultation', 'Return and refund requests', 'Your product reviews'];
+const NEXT = ['Edit personal information', 'Saved delivery addresses', 'Appointments: order pickup and care consultation', 'Return and refund requests', 'Your product reviews'];
+
+function Payments() {
+  const { data, loading, error, reload } = useApi('/account/payments');
+  return (
+    <section className="mt-14" aria-labelledby="payments-title">
+      <h2 id="payments-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Payments</h2>
+      <div className="mt-5">
+        {loading && <LoadingBlock label="Loading payments" />}
+        {error && <ErrorBlock message={error} onRetry={reload} />}
+        {data?.items.length === 0 && <EmptyBlock title="No payments yet">Payments you make for your orders will show here.</EmptyBlock>}
+        {data?.items.length > 0 && (
+          <div className="overflow-x-auto rounded-tag border border-line">
+            <table className="w-full min-w-[34rem] text-left">
+              <caption className="sr-only">Payment transactions</caption>
+              <thead className="bg-shelf text-sm text-mute">
+                <tr><th scope="col" className="px-4 py-3 font-semibold">Date</th><th scope="col" className="px-4 py-3 font-semibold">Order</th><th scope="col" className="px-4 py-3 font-semibold">Reference</th><th scope="col" className="px-4 py-3 font-semibold">Status</th><th scope="col" className="px-4 py-3 text-right font-semibold">Amount</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {data.items.map((p) => (
+                  <tr key={p.id}>
+                    <td className="px-4 py-3 text-mute">{dateShort(p.paidAt ?? p.createdAt)}</td>
+                    <td className="px-4 py-3"><Link to={`/account/orders/${p.orderNumber}`} className="font-semibold text-tag underline decoration-glass/30 underline-offset-4 tabular">{p.orderNumber}</Link></td>
+                    <td className="max-w-[12rem] truncate px-4 py-3 text-sm text-mute tabular" title={p.providerSessionId}>{p.providerSessionId}</td>
+                    <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
+                    <td className="px-4 py-3 text-right font-semibold text-tag tabular">{peso(p.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function AccountPage() {
   const { user, logout } = useAuth();
@@ -48,6 +83,8 @@ export default function AccountPage() {
           <p className="mt-3 text-sm text-mute">BH-1001 and BH-1002 are sample orders. New orders are kept until the backend restarts.</p>
         </div>
       </section>
+
+      <Payments />
 
       <section className="mt-14" aria-labelledby="next-title">
         <h2 id="next-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Coming in the next phases</h2>

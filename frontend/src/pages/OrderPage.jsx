@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { CheckCircle2, ChevronLeft, CreditCard } from 'lucide-react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, ChevronLeft } from 'lucide-react';
+import PaymentPanel from '../components/PaymentPanel.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, ORDER_STATUS, peso } from '../lib/format.js';
@@ -10,7 +11,10 @@ import { btn, EmptyBlock, ErrorBlock, LoadingBlock } from '../components/ui.jsx'
 const STEPS = ['pending', 'processing', 'shipped', 'out_for_delivery', 'delivered'];
 
 function Progress({ order }) {
-  if (order.status === 'cancelled') return <p className="text-mute">This order was cancelled. Its items went back on the shelf.</p>;
+  if (order.status === 'cancelled') {
+    const lapsed = order.statusHistory?.some((h) => h.reason === 'payment_expired');
+    return <p className="text-mute">{lapsed ? 'The checkout link expired before payment, so this order was cancelled.' : 'This order was cancelled.'} Its items went back on the shelf.</p>;
+  }
   const at = STEPS.indexOf(order.status);
   return (
     <ol className="grid gap-2 sm:grid-cols-5">
@@ -53,6 +57,8 @@ function CancelOrder({ order, onCancelled }) {
 export default function OrderPage() {
   const { number } = useParams();
   const { state } = useLocation();
+  const [search] = useSearchParams();
+  const returning = search.get('payment') === 'return';
   const { data, loading, error, status, reload } = useApi(`/account/orders/${number}`);
   const [updated, setUpdated] = useState(null);
 
@@ -79,7 +85,7 @@ export default function OrderPage() {
           <CheckCircle2 className="size-6 shrink-0 text-ok" aria-hidden="true" />
           <div>
             <p className="text-lg font-bold text-tag">Order placed. Your lots are held for you.</p>
-            <p className="text-mute">We'll prepare it once payment is confirmed.</p>
+            <p className="text-mute">Pay below to confirm it. We start preparing once payment is confirmed.</p>
           </div>
         </div>
       )}
@@ -113,14 +119,7 @@ export default function OrderPage() {
         </section>
 
         <aside className="space-y-8">
-          {o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && (
-            <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
-              <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
-              <p className="mt-2 text-sm">Online payment opens here once Xendit is connected.</p>
-              <button type="button" disabled className={`${btn.bid} mt-3 w-full`}>Pay {peso(o.total)} with Xendit</button>
-              <p className="mt-2 text-xs text-tag-mute">Pending configuration: Xendit test keys.</p>
-            </section>
-          )}
+          <PaymentPanel order={o} onOrder={setUpdated} returning={returning} />
           <section aria-labelledby="ship-title">
             <h2 id="ship-title" className="font-condensed text-xl font-extrabold uppercase text-tag">Delivery</h2>
             <address className="mt-2 not-italic text-glass">{a.fullName}<br />{a.phone}<br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</address>

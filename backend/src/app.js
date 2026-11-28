@@ -9,8 +9,9 @@ import { authRouter } from './routes/auth.js';
 import { accountRouter } from './routes/account.js';
 import { contentRouter } from './routes/content.js';
 import { ordersRouter } from './routes/orders.js';
+import { paymentsRouter } from './routes/payments.js';
 
-export function createApp({ store, config }) {
+export function createApp({ store, config, payments }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -21,8 +22,15 @@ export function createApp({ store, config }) {
     app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: 'mock' }));
-  app.use('/api', catalogRouter(store), cartRouter(store), authRouter(store, config), ordersRouter(store, config), accountRouter(store, config), contentRouter(store));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: 'mock', payments: payments.mode }));
+  app.use('/api',
+    catalogRouter(store),
+    cartRouter(store),
+    authRouter(store, config),
+    ordersRouter(store, config),
+    paymentsRouter(store, config, payments),
+    accountRouter(store, config),
+    contentRouter(store));
 
   app.use(notFound);
   app.use(errorHandler);

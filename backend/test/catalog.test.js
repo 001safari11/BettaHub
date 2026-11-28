@@ -7,7 +7,7 @@ describe('catalog API', () => {
     const { app } = makeApp();
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', dataSource: 'mock' });
+    expect(res.body).toEqual({ status: 'ok', dataSource: 'mock', payments: 'demo' });
   });
 
   it('lists only active products', async () => {

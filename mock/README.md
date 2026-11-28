@@ -14,6 +14,7 @@ BettaHub has no database yet. The backend loads these JSON files at startup and 
 | `store-info.json` | Business contact details and social links | settings |
 | `users.json` | Demo accounts (bcrypt-hashed passwords) | `profiles` + auth |
 | `orders.json` | Sample orders with item snapshots | `orders`, `order_items` |
+| `payments.json` | Payment records for the sample orders | `payments` |
 
 ## Rules
 

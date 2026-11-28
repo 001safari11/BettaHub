@@ -5,6 +5,7 @@ import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { quoteCart } from './cart.js';
+import { releaseStock } from '../payments/settle.js';
 
 const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
 
@@ -28,13 +29,19 @@ const placeBody = z.object({
 
 const CANCELLABLE = new Set(['pending', 'processing']);
 
-function publicOrder(store, o) {
+export function publicOrder(store, o) {
   const method = store.shippingMethods.find((m) => m.id === o.shippingMethodId);
   const { clientRequestId: _c, userId: _u, ...rest } = o;
+  const latest = store.payments
+    .filter((p) => p.orderId === o.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   return {
     ...rest,
     items: o.items.map((i) => ({ ...i, lineTotal: i.lineTotal ?? i.unitPrice * i.quantity })),
     shippingMethod: method ? { id: method.id, provider: method.provider, name: method.name, etaText: method.etaText } : null,
+    payment: latest
+      ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }
+      : null,
   };
 }
 
@@ -118,10 +125,9 @@ export function ordersRouter(store, config) {
         ? 'This order is already cancelled.'
         : 'This order can no longer be cancelled here. Request a refund instead.');
     }
-    for (const item of order.items) {
-      const product = store.products.find((p) => p.id === item.productId);
-      if (product) product.stock += item.quantity;
-    }
+    releaseStock(store, order);
+    // Any open checkout for this order is abandoned with it.
+    for (const p of store.payments) if (p.orderId === order.id && p.status === 'pending') p.status = 'expired';
     const now = new Date().toISOString();
     order.status = 'cancelled';
     order.statusHistory = [...(order.statusHistory ?? []), { status: 'cancelled', at: now }];

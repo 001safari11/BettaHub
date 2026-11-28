@@ -1,0 +1,16 @@
+[
+  {
+    "id": "pay-sample-1001", "orderId": "ord-1001", "userId": "usr-customer",
+    "provider": "xendit", "providerSessionId": "ps-sample00000000000000001001",
+    "amount": 1480, "currency": "PHP", "status": "paid", "checkoutUrl": null,
+    "expiresAt": "2026-11-01T11:12:00+08:00", "paidAt": "2026-11-01T10:20:00+08:00",
+    "createdAt": "2026-11-01T10:12:30+08:00", "updatedAt": "2026-11-01T10:20:00+08:00"
+  },
+  {
+    "id": "pay-sample-1002", "orderId": "ord-1002", "userId": "usr-customer",
+    "provider": "xendit", "providerSessionId": "ps-sample00000000000000001002",
+    "amount": 760, "currency": "PHP", "status": "paid", "checkoutUrl": null,
+    "expiresAt": "2026-11-20T16:40:00+08:00", "paidAt": "2026-11-20T15:47:00+08:00",
+    "createdAt": "2026-11-20T15:40:30+08:00", "updatedAt": "2026-11-20T15:47:00+08:00"
+  }
+]

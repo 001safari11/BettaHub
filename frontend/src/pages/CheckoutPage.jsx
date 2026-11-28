@@ -126,7 +126,7 @@ export default function CheckoutPage() {
             ) : (
               <Link to="/login" state={{ from: '/checkout' }} className={`${btn.tag} mt-4 w-full py-3.5 text-lg`}>Log in to place order</Link>
             )}
-            <p className="mt-2 text-sm text-tag-mute">You'll pay online on the next screen once Xendit is connected. Placing the order holds the stock for you.</p>
+            <p className="mt-2 text-sm text-tag-mute">You pay on the next screen. Placing the order holds the stock while checkout is open.</p>
           </OrderSummary>
         </div>
       </form>

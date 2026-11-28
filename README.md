@@ -39,6 +39,8 @@ cd frontend; npm run lint; npm run build
 - Cart with server-side pricing, stock checks, promo codes and courier fees
 - Checkout places a real order (customers must log in): the server re-checks stock, reduces it, saves a copy of each item's name and price, and ignores duplicate submits
 - Order page with progress, delivery details and cancel (unpaid orders only; stock goes back on sale)
+- Online payment through Xendit Payment Sessions: Pay opens checkout, and the order is marked paid only after the server confirms with Xendit. Expired checkouts cancel the order and release stock. Payment history is on the account page
+- Without Xendit keys the backend runs **demo payments**: the Pay button opens `/pay/demo/...`, where you can simulate a successful or expired payment
 - One login page for customers and admins, signup, role-based redirect
 - Customer account with order history and tracking numbers; admin overview with low stock and recent orders
 - About, contact form, FAQ, policies, footer
@@ -48,8 +50,25 @@ cd frontend; npm run lint; npm run build
 | Integration | Status |
 | ----------- | ------ |
 | Supabase database | Not set up: data comes from `mock/`, and signups and messages reset when the backend restarts |
-| Xendit payments | Not connected: orders stay "Unpaid" and the Pay button is disabled. Unpaid orders hold their stock until cancelled |
+| Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Not connected: password reset shows a notice and sends nothing |
 | Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |
 | Live chat | Interface placeholder only |
 | Business details, photos | Placeholders in `mock/store-info.json`; fish are drawn illustrations |
+
+## Turning on Xendit test mode
+
+1. In the Xendit Dashboard, switch to **Test mode** and create a secret API key with write access to payments. Live keys (`xnd_production_…`) are refused outside production.
+2. In **Settings → Webhooks**, copy the verification token, and set the Payment Session webhook URL to `https://<your-backend>/api/payments/xendit/webhook`. Xendit can't reach `localhost`, so use your Render URL or a tunnel.
+3. Put both in `backend/.env` (never in the frontend or the repo):
+
+   ```
+   XENDIT_SECRET_KEY=xnd_development_...
+   XENDIT_WEBHOOK_TOKEN=...
+   ```
+
+4. Restart the backend. It logs `[payments] Xendit test mode`.
+
+Even without a webhook, the order page asks the server to check the payment with Xendit when the buyer comes back. Xendit only redirects buyers back to HTTPS addresses, so on `http://localhost` the buyer returns to the order page by hand.
+
+How payments are trusted: the amount always comes from the server's order total. A webhook only tells the server to look, and the server then asks Xendit's API for the session status and amount before marking an order paid. Repeated webhooks change nothing, and a mismatched amount is held as "Needs review".

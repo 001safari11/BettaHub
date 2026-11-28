@@ -11,6 +11,7 @@ import CheckoutPage from './pages/CheckoutPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import OrderPage from './pages/OrderPage.jsx';
+import DemoPayPage from './pages/DemoPayPage.jsx';
 import { ForgotPasswordPage, LoginPage, SignupPage } from './pages/AuthPages.jsx';
 import { AboutPage, ContactPage, NotFoundPage, PolicyPage } from './pages/InfoPages.jsx';
 
@@ -34,6 +35,7 @@ export default function App() {
               <Route path="policies/:slug" element={<PolicyPage />} />
               <Route path="account" element={<RequireRole role="customer"><AccountPage /></RequireRole>} />
               <Route path="account/orders/:number" element={<RequireRole role="customer"><OrderPage /></RequireRole>} />
+              <Route path="pay/demo/:sessionId" element={<RequireRole role="customer"><DemoPayPage /></RequireRole>} />
               <Route path="admin" element={<RequireRole role="admin"><AdminPage /></RequireRole>} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

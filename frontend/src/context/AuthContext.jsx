@@ -8,10 +8,12 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) { setReady(true); return; }
+    const checked = localStorage.getItem(TOKEN_KEY);
+    if (!checked) { setReady(true); return; }
     api.get('/auth/me')
       .then((res) => setUser(res.data.user))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      // Only forget the token we checked: a newer login may have replaced it meanwhile.
+      .catch(() => { if (localStorage.getItem(TOKEN_KEY) === checked) localStorage.removeItem(TOKEN_KEY); })
       .finally(() => setReady(true));
   }, []);
 
