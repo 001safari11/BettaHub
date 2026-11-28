@@ -9,6 +9,7 @@ import CartToast from './CartToast.jsx';
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/shop', label: 'Shop' },
+  { to: '/appointments', label: 'Book a visit' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ];

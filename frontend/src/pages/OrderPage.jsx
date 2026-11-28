@@ -126,6 +126,9 @@ export default function OrderPage() {
             <p className="mt-3 text-mute">{o.shippingMethod ? `${o.shippingMethod.provider} · ${o.shippingMethod.etaText}` : 'Courier not set'}</p>
             <p className="text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span></p>
           </section>
+          {o.paymentStatus === 'paid' && o.status === 'processing' && (
+            <p className="text-mute">Rather collect it yourself? <Link to={`/appointments?type=pickup&order=${o.number}`} className={btn.link}>Book a pickup time</Link></p>
+          )}
           {cancellable && <CancelOrder order={o} onCancelled={setUpdated} />}
         </aside>
       </div>

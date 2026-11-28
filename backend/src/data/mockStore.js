@@ -12,6 +12,8 @@ const FILES = {
   storeInfo: 'store-info.json',
   users: 'users.json',
   orders: 'orders.json',
+  appointments: 'appointments.json',
+  appointmentSettings: 'appointment-settings.json',
   payments: 'payments.json',
 };
 

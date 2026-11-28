@@ -6,7 +6,7 @@ import { dateShort, peso } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
 
-const NEXT = ['Edit personal information', 'Saved delivery addresses', 'Appointments: order pickup and care consultation', 'Return and refund requests', 'Your product reviews'];
+const NEXT = ['Edit personal information', 'Saved delivery addresses', 'Return and refund requests', 'Your product reviews'];
 
 function Payments() {
   const { data, loading, error, reload } = useApi('/account/payments');
@@ -82,6 +82,14 @@ export default function AccountPage() {
           )}
           <p className="mt-3 text-sm text-mute">BH-1001 and BH-1002 are sample orders. New orders are kept until the backend restarts.</p>
         </div>
+      </section>
+
+      <section className="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-line py-6" aria-labelledby="visit-title">
+        <div>
+          <h2 id="visit-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Appointments</h2>
+          <p className="text-mute">Book order pickup or a care consultation, and manage your bookings.</p>
+        </div>
+        <Link to="/appointments" className={btn.tag}>Your appointments</Link>
       </section>
 
       <Payments />

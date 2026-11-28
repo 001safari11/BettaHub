@@ -22,3 +22,24 @@ export const ORDER_STATUS = {
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 };
+
+// Appointments are always shown in shop time (Manila), whatever the visitor's device says.
+const SHOP_TZ = 'Asia/Manila';
+export const shopDateLong = (iso) => new Date(iso).toLocaleDateString('en-PH', { timeZone: SHOP_TZ, weekday: 'long', month: 'long', day: 'numeric' });
+export const shopTime = (iso) => new Date(iso).toLocaleTimeString('en-PH', { timeZone: SHOP_TZ, hour: 'numeric', minute: '2-digit' });
+export const shopDay = (ymd) => {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  return {
+    weekday: d.toLocaleDateString('en-PH', { timeZone: 'UTC', weekday: 'short' }),
+    day: d.toLocaleDateString('en-PH', { timeZone: 'UTC', day: 'numeric' }),
+    month: d.toLocaleDateString('en-PH', { timeZone: 'UTC', month: 'short' }),
+  };
+};
+
+export const APPOINTMENT_STATUS = {
+  pending: 'Awaiting confirmation',
+  approved: 'Confirmed',
+  rejected: 'Declined',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
+};

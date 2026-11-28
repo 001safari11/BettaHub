@@ -11,6 +11,7 @@ import { contentRouter } from './routes/content.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { adminRouter } from './routes/admin.js';
+import { appointmentsRouter } from './routes/appointments.js';
 
 export function createApp({ store, config, payments }) {
   const app = express();
@@ -32,6 +33,7 @@ export function createApp({ store, config, payments }) {
     paymentsRouter(store, config, payments),
     accountRouter(store, config),
     adminRouter(store, config),
+    appointmentsRouter(store, config),
     contentRouter(store));
 
   app.use(notFound);

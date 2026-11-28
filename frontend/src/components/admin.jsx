@@ -9,6 +9,7 @@ const TABS = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/products', label: 'Products' },
+  { to: '/admin/appointments', label: 'Appointments' },
   { to: '/admin/customers', label: 'Customers' },
   { to: '/admin/payments', label: 'Payments' },
 ];

@@ -1,0 +1,21 @@
+{
+  "timezone": "Asia/Manila",
+  "utcOffsetMinutes": 480,
+  "types": {
+    "pickup": { "label": "Order pickup", "description": "Collect a paid order at the shop.", "durationMinutes": 30, "capacity": 2 },
+    "consultation": { "label": "Care consultation", "description": "Talk to us about tank setup, illness or breeding.", "durationMinutes": 60, "capacity": 1 }
+  },
+  "weeklyHours": {
+    "mon": [{ "start": "10:00", "end": "18:00" }],
+    "tue": [{ "start": "10:00", "end": "18:00" }],
+    "wed": [{ "start": "10:00", "end": "18:00" }],
+    "thu": [{ "start": "10:00", "end": "18:00" }],
+    "fri": [{ "start": "10:00", "end": "18:00" }],
+    "sat": [{ "start": "10:00", "end": "18:00" }],
+    "sun": []
+  },
+  "closedDates": ["2026-12-25", "2026-12-30", "2027-01-01"],
+  "bookingWindowDays": 30,
+  "minNoticeHours": 2,
+  "changeCutoffHours": 12
+}

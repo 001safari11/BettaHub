@@ -16,6 +16,9 @@ import AdminOrderDetail from './pages/admin/AdminOrderDetail.jsx';
 import AdminProducts from './pages/admin/AdminProducts.jsx';
 import AdminProductForm from './pages/admin/AdminProductForm.jsx';
 import { AdminCustomers, AdminPayments } from './pages/admin/AdminPeople.jsx';
+import AdminAppointments from './pages/admin/AdminAppointments.jsx';
+import AdminScheduleSettings from './pages/admin/AdminScheduleSettings.jsx';
+import AppointmentsPage from './pages/AppointmentsPage.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import DemoPayPage from './pages/DemoPayPage.jsx';
 import { ForgotPasswordPage, LoginPage, SignupPage } from './pages/AuthPages.jsx';
@@ -38,6 +41,7 @@ export default function App() {
               <Route path="forgot-password" element={<ForgotPasswordPage />} />
               <Route path="about" element={<AboutPage />} />
               <Route path="contact" element={<ContactPage />} />
+              <Route path="appointments" element={<AppointmentsPage />} />
               <Route path="policies/:slug" element={<PolicyPage />} />
               <Route path="account" element={<RequireRole role="customer"><AccountPage /></RequireRole>} />
               <Route path="account/orders/:number" element={<RequireRole role="customer"><OrderPage /></RequireRole>} />
@@ -49,6 +53,8 @@ export default function App() {
                 <Route path="products" element={<AdminProducts />} />
                 <Route path="products/new" element={<AdminProductForm />} />
                 <Route path="products/:id" element={<AdminProductForm />} />
+                <Route path="appointments" element={<AdminAppointments />} />
+                <Route path="appointments/settings" element={<AdminScheduleSettings />} />
                 <Route path="customers" element={<AdminCustomers />} />
                 <Route path="payments" element={<AdminPayments />} />
               </Route>

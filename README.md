@@ -43,9 +43,11 @@ cd frontend; npm run lint; npm run build
 - Without Xendit keys the backend runs **demo payments**: the Pay button opens `/pay/demo/...`, where you can simulate a successful or expired payment
 - One login page for customers and admins, signup, role-based redirect
 - Customer account with order history, tracking numbers and payment history
+- Appointments (`/appointments`): customers book **order pickup** (for a paid order that has not shipped) or a **care consultation**, pick a day and time in Manila time, and cancel or reschedule up to 12 hours before. Slots respect opening hours, closed dates, a 2-hour minimum notice and per-slot capacity; a full slot cannot be double-booked
 - Admin (`/admin`, log in as the demo admin):
   - **Orders:** search and filter, then move orders Processing → Shipped (tracking number required) → Out for delivery → Delivered. Only valid next steps are offered. Cancelling releases stock; cancelling a paid order needs a reason and marks it "Refund due"
   - **Products:** create, edit, deactivate/reactivate, adjust stock with a reason (logged), manage categories. Products are never deleted, so past orders keep their details
+  - **Appointments:** approve, decline (with a reason the customer sees), complete or cancel requests; edit opening hours, closed dates, slot length, capacity and booking rules
   - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
 - About, contact form, FAQ, policies, footer
 

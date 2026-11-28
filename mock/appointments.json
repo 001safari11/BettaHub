@@ -1,0 +1,13 @@
+[
+  {
+    "id": "apt-sample-1001", "number": "AP-1001", "userId": "usr-customer",
+    "type": "consultation", "startsAt": "2026-11-14T03:00:00.000Z", "endsAt": "2026-11-14T04:00:00.000Z",
+    "status": "completed", "orderId": null, "notes": "Sample: first tank setup questions.",
+    "history": [
+      { "status": "pending", "at": "2026-11-10T06:00:00.000Z" },
+      { "status": "approved", "at": "2026-11-10T08:00:00.000Z", "by": "usr-admin" },
+      { "status": "completed", "at": "2026-11-14T04:05:00.000Z", "by": "usr-admin" }
+    ],
+    "createdAt": "2026-11-10T06:00:00.000Z"
+  }
+]
