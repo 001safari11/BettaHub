@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ChevronLeft } from 'lucide-react';
 import PaymentPanel from '../components/PaymentPanel.jsx';
+import RefundPanel from '../components/RefundPanel.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, ORDER_STATUS, peso } from '../lib/format.js';
@@ -129,6 +130,7 @@ export default function OrderPage() {
           {o.paymentStatus === 'paid' && o.status === 'processing' && (
             <p className="text-mute">Rather collect it yourself? <Link to={`/appointments?type=pickup&order=${o.number}`} className={btn.link}>Book a pickup time</Link></p>
           )}
+          <RefundPanel key={o.refund?.status ?? 'none'} order={o} onChange={() => { setUpdated(null); reload(); }} />
           {cancellable && <CancelOrder order={o} onCancelled={setUpdated} />}
         </aside>
       </div>

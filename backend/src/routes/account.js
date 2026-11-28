@@ -15,6 +15,8 @@ export function accountRouter(store, config) {
       totalSales: store.orders.filter((o) => o.paymentStatus === 'paid').reduce((s, o) => s + o.total, 0),
       pendingPayments: store.orders.filter((o) => o.paymentStatus === 'unpaid' && o.status !== 'cancelled').length,
       pendingAppointments: store.appointments.filter((a) => a.status === 'pending').length,
+      openRefunds: store.refundRequests.filter((r) => r.status === 'pending' || r.status === 'approved').length,
+      newMessages: store.contactMessages.filter((m) => m.status === 'new').length,
       lowStock: active
         .filter((p) => p.stock <= LOW_STOCK)
         .sort((a, b) => a.stock - b.stock || a.lot - b.lot)

@@ -8,6 +8,7 @@ import Jar from '../components/art/Jar.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import { specRows, StockLine } from '../components/LotTag.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, QuantityStepper, SampleNote } from '../components/ui.jsx';
+import ReviewForm from '../components/ReviewForm.jsx';
 
 function Stars({ value, label }) {
   return (
@@ -23,7 +24,7 @@ export default function ProductPage() {
   const { add } = useCart();
   const [qty, setQty] = useState(1);
 
-  if (loading) return <LoadingBlock label="Lighting the jar" />;
+  if (loading && !data) return <LoadingBlock label="Lighting the jar" />;
   if (status === 404) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20">
@@ -86,15 +87,16 @@ export default function ProductPage() {
       <section className="mt-20" aria-labelledby="reviews-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="reviews-title" className="font-condensed text-4xl font-extrabold uppercase text-tag">Reviews</h2>
-          {reviews.length > 0 && <SampleNote>Sample reviews</SampleNote>}
+          {reviews.some((r) => r.sample) && <SampleNote>Reviews marked "Sample" are placeholders</SampleNote>}
         </div>
+        <ReviewForm product={p} onPosted={reload} />
         {reviews.length === 0 ? (
           <p className="mt-4 text-mute">No reviews for this lot yet. Buyers can review after delivery.</p>
         ) : (
           <ul className="mt-6 divide-y divide-line border-y border-line">
             {reviews.map((r) => (
               <li key={r.id} className="grid gap-2 py-6 sm:grid-cols-[12rem_1fr]">
-                <div className="text-sm text-mute"><p className="font-semibold text-glass">{r.authorName}</p><p>{dateShort(r.createdAt)}</p></div>
+                <div className="text-sm text-mute"><p className="font-semibold text-glass">{r.authorName}</p><p>{dateShort(r.createdAt)}</p>{r.sample ? <p className="mt-1 text-xs text-warn">Sample</p> : <p className="mt-1 text-xs text-ok">Verified buyer</p>}</div>
                 <div><Stars value={r.rating} label={`${r.rating} out of 5`} /><p className="mt-2 max-w-prose text-tag">{r.body}</p></div>
               </li>
             ))}

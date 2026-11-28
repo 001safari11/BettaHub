@@ -91,7 +91,7 @@ export function catalogRouter(store) {
     const reviews = store.reviews
       .filter((r) => r.productId === product.id && r.status === 'approved')
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map(({ id, authorName, rating, body, createdAt }) => ({ id, authorName, rating, body, createdAt, sample: true }));
+      .map(({ id, authorName, rating, body, createdAt, sample }) => ({ id, authorName, rating, body, createdAt, sample: Boolean(sample) }));
     const related = active()
       .filter((p) => p.id !== product.id && p.categoryId === product.categoryId && p.stock > 0)
       .slice(0, 4)

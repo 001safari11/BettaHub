@@ -6,6 +6,7 @@ import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { quoteCart } from './cart.js';
 import { releaseStock } from '../payments/settle.js';
+import { latestRefund } from './refunds.js';
 
 const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
 
@@ -42,6 +43,7 @@ export function publicOrder(store, o) {
     payment: latest
       ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }
       : null,
+    refund: latestRefund(store, o.id),
   };
 }
 

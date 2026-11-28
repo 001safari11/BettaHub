@@ -1,12 +1,59 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { LogOut, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../lib/useApi.js';
-import { dateShort, peso } from '../lib/format.js';
+import { dateShort, peso, REFUND_STATUS } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
 
-const NEXT = ['Edit personal information', 'Saved delivery addresses', 'Return and refund requests', 'Your product reviews'];
+const NEXT = ['Edit personal information', 'Saved delivery addresses'];
+
+function RefundsAndReviews() {
+  const refunds = useApi('/account/refunds');
+  const reviews = useApi('/account/reviews');
+  return (
+    <div className="mt-14 grid gap-12 lg:grid-cols-2">
+      <section aria-labelledby="refunds-title">
+        <h2 id="refunds-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Refund requests</h2>
+        {refunds.error && <ErrorBlock message={refunds.error} onRetry={refunds.reload} />}
+        {refunds.data?.items.length === 0 && <p className="mt-3 text-mute">None. To request one, open a delivered order.</p>}
+        <ul className="mt-4 divide-y divide-line border-y border-line empty:hidden">
+          {refunds.data?.items.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+              <span className="font-semibold text-tag tabular">{r.number}</span>
+              <Link to={`/account/orders/${r.orderNumber}`} className="text-mute underline">{r.orderNumber}</Link>
+              <span className="text-sm text-glass">{REFUND_STATUS[r.status]}</span>
+              <span className="ml-auto font-semibold text-tag tabular">{peso(r.approvedAmount ?? r.requestedAmount)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="reviews-title">
+        <h2 id="reviews-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Your reviews</h2>
+        {reviews.error && <ErrorBlock message={reviews.error} onRetry={reviews.reload} />}
+        {reviews.data && (
+          <>
+            {reviews.data.reviewable.length > 0 && (
+              <p className="mt-3 text-mute">Ready to review:{' '}
+                {reviews.data.reviewable.map((p, i) => <span key={p.productId}>{i > 0 && ', '}<Link to={`/shop/${p.slug}#reviews-title`} className={btn.link}>{p.name}</Link></span>)}
+              </p>
+            )}
+            {reviews.data.items.length === 0 && reviews.data.reviewable.length === 0 && <p className="mt-3 text-mute">You can review products once an order is delivered.</p>}
+            <ul className="mt-4 divide-y divide-line border-y border-line empty:hidden">
+              {reviews.data.items.map((r) => (
+                <li key={r.id} className="py-3">
+                  <p className="flex items-center gap-2"><Link to={`/shop/${r.productSlug}`} className="font-semibold text-tag underline decoration-glass/30 underline-offset-4">{r.productName}</Link><span className="inline-flex" role="img" aria-label={`${r.rating} out of 5`}>{Array.from({ length: r.rating }, (_, i) => <Star key={i} aria-hidden="true" className="size-3.5 fill-warn text-warn" />)}</span></p>
+                  <p className="mt-1 text-sm text-mute">{r.body}</p>
+                  {r.status === 'hidden' && <p className="mt-1 text-sm text-bid-text">Hidden by the shop{r.moderationNote && `: ${r.moderationNote}`}</p>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
 
 function Payments() {
   const { data, loading, error, reload } = useApi('/account/payments');
@@ -93,6 +140,7 @@ export default function AccountPage() {
       </section>
 
       <Payments />
+      <RefundsAndReviews />
 
       <section className="mt-14" aria-labelledby="next-title">
         <h2 id="next-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Coming in the next phases</h2>

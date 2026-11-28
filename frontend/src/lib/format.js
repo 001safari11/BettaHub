@@ -43,3 +43,19 @@ export const APPOINTMENT_STATUS = {
   cancelled: 'Cancelled',
   completed: 'Completed',
 };
+
+export const REFUND_REASON = {
+  dead_on_arrival: 'Fish arrived dead',
+  damaged: 'Item arrived damaged',
+  wrong_item: 'Wrong item sent',
+  not_as_described: 'Not as described',
+  order_cancelled: 'Shop cancelled my paid order',
+  other: 'Something else',
+};
+
+export const REFUND_STATUS = {
+  pending: 'Under review',
+  approved: 'Approved, refund being sent',
+  rejected: 'Not approved',
+  refunded: 'Refunded',
+};

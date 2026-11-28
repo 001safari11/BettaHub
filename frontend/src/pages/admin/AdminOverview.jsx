@@ -14,6 +14,8 @@ export default function AdminOverview() {
     ['Paid sales', peso(data.totalSales)],
     ['Pending payments', data.pendingPayments],
     ['Pending appointments', data.pendingAppointments],
+    ['Open refunds', data.openRefunds],
+    ['New messages', data.newMessages],
   ];
 
   return (
@@ -23,7 +25,7 @@ export default function AdminOverview() {
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
         <>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line md:grid-cols-3 xl:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line md:grid-cols-4">
             {figures.map(([k, v]) => (
               <div key={k} className="bg-ink p-5">
                 <dt className="text-sm text-mute">{k}</dt>

@@ -19,6 +19,7 @@ import { AdminCustomers, AdminPayments } from './pages/admin/AdminPeople.jsx';
 import AdminAppointments from './pages/admin/AdminAppointments.jsx';
 import AdminScheduleSettings from './pages/admin/AdminScheduleSettings.jsx';
 import AppointmentsPage from './pages/AppointmentsPage.jsx';
+import { AdminMessages, AdminRefunds, AdminReviews } from './pages/admin/AdminService.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import DemoPayPage from './pages/DemoPayPage.jsx';
 import { ForgotPasswordPage, LoginPage, SignupPage } from './pages/AuthPages.jsx';
@@ -55,6 +56,9 @@ export default function App() {
                 <Route path="products/:id" element={<AdminProductForm />} />
                 <Route path="appointments" element={<AdminAppointments />} />
                 <Route path="appointments/settings" element={<AdminScheduleSettings />} />
+                <Route path="refunds" element={<AdminRefunds />} />
+                <Route path="reviews" element={<AdminReviews />} />
+                <Route path="messages" element={<AdminMessages />} />
                 <Route path="customers" element={<AdminCustomers />} />
                 <Route path="payments" element={<AdminPayments />} />
               </Route>

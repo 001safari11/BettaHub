@@ -15,6 +15,7 @@ const FILES = {
   appointments: 'appointments.json',
   appointmentSettings: 'appointment-settings.json',
   payments: 'payments.json',
+  refundRequests: 'refund-requests.json',
 };
 
 /**

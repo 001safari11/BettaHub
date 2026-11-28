@@ -16,6 +16,7 @@ BettaHub has no database yet. The backend loads these JSON files at startup and 
 | `orders.json` | Sample orders with item snapshots | `orders`, `order_items` |
 | `payments.json` | Payment records for the sample orders | `payments` |
 | `appointments.json` | One sample past appointment | `appointments` |
+| `refund-requests.json` | Refund requests (starts empty) | `refund_requests`, `refund_request_items` |
 | `appointment-settings.json` | Appointment types, opening hours, closed dates, booking rules | `appointment_types`, `opening_hours`, `closed_dates` |
 
 ## Rules
