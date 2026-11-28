@@ -9,7 +9,13 @@ import ProductPage from './pages/ProductPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
-import AdminPage from './pages/AdminPage.jsx';
+import { AdminLayout } from './components/admin.jsx';
+import AdminOverview from './pages/admin/AdminOverview.jsx';
+import AdminOrders from './pages/admin/AdminOrders.jsx';
+import AdminOrderDetail from './pages/admin/AdminOrderDetail.jsx';
+import AdminProducts from './pages/admin/AdminProducts.jsx';
+import AdminProductForm from './pages/admin/AdminProductForm.jsx';
+import { AdminCustomers, AdminPayments } from './pages/admin/AdminPeople.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import DemoPayPage from './pages/DemoPayPage.jsx';
 import { ForgotPasswordPage, LoginPage, SignupPage } from './pages/AuthPages.jsx';
@@ -36,7 +42,16 @@ export default function App() {
               <Route path="account" element={<RequireRole role="customer"><AccountPage /></RequireRole>} />
               <Route path="account/orders/:number" element={<RequireRole role="customer"><OrderPage /></RequireRole>} />
               <Route path="pay/demo/:sessionId" element={<RequireRole role="customer"><DemoPayPage /></RequireRole>} />
-              <Route path="admin" element={<RequireRole role="admin"><AdminPage /></RequireRole>} />
+              <Route path="admin" element={<RequireRole role="admin"><AdminLayout /></RequireRole>}>
+                <Route index element={<AdminOverview />} />
+                <Route path="orders" element={<AdminOrders />} />
+                <Route path="orders/:number" element={<AdminOrderDetail />} />
+                <Route path="products" element={<AdminProducts />} />
+                <Route path="products/new" element={<AdminProductForm />} />
+                <Route path="products/:id" element={<AdminProductForm />} />
+                <Route path="customers" element={<AdminCustomers />} />
+                <Route path="payments" element={<AdminPayments />} />
+              </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

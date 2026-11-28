@@ -42,7 +42,11 @@ cd frontend; npm run lint; npm run build
 - Online payment through Xendit Payment Sessions: Pay opens checkout, and the order is marked paid only after the server confirms with Xendit. Expired checkouts cancel the order and release stock. Payment history is on the account page
 - Without Xendit keys the backend runs **demo payments**: the Pay button opens `/pay/demo/...`, where you can simulate a successful or expired payment
 - One login page for customers and admins, signup, role-based redirect
-- Customer account with order history and tracking numbers; admin overview with low stock and recent orders
+- Customer account with order history, tracking numbers and payment history
+- Admin (`/admin`, log in as the demo admin):
+  - **Orders:** search and filter, then move orders Processing → Shipped (tracking number required) → Out for delivery → Delivered. Only valid next steps are offered. Cancelling releases stock; cancelling a paid order needs a reason and marks it "Refund due"
+  - **Products:** create, edit, deactivate/reactivate, adjust stock with a reason (logged), manage categories. Products are never deleted, so past orders keep their details
+  - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
 - About, contact form, FAQ, policies, footer
 
 ## Pending configuration

@@ -1,14 +1,10 @@
-import { useNavigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useApi } from '../lib/useApi.js';
-import { dateShort, peso } from '../lib/format.js';
-import StatusBadge from '../components/StatusBadge.jsx';
-import { btn, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
+import { Link } from 'react-router-dom';
+import { useApi } from '../../lib/useApi.js';
+import { dateShort, peso } from '../../lib/format.js';
+import StatusBadge from '../../components/StatusBadge.jsx';
+import { ErrorBlock, LoadingBlock } from '../../components/ui.jsx';
 
-export default function AdminPage() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
+export default function AdminOverview() {
   const { data, loading, error, reload } = useApi('/admin/summary');
 
   const figures = data && [
@@ -21,11 +17,8 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle sub="Shop overview from the mock data. Management screens arrive phase by phase.">Admin</PageTitle>
-        <button type="button" className={`${btn.ghost} mb-8`} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
-      </div>
+    <div>
+      <h1 className="sr-only">Overview</h1>
       {loading && <LoadingBlock label="Loading the overview" />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
@@ -49,7 +42,7 @@ export default function AdminPage() {
                     {data.lowStock.map((p) => (
                       <tr key={p.id}>
                         <td className="px-4 py-3 text-mute tabular">{p.sku}</td>
-                        <td className="px-4 py-3 text-tag">{p.name}</td>
+                        <td className="px-4 py-3"><Link to={`/admin/products/${p.id}`} className="text-tag underline decoration-glass/30 underline-offset-4 hover:decoration-glass">{p.name}</Link></td>
                         <td className={`px-4 py-3 text-right font-semibold tabular ${p.stock === 0 ? 'text-bid-text' : 'text-warn'}`}>{p.stock === 0 ? 'Sold out' : p.stock}</td>
                       </tr>
                     ))}
@@ -65,7 +58,7 @@ export default function AdminPage() {
                   <tbody className="divide-y divide-line">
                     {data.recentOrders.map((o) => (
                       <tr key={o.id}>
-                        <td className="px-4 py-3 font-semibold text-tag tabular">{o.number}</td>
+                        <td className="px-4 py-3"><Link to={`/admin/orders/${o.number}`} className="font-semibold text-tag underline decoration-glass/30 underline-offset-4 tabular hover:decoration-glass">{o.number}</Link></td>
                         <td className="px-4 py-3 text-mute">{dateShort(o.createdAt)}</td>
                         <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
                         <td className="px-4 py-3 text-right font-semibold text-tag tabular">{peso(o.total)}</td>

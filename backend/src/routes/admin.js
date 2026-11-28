@@ -1,0 +1,290 @@
+import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { AppError } from '../errors.js';
+import { parse } from '../validate.js';
+import { requireAuth, requireRole } from './auth.js';
+import { publicOrder } from './orders.js';
+import { publicPayment } from './payments.js';
+import { releaseStock } from '../payments/settle.js';
+
+// Allowed order status changes. Shipping only happens after payment
+// (an order reaches "processing" when it is paid).
+export const NEXT_STATUS = {
+  pending: ['cancelled'],
+  processing: ['shipped', 'cancelled'],
+  shipped: ['out_for_delivery', 'delivered'],
+  out_for_delivery: ['delivered'],
+  delivered: [],
+  cancelled: [],
+};
+
+const TAILS = ['halfmoon', 'plakat', 'crowntail', 'veiltail', 'doubletail'];
+const ICONS = ['tank', 'bowl', 'food', 'bottle', 'leaf', 'box', 'heater'];
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a color like #2f5fd0.');
+const DEFAULT_ART = { body: '#c9ccd3', fin: '#6f86b8', edge: '#3f4f73' };
+
+const productFields = {
+  name: z.string().trim().min(2, 'Enter a name of at least 2 characters.').max(80),
+  sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, 'Use 3–20 letters, numbers or dashes.'),
+  categoryId: z.string().min(1, 'Choose a category.'),
+  type: z.enum(['fish', 'supply'], { error: 'Choose fish or supply.' }),
+  price: z.number({ error: 'Enter a price.' }).int('Use whole pesos.').min(1, 'Price must be at least ₱1.').max(1_000_000),
+  stock: z.number({ error: 'Enter the stock.' }).int('Stock must be a whole number.').min(0, 'Stock cannot be negative.').max(9999),
+  description: z.string().trim().max(1000).default(''),
+  featured: z.boolean().default(false),
+  bestSeller: z.boolean().default(false),
+  status: z.enum(['active', 'inactive']),
+  fish: z.object({
+    tail: z.enum(TAILS, { error: 'Choose a tail type.' }),
+    color: z.string().trim().min(1, 'Enter the color.').max(60),
+    sex: z.enum(['male', 'female', 'pair'], { error: 'Choose the sex.' }),
+    ageMonths: z.number().int().min(0).max(60),
+    sizeCm: z.number().min(0).max(15),
+  }).nullable(),
+  supply: z.object({
+    icon: z.enum(ICONS),
+    unit: z.string().trim().min(1).max(20),
+  }).nullable(),
+  art: z.object({ body: hex, fin: hex, edge: hex }).nullable(),
+};
+
+const createSchema = z.object({ ...productFields, status: productFields.status.default('active'), fish: productFields.fish.optional(), supply: productFields.supply.optional(), art: productFields.art.optional() });
+const updateSchema = z.object(productFields).partial();
+
+/** Validate a product body, including the fish/supply detail its type needs, reporting every field at once. */
+function validateProduct(store, schema, body, existing) {
+  const result = schema.safeParse(body);
+  const fields = {};
+  if (!result.success) for (const i of result.error.issues) fields[i.path.join('.') || '_'] ??= i.message;
+  const merged = { ...existing, ...(result.success ? result.data : body) };
+  if (merged.type === 'fish' && !merged.fish && !Object.keys(fields).some((k) => k.startsWith('fish'))) fields.fish = 'Add the fish details: tail, color, sex, age and size.';
+  if (merged.type === 'supply' && !merged.supply && !Object.keys(fields).some((k) => k.startsWith('supply'))) fields.supply = 'Add the supply icon and unit.';
+  if (merged.categoryId && !store.categories.some((c) => c.id === merged.categoryId)) fields.categoryId ??= 'Choose a category.';
+  if (Object.keys(fields).length) throw new AppError(400, 'VALIDATION', 'Please check the highlighted fields.', fields);
+  return result.data;
+}
+
+const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+function uniqueSlug(list, base) {
+  let slug = slugify(base);
+  for (let n = 2; list.some((x) => x.slug === slug); n++) slug = `${slugify(base)}-${n}`;
+  return slug;
+}
+
+const customerOf = (store, userId) => {
+  const u = store.users.find((x) => x.id === userId);
+  return u ? { id: u.id, fullName: u.fullName, email: u.email } : null;
+};
+
+const statusBody = z.object({
+  status: z.enum(Object.keys(NEXT_STATUS)),
+  trackingNumber: z.string().trim().max(40).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+const trackingBody = z.object({ trackingNumber: z.string().trim().min(3, 'Enter the tracking number.').max(40) });
+const stockBody = z.object({
+  change: z.number().int().refine((n) => n !== 0, 'Enter a change other than 0.'),
+  reason: z.string().trim().min(2, 'Say why the stock changed.').max(200),
+});
+const categoryBody = z.object({
+  name: z.string().trim().min(2).max(60),
+  kind: z.enum(['fish', 'supply']),
+  description: z.string().trim().max(300).default(''),
+});
+const listQuery = z.object({
+  search: z.string().trim().max(80).optional(),
+  status: z.string().max(30).optional(),
+  paymentStatus: z.string().max(30).optional(),
+  categoryId: z.string().max(40).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+const page = (items, q) => ({ items: items.slice((q.page - 1) * q.limit, q.page * q.limit), total: items.length, page: q.page, limit: q.limit });
+const has = (term, ...values) => !term || values.some((v) => v?.toString().toLowerCase().includes(term));
+
+export function adminRouter(store, config) {
+  const router = Router();
+  router.use('/admin', requireAuth(config), requireRole('admin'));
+
+  const adminOrder = (o) => ({ ...publicOrder(store, o), customer: customerOf(store, o.userId), allowedNext: NEXT_STATUS[o.status] ?? [] });
+  const findOrder = (number) => {
+    const o = store.orders.find((x) => x.number === number);
+    if (!o) throw new AppError(404, 'NOT_FOUND', 'No order with that number.');
+    return o;
+  };
+  const findProduct = (id) => {
+    const p = store.products.find((x) => x.id === id);
+    if (!p) throw new AppError(404, 'NOT_FOUND', 'No product with that id.');
+    return p;
+  };
+
+  // Orders
+  router.get('/admin/orders', (req, res) => {
+    const q = parse(listQuery, req.query);
+    const term = q.search?.toLowerCase();
+    const items = store.orders
+      .filter((o) => (!q.status || o.status === q.status) && (!q.paymentStatus || o.paymentStatus === q.paymentStatus))
+      .filter((o) => {
+        const c = customerOf(store, o.userId);
+        return has(term, o.number, o.trackingNumber, c?.fullName, c?.email, o.shippingAddress?.fullName);
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(adminOrder);
+    res.json(page(items, q));
+  });
+
+  router.get('/admin/orders/:number', (req, res) => {
+    const order = findOrder(req.params.number);
+    const payments = store.payments.filter((p) => p.orderId === order.id).map((p) => publicPayment(store, p));
+    res.json({ order: adminOrder(order), payments });
+  });
+
+  router.patch('/admin/orders/:number/status', (req, res) => {
+    const order = findOrder(req.params.number);
+    const body = parse(statusBody, req.body);
+    const allowed = NEXT_STATUS[order.status] ?? [];
+    if (!allowed.includes(body.status)) {
+      throw new AppError(409, 'INVALID_TRANSITION', `A ${order.status} order can't become ${body.status}.`, undefined, { allowed });
+    }
+    if (body.status === 'shipped' && !body.trackingNumber && !order.trackingNumber) {
+      throw new AppError(400, 'VALIDATION', 'Add the courier tracking number before marking it shipped.', { trackingNumber: 'Enter the tracking number.' });
+    }
+    if (body.status === 'cancelled' && order.paymentStatus === 'paid' && !body.note) {
+      throw new AppError(400, 'VALIDATION', 'Say why this paid order is cancelled; the customer is owed a refund.', { note: 'Enter a reason.' });
+    }
+
+    const now = new Date().toISOString();
+    if (body.trackingNumber) order.trackingNumber = body.trackingNumber;
+    if (body.status === 'cancelled') {
+      releaseStock(store, order);
+      for (const p of store.payments) if (p.orderId === order.id && p.status === 'pending') p.status = 'expired';
+      if (order.paymentStatus === 'paid') order.paymentStatus = 'refund_due';
+    }
+    order.status = body.status;
+    order.statusHistory = [...(order.statusHistory ?? []), { status: body.status, at: now, by: req.user.id, ...(body.note && { note: body.note }) }];
+    res.json({ order: adminOrder(order) });
+  });
+
+  router.patch('/admin/orders/:number/tracking', (req, res) => {
+    const order = findOrder(req.params.number);
+    if (!['shipped', 'out_for_delivery'].includes(order.status)) {
+      throw new AppError(409, 'INVALID_TRANSITION', 'Tracking numbers can only be changed while the order is on its way.');
+    }
+    order.trackingNumber = parse(trackingBody, req.body).trackingNumber;
+    res.json({ order: adminOrder(order) });
+  });
+
+  // Products
+  router.get('/admin/products', (req, res) => {
+    const q = parse(listQuery, req.query);
+    const term = q.search?.toLowerCase();
+    const items = store.products
+      .filter((p) => (!q.status || p.status === q.status) && (!q.categoryId || p.categoryId === q.categoryId))
+      .filter((p) => has(term, p.name, p.sku, p.fish?.color))
+      .sort((a, b) => a.lot - b.lot);
+    res.json(page(items, q));
+  });
+
+  router.get('/admin/products/:id', (req, res) => {
+    const product = findProduct(req.params.id);
+    res.json({ product, stockMovements: store.stockMovements.filter((m) => m.productId === product.id).slice(-20).reverse() });
+  });
+
+  router.post('/admin/products', (req, res) => {
+    const data = validateProduct(store, createSchema, req.body);
+    if (store.products.some((p) => p.sku === data.sku)) throw new AppError(409, 'SKU_TAKEN', 'Another product already uses that SKU.', { sku: 'Already used.' });
+    const product = {
+      id: `prd-${randomUUID()}`,
+      lot: store.products.reduce((m, p) => Math.max(m, p.lot), 0) + 1,
+      slug: uniqueSlug(store.products, data.name),
+      ...data,
+      fish: data.type === 'fish' ? data.fish : undefined,
+      supply: data.type === 'supply' ? data.supply : undefined,
+      art: data.type === 'fish' ? (data.art ?? DEFAULT_ART) : undefined,
+      soldCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    store.products.push(product);
+    if (data.stock > 0) store.stockMovements.push({ id: `stk-${randomUUID()}`, productId: product.id, change: data.stock, reason: 'Initial stock', by: req.user.id, at: product.createdAt });
+    res.status(201).json({ product });
+  });
+
+  router.patch('/admin/products/:id', (req, res) => {
+    const product = findProduct(req.params.id);
+    const data = validateProduct(store, updateSchema, req.body, product);
+    if (data.sku && store.products.some((p) => p.sku === data.sku && p.id !== product.id)) {
+      throw new AppError(409, 'SKU_TAKEN', 'Another product already uses that SKU.', { sku: 'Already used.' });
+    }
+    if (data.stock !== undefined && data.stock !== product.stock) {
+      store.stockMovements.push({ id: `stk-${randomUUID()}`, productId: product.id, change: data.stock - product.stock, reason: 'Edited in product form', by: req.user.id, at: new Date().toISOString() });
+    }
+    Object.assign(product, data);
+    res.json({ product });
+  });
+
+  router.post('/admin/products/:id/stock', (req, res) => {
+    const product = findProduct(req.params.id);
+    const { change, reason } = parse(stockBody, req.body);
+    if (product.stock + change < 0) {
+      throw new AppError(409, 'STOCK_NEGATIVE', `Only ${product.stock} in stock; you can remove at most ${product.stock}.`);
+    }
+    product.stock += change;
+    store.stockMovements.push({ id: `stk-${randomUUID()}`, productId: product.id, change, reason, by: req.user.id, at: new Date().toISOString() });
+    res.json({ product });
+  });
+
+  // Categories
+  router.post('/admin/categories', (req, res) => {
+    const body = parse(categoryBody, req.body);
+    if (store.categories.some((c) => c.name.toLowerCase() === body.name.toLowerCase())) {
+      throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
+    }
+    const category = { id: `cat-${randomUUID().slice(0, 8)}`, slug: uniqueSlug(store.categories, body.name), ...body };
+    store.categories.push(category);
+    res.status(201).json({ category });
+  });
+
+  router.patch('/admin/categories/:id', (req, res) => {
+    const category = store.categories.find((c) => c.id === req.params.id);
+    if (!category) throw new AppError(404, 'NOT_FOUND', 'No category with that id.');
+    const body = parse(categoryBody.partial(), req.body);
+    if (body.name && store.categories.some((c) => c.id !== category.id && c.name.toLowerCase() === body.name.toLowerCase())) {
+      throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
+    }
+    Object.assign(category, body); // the slug stays, so shop links keep working
+    res.json({ category });
+  });
+
+  // Customers and payments
+  router.get('/admin/customers', (req, res) => {
+    const q = parse(listQuery, req.query);
+    const term = q.search?.toLowerCase();
+    const items = store.users
+      .filter((u) => u.role === 'customer' && has(term, u.fullName, u.email, u.username))
+      .map((u) => {
+        const orders = store.orders.filter((o) => o.userId === u.id);
+        return {
+          id: u.id, fullName: u.fullName, username: u.username, email: u.email, createdAt: u.createdAt,
+          orderCount: orders.length,
+          totalSpent: orders.filter((o) => o.paymentStatus === 'paid').reduce((s, o) => s + o.total, 0),
+          lastOrderAt: orders.map((o) => o.createdAt).sort().at(-1) ?? null,
+        };
+      })
+      .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    res.json(page(items, q));
+  });
+
+  router.get('/admin/payments', (req, res) => {
+    const q = parse(listQuery, req.query);
+    const items = store.payments
+      .filter((p) => !q.status || p.status === q.status)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((p) => ({ ...publicPayment(store, p), customer: customerOf(store, p.userId) }))
+      .filter((p) => has(q.search?.toLowerCase(), p.orderNumber, p.providerSessionId, p.customer?.email));
+    res.json(page(items, q));
+  });
+
+  return router;
+}
