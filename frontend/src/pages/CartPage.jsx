@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, Trash2 } from 'lucide-react';
+import { useCart } from '../context/CartContext.jsx';
+import { useQuote } from '../lib/useQuote.js';
+import { peso } from '../lib/format.js';
+import BettaArt from '../components/art/BettaArt.jsx';
+import SupplyArt from '../components/art/SupplyArt.jsx';
+import OrderSummary from '../components/OrderSummary.jsx';
+import ShippingChoice from '../components/ShippingChoice.jsx';
+import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle, QuantityStepper } from '../components/ui.jsx';
+
+export const CHECKOUT_KEY = 'bettahub.checkout';
+export const loadCheckout = () => {
+  try { return JSON.parse(sessionStorage.getItem(CHECKOUT_KEY) ?? '{}'); } catch { return {}; }
+};
+
+export default function CartPage() {
+  const { items, setQuantity, remove } = useCart();
+  const navigate = useNavigate();
+  const saved = loadCheckout();
+  const [shippingMethodId, setShipping] = useState(saved.shippingMethodId ?? '');
+  const [promoInput, setPromoInput] = useState(saved.promoCode ?? '');
+  const [promoCode, setPromoCode] = useState(saved.promoCode ?? '');
+  const { quote, loading, error } = useQuote({ shippingMethodId: shippingMethodId || undefined, promoCode: promoCode || undefined });
+
+  if (items.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <PageTitle>Your cart</PageTitle>
+        <EmptyBlock title="Your cart is empty">
+          <p>Pick a fish from the shelf, or start with the starter tank kit.</p>
+          <Link to="/shop" className={`${btn.tag} mt-5`}>Browse the shop</Link>
+        </EmptyBlock>
+      </div>
+    );
+  }
+
+  const issueFor = (id) => quote?.issues.find((i) => i.productId === id);
+  const proceed = () => {
+    sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify({ ...loadCheckout(), shippingMethodId, promoCode }));
+    navigate('/checkout');
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <PageTitle>Your cart</PageTitle>
+      {error && <div className="mb-6"><ErrorBlock message={error} /></div>}
+      <div className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
+        <div className="space-y-10">
+          {!quote && loading && <LoadingBlock label="Pricing your cart" />}
+          {quote && (
+            <ul className="divide-y divide-line border-y border-line">
+              {quote.lines.map((l) => {
+                const issue = issueFor(l.productId);
+                return (
+                  <li key={l.productId} className="flex gap-5 py-5">
+                    <Link to={`/shop/${l.slug}`} className="flex size-24 shrink-0 items-center justify-center rounded-tag border border-line bg-shelf p-2" tabIndex={-1} aria-hidden="true">
+                      {l.art ? <BettaArt art={l.art} /> : <SupplyArt icon={l.supply?.icon} className="text-glass/80" />}
+                    </Link>
+                    <div className="flex flex-1 flex-col gap-2">
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <div>
+                          <Link to={`/shop/${l.slug}`} className="text-lg font-bold text-tag hover:underline">{l.name}</Link>
+                          <p className="text-sm text-mute">{l.sku} · {peso(l.unitPrice)} each</p>
+                        </div>
+                        <p className="font-condensed text-2xl font-extrabold text-tag tabular">{peso(l.lineTotal)}</p>
+                      </div>
+                      {issue && <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-bid-text"><AlertTriangle className="size-4" aria-hidden="true" />{issue.message}</p>}
+                      <div className="flex items-center gap-4 text-tag">
+                        <QuantityStepper size="sm" value={l.quantity} max={Math.max(l.stock, 1)} onChange={(q) => setQuantity(l.productId, q)} label={`Quantity of ${l.name}`} />
+                        {issue?.code === 'INSUFFICIENT_STOCK' && <button type="button" className={`${btn.link} text-sm`} onClick={() => setQuantity(l.productId, issue.available)}>Set to {issue.available}</button>}
+                        <button type="button" onClick={() => remove(l.productId)} className="ml-auto inline-flex items-center gap-1.5 text-sm text-mute hover:text-bid-text">
+                          <Trash2 className="size-4" aria-hidden="true" />Remove<span className="sr-only"> {l.name}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+              {quote.issues.filter((i) => i.code === 'UNAVAILABLE').map((i) => (
+                <li key={i.productId} className="flex items-center justify-between py-4 text-mute">
+                  <span>An item in your cart is no longer sold.</span>
+                  <button type="button" className={btn.ghost} onClick={() => remove(i.productId)}>Remove it</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ShippingChoice value={shippingMethodId} onChange={setShipping} />
+        </div>
+
+        <div className="lg:sticky lg:top-24">
+          <OrderSummary quote={quote} loading={loading}>
+            <form className="mt-5 border-t border-tag-ink/15 pt-5" onSubmit={(e) => { e.preventDefault(); setPromoCode(promoInput.trim()); }}>
+              <label htmlFor="promo" className="text-sm font-semibold">Promo code</label>
+              <div className="mt-1.5 flex gap-2">
+                <input id="promo" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder="WELCOME10" aria-describedby="promo-msg"
+                  className="min-w-0 flex-1 rounded-tag border border-tag-ink/25 bg-white px-3 py-2 uppercase text-tag-ink placeholder:normal-case placeholder:text-tag-mute focus:outline-none focus-visible:border-tag-ink" />
+                <button type="submit" className="rounded-tag bg-tag-ink px-4 font-semibold text-tag">Apply</button>
+              </div>
+              <p id="promo-msg" className="mt-1.5 text-sm" aria-live="polite">
+                {quote?.promoError && <span className="font-semibold text-[#b3261e]">{quote.promoError}</span>}
+                {quote?.promo && <span className="text-[#1f7a46]">{quote.promo.description}</span>}
+              </p>
+            </form>
+            <button type="button" onClick={proceed} disabled={!quote?.canCheckout || loading} className={`${btn.bid} mt-4 w-full py-3.5 text-lg`}>Go to checkout</button>
+            {quote && !quote.canCheckout && (
+              <p className="mt-2 text-sm text-tag-mute">{quote.issues.length > 0 ? 'Fix the items marked above to continue.' : !quote.shippingMethod ? 'Choose a delivery option to continue.' : ''}</p>
+            )}
+          </OrderSummary>
+        </div>
+      </div>
+    </div>
+  );
+}

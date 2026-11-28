@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const FILES = {
+  categories: 'categories.json',
+  products: 'products.json',
+  reviews: 'reviews.json',
+  testimonials: 'testimonials.json',
+  shippingMethods: 'shipping-methods.json',
+  promoCodes: 'promo-codes.json',
+  faqs: 'faqs.json',
+  storeInfo: 'store-info.json',
+  users: 'users.json',
+  orders: 'orders.json',
+};
+
+/**
+ * Loads the JSON files in `mock/` into a fresh in-memory store.
+ * Each call returns independent copies, so writes never touch the files
+ * and never leak between app instances.
+ */
+export function createMockStore(dir) {
+  const store = { contactMessages: [] };
+  for (const [key, file] of Object.entries(FILES)) {
+    // Strip a UTF-8 byte-order mark: Windows editors often add one.
+    let text = fs.readFileSync(path.join(dir, file), 'utf8');
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    store[key] = JSON.parse(text);
+  }
+  return store;
+}

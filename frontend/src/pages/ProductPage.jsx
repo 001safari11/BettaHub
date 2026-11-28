@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ChevronLeft, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
+import { useApi } from '../lib/useApi.js';
+import { useCart } from '../context/CartContext.jsx';
+import { dateShort, lotNo, peso } from '../lib/format.js';
+import Jar from '../components/art/Jar.jsx';
+import ProductLot from '../components/ProductLot.jsx';
+import { specRows, StockLine } from '../components/LotTag.jsx';
+import { btn, EmptyBlock, ErrorBlock, LoadingBlock, QuantityStepper, SampleNote } from '../components/ui.jsx';
+
+function Stars({ value, label }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={label}>
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} aria-hidden="true" className={`size-4 ${i <= Math.round(value) ? 'fill-warn text-warn' : 'text-line'}`} />)}
+    </span>
+  );
+}
+
+export default function ProductPage() {
+  const { slug } = useParams();
+  const { data, loading, error, status, reload } = useApi(`/products/${slug}`);
+  const { add } = useCart();
+  const [qty, setQty] = useState(1);
+
+  if (loading) return <LoadingBlock label="Lighting the jar" />;
+  if (status === 404) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20">
+        <EmptyBlock title="That lot isn't on the shelf">
+          <p>It may have sold out or been removed.</p>
+          <Link to="/shop" className={`${btn.tag} mt-5`}>Back to the shop</Link>
+        </EmptyBlock>
+      </div>
+    );
+  }
+  if (error) return <div className="mx-auto max-w-3xl px-4 py-20"><ErrorBlock message={error} onRetry={reload} /></div>;
+
+  const { product: p, reviews, related } = data;
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <Link to="/shop" className="mt-8 inline-flex items-center gap-1 text-mute hover:text-tag"><ChevronLeft className="size-4" aria-hidden="true" />All lots</Link>
+
+      <div className="mt-6 grid items-start gap-12 lg:grid-cols-[1.1fr_1fr]">
+        <div className="relative rounded-tag bg-[radial-gradient(ellipse_at_50%_40%,#1a1c20,transparent_70%)] px-[12%] py-10">
+          <Jar product={p} lit />
+          <div className="absolute left-4 top-4"><SampleNote>Illustration · real photos coming</SampleNote></div>
+        </div>
+
+        <div>
+          <p className="font-condensed text-2xl font-extrabold tracking-wide text-mute tabular">{lotNo(p.lot)} · {p.sku}</p>
+          <h1 className="mt-1 font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl">{p.name}</h1>
+          <div className="mt-3 flex items-center gap-3 text-mute">
+            {p.rating.count > 0
+              ? <><Stars value={p.rating.average} label={`Rated ${p.rating.average} out of 5`} /><span className="tabular">{p.rating.average} · {p.rating.count} {p.rating.count === 1 ? 'review' : 'reviews'}</span></>
+              : <span>No reviews yet</span>}
+          </div>
+
+          <div className="mt-6 rounded-tag bg-tag p-6 text-tag-ink shadow-tag">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+              {specRows(p).filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-tag-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+            </dl>
+            <div className="mt-5 flex items-end justify-between gap-4 border-t border-tag-ink/15 pt-5">
+              <span className="font-condensed text-5xl font-extrabold tabular">{peso(p.price)}</span>
+              <StockLine stock={p.stock} dark />
+            </div>
+            {p.inStock && (
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <QuantityStepper value={qty} max={p.stock} onChange={setQty} label="Quantity" />
+                <button type="button" onClick={() => add(p, qty)} className={`${btn.bid} flex-1 py-3.5 text-lg`}>
+                  <ShoppingBag className="size-5" aria-hidden="true" />Add to cart
+                </button>
+              </div>
+            )}
+            {!p.inStock && <p className="mt-5 font-semibold">Sold out. New spawns are listed as new lots in the shop.</p>}
+          </div>
+
+          <p className="mt-6 max-w-prose text-lg leading-relaxed text-glass">{p.description}</p>
+          <ul className="mt-6 space-y-3 text-mute">
+            <li className="flex gap-3"><Truck className="size-5 shrink-0" aria-hidden="true" />Choose Lalamove, J&T Express or LBC at checkout. Fees are shown before you pay.</li>
+            {p.type === 'fish' && <li className="flex gap-3"><ShieldCheck className="size-5 shrink-0 text-ok" aria-hidden="true" /><span>Live arrival guarantee. <Link to="/policies/returns" className={btn.link}>How it works</Link></span></li>}
+          </ul>
+        </div>
+      </div>
+
+      <section className="mt-20" aria-labelledby="reviews-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="reviews-title" className="font-condensed text-4xl font-extrabold uppercase text-tag">Reviews</h2>
+          {reviews.length > 0 && <SampleNote>Sample reviews</SampleNote>}
+        </div>
+        {reviews.length === 0 ? (
+          <p className="mt-4 text-mute">No reviews for this lot yet. Buyers can review after delivery.</p>
+        ) : (
+          <ul className="mt-6 divide-y divide-line border-y border-line">
+            {reviews.map((r) => (
+              <li key={r.id} className="grid gap-2 py-6 sm:grid-cols-[12rem_1fr]">
+                <div className="text-sm text-mute"><p className="font-semibold text-glass">{r.authorName}</p><p>{dateShort(r.createdAt)}</p></div>
+                <div><Stars value={r.rating} label={`${r.rating} out of 5`} /><p className="mt-2 max-w-prose text-tag">{r.body}</p></div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {related.length > 0 && (
+        <section className="mt-20" aria-labelledby="related-title">
+          <h2 id="related-title" className="mb-10 font-condensed text-4xl font-extrabold uppercase text-tag">Same shelf</h2>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            {related.map((r) => <ProductLot key={r.id} product={r} />)}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

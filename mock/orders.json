@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ord-1001", "number": "BH-1001", "userId": "usr-customer",
+    "status": "delivered", "paymentStatus": "paid", "paymentReference": "xnd_test_inv_0001",
+    "shippingMethodId": "ship-jnt", "trackingNumber": "SAMPLE-JT-000111",
+    "shippingAddress": { "fullName": "Demo Customer", "phone": "+63 900 000 0001", "line1": "Sample street 1", "city": "Quezon City", "province": "Metro Manila", "postalCode": "1100" },
+    "items": [
+      { "productId": "prd-006", "name": "Super Red Veiltail", "sku": "BH-F-006", "unitPrice": 180, "quantity": 1 },
+      { "productId": "prd-011", "name": "5L Starter Tank Kit", "sku": "BH-S-001", "unitPrice": 1150, "quantity": 1 }
+    ],
+    "subtotal": 1330, "discount": 0, "shippingFee": 150, "total": 1480,
+    "createdAt": "2026-11-01T10:12:00+08:00"
+  },
+  {
+    "id": "ord-1002", "number": "BH-1002", "userId": "usr-customer",
+    "status": "shipped", "paymentStatus": "paid", "paymentReference": "xnd_test_inv_0002",
+    "shippingMethodId": "ship-lbc", "trackingNumber": "SAMPLE-LBC-000222",
+    "shippingAddress": { "fullName": "Demo Customer", "phone": "+63 900 000 0001", "line1": "Sample street 1", "city": "Quezon City", "province": "Metro Manila", "postalCode": "1100" },
+    "items": [
+      { "productId": "prd-001", "name": "Blue Rim Halfmoon", "sku": "BH-F-001", "unitPrice": 450, "quantity": 1 },
+      { "productId": "prd-015", "name": "Water Conditioner 120ml", "sku": "BH-S-005", "unitPrice": 150, "quantity": 1 }
+    ],
+    "subtotal": 600, "discount": 60, "shippingFee": 220, "total": 760,
+    "createdAt": "2026-11-20T15:40:00+08:00"
+  }
+]

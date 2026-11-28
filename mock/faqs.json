@@ -1,0 +1,8 @@
+[
+  { "id": "faq-001", "topic": "Shipping", "question": "Can live bettas really be shipped?", "answer": "Yes. Each fish travels in its own oxygenated bag inside an insulated box. We ship Monday to Wednesday so fish never sit in a hub over the weekend." },
+  { "id": "faq-002", "topic": "Shipping", "question": "Which courier should I choose?", "answer": "Lalamove for same-day delivery inside Metro Manila. J&T Express or LBC for everywhere else." },
+  { "id": "faq-003", "topic": "Returns", "question": "What if my fish arrives dead?", "answer": "Send an unboxing video within 2 hours of delivery through a refund request. We refund or replace the fish." },
+  { "id": "faq-004", "topic": "Care", "question": "I'm new to bettas. What do I need?", "answer": "A tank of at least 5 litres, water conditioner and betta pellets. Our starter tank kit has all three. You can also book a free care consultation." },
+  { "id": "faq-005", "topic": "Appointments", "question": "Can I pick up my order?", "answer": "Yes. Choose pickup at checkout, then book an order pickup appointment from your account." },
+  { "id": "faq-006", "topic": "Payment", "question": "How can I pay?", "answer": "Online through Xendit (cards, e-wallets and bank transfer). Payments are in test mode while the shop is being set up." }
+]

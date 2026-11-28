@@ -1,0 +1,8 @@
+[
+  { "id": "cat-bettas", "slug": "live-bettas", "name": "Live Bettas", "kind": "fish", "description": "Single male and female bettas, each one a separate lot." },
+  { "id": "cat-pairs", "slug": "breeding-pairs", "name": "Breeding Pairs", "kind": "fish", "description": "Matched male and female pairs for breeders." },
+  { "id": "cat-tanks", "slug": "tanks-and-bowls", "name": "Tanks & Bowls", "kind": "supply", "description": "Homes sized for one betta." },
+  { "id": "cat-food", "slug": "food", "name": "Food", "kind": "supply", "description": "Pellets and frozen food bettas actually eat." },
+  { "id": "cat-water", "slug": "water-care", "name": "Water Care", "kind": "supply", "description": "Conditioners and botanicals." },
+  { "id": "cat-gear", "slug": "accessories", "name": "Accessories", "kind": "supply", "description": "Heaters, dividers and breeding gear." }
+]

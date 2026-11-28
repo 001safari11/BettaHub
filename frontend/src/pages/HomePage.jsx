@@ -1,0 +1,214 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import { useApi } from '../lib/useApi.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { peso } from '../lib/format.js';
+import JarLine from '../components/JarLine.jsx';
+import ProductLot from '../components/ProductLot.jsx';
+import BettaArt from '../components/art/BettaArt.jsx';
+import { btn, ErrorBlock, LoadingBlock, SampleNote } from '../components/ui.jsx';
+
+const TAILS = [
+  { tail: 'halfmoon', label: 'Halfmoon', note: 'Fins open to a full half circle' },
+  { tail: 'plakat', label: 'Plakat', note: 'Short fins, fast and hardy' },
+  { tail: 'crowntail', label: 'Crowntail', note: 'Spiky rays past the webbing' },
+  { tail: 'veiltail', label: 'Veiltail', note: 'Long draping tail, easy keeper' },
+  { tail: 'doubletail', label: 'Double tail', note: 'Split caudal, wide dorsal' },
+];
+const SILHOUETTE = { body: '#3a3d44', fin: '#5b606a', edge: '#2b2d33' };
+
+function Section({ title, sub, action, children, id }) {
+  return (
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">{title}</h2>
+          {sub && <p className="mt-3 max-w-xl text-mute">{sub}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Hero() {
+  const { data, loading, error, reload } = useApi('/products', { featured: 'true', type: 'fish', limit: 7 });
+  return (
+    <section className="relative overflow-hidden" aria-labelledby="hero-title">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 sm:gap-y-5">
+          <div className="max-w-3xl">
+            <h1 id="hero-title" className="font-condensed text-6xl font-extrabold uppercase leading-[0.88] text-tag sm:text-7xl">
+              Every betta, its own lot.
+            </h1>
+            <p className="mt-3 hidden max-w-xl text-mute sm:block sm:text-lg">
+              Live bettas and the supplies to keep them. Each fish is listed alone with its tail, color, age and size, then shipped by Lalamove, J&T Express or LBC.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to="/shop" className={btn.tag}>Shop all lots <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <a href="#shipping" className={btn.ghost}>How we ship</a>
+          </div>
+        </div>
+        <div className="mt-2">
+          {loading && <LoadingBlock label="Setting out the jars" />}
+          {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
+          {data?.items.length > 0 && <JarLine products={data.items} />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function BestSellers() {
+  const { data, loading, error, reload } = useApi('/products', { bestSeller: 'true', sort: 'best-selling', limit: 4 });
+  return (
+    <Section title="Moving fastest" sub="The lots and supplies people reorder most." action={<Link to="/shop?sort=best-selling" className={btn.link}>See all best sellers</Link>}>
+      {loading && <LoadingBlock />}
+      {error && <ErrorBlock message={error} onRetry={reload} />}
+      {data && (
+        <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          {data.items.map((p) => <ProductLot key={p.id} product={p} />)}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function ShopByTail() {
+  return (
+    <Section title="Shop by tail" sub="Collectors know the shape they want. Start there.">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-5">
+        {TAILS.map((t) => (
+          <li key={t.tail} className="bg-ink last:col-span-2 sm:last:col-span-1">
+            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full flex-col p-5 hover:bg-shelf">
+              <BettaArt art={SILHOUETTE} tail={t.tail} className="mx-auto w-full max-w-48 transition-transform duration-500 group-hover:scale-105" />
+              <span className="mt-3 font-condensed text-2xl font-extrabold uppercase text-tag">{t.label}</span>
+              <span className="text-sm text-mute">{t.note}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Beginners() {
+  const kit = useApi('/products/starter-tank-kit-5l');
+  const needs = [
+    { icon: HomeIcon, title: 'A 5-litre home', body: 'Bowls are for holding. A filtered tank of 5 L or more keeps water stable.' },
+    { icon: Droplets, title: 'Treated water', body: 'One drop of conditioner per litre removes chlorine from tap water.' },
+    { icon: Fish, title: 'Small meals', body: 'Two or three pellets, twice a day. Uneaten food fouls the water.' },
+  ];
+  return (
+    <Section id="beginners" title="New to bettas?" sub="A first betta needs three things. The starter kit lot covers all of them.">
+      <div className="grid items-start gap-12 lg:grid-cols-[1.4fr_1fr]">
+        <div>
+          <ul className="divide-y divide-line border-y border-line">
+            {needs.map((s) => (
+              <li key={s.title} className="flex gap-4 py-6">
+                <s.icon className="mt-0.5 size-5 shrink-0 text-mute" aria-hidden="true" />
+                <div>
+                  <h3 className="text-lg font-bold text-tag">{s.title}</h3>
+                  <p className="mt-1 text-mute">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-mute">
+            First order? Use code <strong className="font-condensed text-xl tracking-wide text-tag">WELCOME10</strong> in your cart for 10% off orders of {peso(500)} or more.{' '}
+            <SampleNote>Sample promo</SampleNote>
+          </p>
+          <p className="mt-3 text-mute">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
+        </div>
+        <div className="mx-auto w-full max-w-xs">
+          {kit.loading && <LoadingBlock />}
+          {kit.data && <ProductLot product={kit.data.product} />}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function Shipping() {
+  const { data } = useApi('/shipping-methods');
+  return (
+    <Section id="shipping" title="How live fish travel" sub="Each betta ships in its own oxygenated bag inside an insulated box."
+      action={<SampleNote>Sample fees and terms until couriers are connected</SampleNote>}>
+      <div className="overflow-x-auto rounded-tag border border-line">
+        <table className="w-full text-left">
+          <caption className="sr-only">Courier options</caption>
+          <thead className="bg-shelf text-sm text-mute">
+            <tr><th scope="col" className="px-5 py-3 font-semibold">Courier</th><th scope="col" className="hidden px-5 py-3 font-semibold sm:table-cell">Arrives</th><th scope="col" className="hidden px-5 py-3 font-semibold sm:table-cell">Covers</th><th scope="col" className="px-5 py-3 text-right font-semibold">Fee</th></tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {data?.items.map((m) => (
+              <tr key={m.id}>
+                <th scope="row" className="px-5 py-4">
+                  <span className="block font-condensed text-2xl font-extrabold uppercase text-tag">{m.provider}</span>
+                  <span className="block text-sm font-normal text-mute">{m.name}</span>
+                  <span className="mt-1 block text-sm font-normal text-glass sm:hidden">{m.etaText} · {m.coverage}</span>
+                </th>
+                <td className="hidden px-5 py-4 text-glass sm:table-cell">{m.etaText}</td>
+                <td className="hidden px-5 py-4 text-glass sm:table-cell">{m.coverage}</td>
+                <td className="px-5 py-4 text-right font-condensed text-2xl font-extrabold text-tag tabular">{peso(m.fee)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-6 flex items-start gap-3 text-mute">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
+        <span>Live arrival guarantee: if a fish arrives dead, send an unboxing video with a refund request and we refund or replace it. <Link to="/policies/returns" className={btn.link}>Read the draft policy</Link></span>
+      </p>
+    </Section>
+  );
+}
+
+function Testimonials() {
+  const { data } = useApi('/testimonials');
+  if (!data) return null;
+  return (
+    <Section title="From the tank side" action={<SampleNote>Sample testimonials until real reviews come in</SampleNote>}>
+      <div className="grid gap-10 md:grid-cols-3">
+        {data.items.map((t) => (
+          <figure key={t.id} className="border-t border-line pt-6">
+            <blockquote className="text-xl leading-snug text-tag">“{t.quote}”</blockquote>
+            <figcaption className="mt-4 text-sm text-mute"><span className="font-semibold text-glass">{t.role}</span> · {t.name}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function SignupCta() {
+  const { user } = useAuth();
+  if (user) return null;
+  return (
+    <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
+      <div className="flex flex-col items-start justify-between gap-6 border-y border-line py-12 md:flex-row md:items-center">
+        <div>
+          <h2 className="font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">Get first pick of new spawns.</h2>
+          <p className="mt-3 max-w-xl text-mute">An account saves your addresses, tracks your orders and lets you book pickup or a care consultation.</p>
+        </div>
+        <Link to="/signup" className={btn.tag}>Create an account</Link>
+      </div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <Hero />
+      <BestSellers />
+      <ShopByTail />
+      <Beginners />
+      <Shipping />
+      <Testimonials />
+      <SignupCta />
+    </>
+  );
+}

@@ -1,0 +1,14 @@
+{
+  "name": "BettaHub",
+  "tagline": "Live bettas and the supplies to keep them",
+  "placeholder": true,
+  "email": "hello@bettahub.example",
+  "phone": "+63 900 000 0000",
+  "address": "Placeholder address, Metro Manila, Philippines",
+  "hours": "Mon–Sat, 10 AM – 6 PM",
+  "social": [
+    { "platform": "facebook", "label": "Facebook", "url": "https://www.facebook.com/" },
+    { "platform": "instagram", "label": "Instagram", "url": "https://www.instagram.com/" },
+    { "platform": "tiktok", "label": "TikTok", "url": "https://www.tiktok.com/" }
+  ]
+}

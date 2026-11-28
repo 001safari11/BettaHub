@@ -1,0 +1,5 @@
+[
+  { "code": "WELCOME10", "type": "percent", "value": 10, "minSubtotal": 500, "active": true, "description": "10% off your first order of ₱500 or more" },
+  { "code": "STARTER100", "type": "fixed", "value": 100, "minSubtotal": 1000, "active": true, "description": "₱100 off orders of ₱1,000 or more" },
+  { "code": "OLDPROMO", "type": "percent", "value": 20, "minSubtotal": 0, "active": false, "description": "Expired sample code" }
+]

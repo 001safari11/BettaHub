@@ -1,0 +1,156 @@
+[
+  {
+    "id": "prd-001", "lot": 1, "slug": "blue-rim-halfmoon-male", "sku": "BH-F-001",
+    "name": "Blue Rim Halfmoon", "categoryId": "cat-bettas", "type": "fish",
+    "price": 450, "stock": 4, "status": "active", "featured": true, "bestSeller": true, "soldCount": 38,
+    "description": "A steady, full-finned halfmoon with a pale body and a clean royal blue rim on every fin. Good first show-type fish.",
+    "fish": { "tail": "halfmoon", "color": "Blue rim on pale body", "sex": "male", "ageMonths": 4, "sizeCm": 5 },
+    "art": { "body": "#d9dde6", "fin": "#2f5fd0", "edge": "#1a3a9c" },
+    "createdAt": "2026-10-02T09:00:00+08:00"
+  },
+  {
+    "id": "prd-002", "lot": 2, "slug": "black-samurai-plakat-male", "sku": "BH-F-002",
+    "name": "Black Samurai Plakat", "categoryId": "cat-bettas", "type": "fish",
+    "price": 650, "stock": 2, "status": "active", "featured": true, "bestSeller": true, "soldCount": 27,
+    "description": "Short-finned and fast, with silver-armoured scales over a deep black base. Active and hardy.",
+    "fish": { "tail": "plakat", "color": "Black samurai", "sex": "male", "ageMonths": 5, "sizeCm": 5 },
+    "art": { "body": "#26282d", "fin": "#1a1b1f", "edge": "#9aa6b2" },
+    "createdAt": "2026-10-04T09:00:00+08:00"
+  },
+  {
+    "id": "prd-003", "lot": 3, "slug": "red-dragon-crowntail-male", "sku": "BH-F-003",
+    "name": "Red Dragon Crowntail", "categoryId": "cat-bettas", "type": "fish",
+    "price": 380, "stock": 6, "status": "active", "featured": true, "bestSeller": false, "soldCount": 19,
+    "description": "Spiky crowntail rays in deep red, with thick metallic dragon scaling over the body.",
+    "fish": { "tail": "crowntail", "color": "Red dragon", "sex": "male", "ageMonths": 4, "sizeCm": 6 },
+    "art": { "body": "#c7b9ad", "fin": "#b3161d", "edge": "#6e0a0f" },
+    "createdAt": "2026-10-06T09:00:00+08:00"
+  },
+  {
+    "id": "prd-004", "lot": 4, "slug": "koi-galaxy-plakat-female", "sku": "BH-F-004",
+    "name": "Koi Galaxy Plakat", "categoryId": "cat-bettas", "type": "fish",
+    "price": 300, "stock": 5, "status": "active", "featured": true, "bestSeller": true, "soldCount": 44,
+    "description": "Female koi plakat with red, white and blue patches and galaxy speckles. Patterns can still shift as she grows.",
+    "fish": { "tail": "plakat", "color": "Koi galaxy", "sex": "female", "ageMonths": 3, "sizeCm": 4 },
+    "art": { "body": "#f1ece4", "fin": "#d8402f", "edge": "#2c4c9c" },
+    "createdAt": "2026-10-08T09:00:00+08:00"
+  },
+  {
+    "id": "prd-005", "lot": 5, "slug": "mustard-gas-halfmoon-male", "sku": "BH-F-005",
+    "name": "Mustard Gas Halfmoon", "categoryId": "cat-bettas", "type": "fish",
+    "price": 420, "stock": 3, "status": "active", "featured": true, "bestSeller": false, "soldCount": 15,
+    "description": "Steel blue body with mustard-yellow fins edged in blue. A classic bicolor.",
+    "fish": { "tail": "halfmoon", "color": "Mustard gas", "sex": "male", "ageMonths": 5, "sizeCm": 5 },
+    "art": { "body": "#2f4f86", "fin": "#e0a923", "edge": "#2f4f86" },
+    "createdAt": "2026-10-10T09:00:00+08:00"
+  },
+  {
+    "id": "prd-006", "lot": 6, "slug": "super-red-veiltail-male", "sku": "BH-F-006",
+    "name": "Super Red Veiltail", "categoryId": "cat-bettas", "type": "fish",
+    "price": 180, "stock": 12, "status": "active", "featured": true, "bestSeller": true, "soldCount": 71,
+    "description": "Long, draping veil fins in solid red. Forgiving and calm: our usual pick for first-time keepers.",
+    "fish": { "tail": "veiltail", "color": "Solid red", "sex": "male", "ageMonths": 4, "sizeCm": 6 },
+    "art": { "body": "#b81f24", "fin": "#d1262c", "edge": "#7d0f13" },
+    "createdAt": "2026-10-12T09:00:00+08:00"
+  },
+  {
+    "id": "prd-007", "lot": 7, "slug": "avatar-gold-plakat-male", "sku": "BH-F-007",
+    "name": "Avatar Gold Plakat", "categoryId": "cat-bettas", "type": "fish",
+    "price": 900, "stock": 1, "status": "active", "featured": true, "bestSeller": false, "soldCount": 6,
+    "description": "Full metallic gold scaling from head to tail on a heavy-bodied plakat. One fish only.",
+    "fish": { "tail": "plakat", "color": "Avatar gold", "sex": "male", "ageMonths": 6, "sizeCm": 5 },
+    "art": { "body": "#d4a72c", "fin": "#b8861b", "edge": "#f1d27a" },
+    "createdAt": "2026-10-14T09:00:00+08:00"
+  },
+  {
+    "id": "prd-008", "lot": 8, "slug": "lavender-double-tail-male", "sku": "BH-F-008",
+    "name": "Lavender Double Tail", "categoryId": "cat-bettas", "type": "fish",
+    "price": 400, "stock": 0, "status": "active", "featured": false, "bestSeller": false, "soldCount": 9,
+    "description": "Split caudal fin and a wide dorsal in soft lavender. Sold out until the next spawn.",
+    "fish": { "tail": "doubletail", "color": "Lavender", "sex": "male", "ageMonths": 4, "sizeCm": 5 },
+    "art": { "body": "#a796c9", "fin": "#b9a6e0", "edge": "#6c5aa0" },
+    "createdAt": "2026-10-16T09:00:00+08:00"
+  },
+  {
+    "id": "prd-009", "lot": 9, "slug": "koi-galaxy-breeding-pair", "sku": "BH-P-001",
+    "name": "Koi Galaxy Breeding Pair", "categoryId": "cat-pairs", "type": "fish",
+    "price": 850, "stock": 2, "status": "active", "featured": false, "bestSeller": true, "soldCount": 12,
+    "description": "One male and one female koi galaxy plakat, conditioned and ready to spawn. Sold as one lot.",
+    "fish": { "tail": "plakat", "color": "Koi galaxy", "sex": "pair", "ageMonths": 6, "sizeCm": 5 },
+    "art": { "body": "#f1ece4", "fin": "#d8402f", "edge": "#2c4c9c" },
+    "createdAt": "2026-10-18T09:00:00+08:00"
+  },
+  {
+    "id": "prd-010", "lot": 10, "slug": "black-samurai-breeding-pair", "sku": "BH-P-002",
+    "name": "Black Samurai Breeding Pair", "categoryId": "cat-pairs", "type": "fish",
+    "price": 1200, "stock": 1, "status": "active", "featured": false, "bestSeller": false, "soldCount": 4,
+    "description": "Matched black samurai pair from the same line as lot 002.",
+    "fish": { "tail": "plakat", "color": "Black samurai", "sex": "pair", "ageMonths": 6, "sizeCm": 5 },
+    "art": { "body": "#26282d", "fin": "#1a1b1f", "edge": "#9aa6b2" },
+    "createdAt": "2026-10-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-011", "lot": 11, "slug": "starter-tank-kit-5l", "sku": "BH-S-001",
+    "name": "5L Starter Tank Kit", "categoryId": "cat-tanks", "type": "supply",
+    "price": 1150, "stock": 8, "status": "active", "featured": false, "bestSeller": true, "soldCount": 33,
+    "description": "5-litre glass tank with lid, sponge filter, silk plant, conditioner and a care card. Everything a first betta needs except the fish.",
+    "supply": { "icon": "tank", "unit": "kit" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-012", "lot": 12, "slug": "betta-bowl-1-5l", "sku": "BH-S-002",
+    "name": "1.5L Glass Betta Bowl", "categoryId": "cat-tanks", "type": "supply",
+    "price": 220, "stock": 20, "status": "active", "featured": false, "bestSeller": false, "soldCount": 21,
+    "description": "Heavy glass bowl for holding or quarantine. For a permanent home we recommend 5 litres or more.",
+    "supply": { "icon": "bowl", "unit": "piece" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-013", "lot": 13, "slug": "betta-pellets-30g", "sku": "BH-S-003",
+    "name": "Betta Pellets 30g", "categoryId": "cat-food", "type": "supply",
+    "price": 120, "stock": 40, "status": "active", "featured": false, "bestSeller": true, "soldCount": 96,
+    "description": "Small floating pellets sized for a betta's mouth. Feed 2 to 3 pellets twice a day.",
+    "supply": { "icon": "food", "unit": "pack" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-014", "lot": 14, "slug": "frozen-bloodworms-50g", "sku": "BH-S-004",
+    "name": "Frozen Bloodworms 50g", "categoryId": "cat-food", "type": "supply",
+    "price": 160, "stock": 15, "status": "active", "featured": false, "bestSeller": false, "soldCount": 28,
+    "description": "Treat food for conditioning breeders. Metro Manila delivery only, packed with ice.",
+    "supply": { "icon": "food", "unit": "pack" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-015", "lot": 15, "slug": "water-conditioner-120ml", "sku": "BH-S-005",
+    "name": "Water Conditioner 120ml", "categoryId": "cat-water", "type": "supply",
+    "price": 150, "stock": 30, "status": "active", "featured": false, "bestSeller": true, "soldCount": 64,
+    "description": "Removes chlorine and chloramine from tap water. One drop per litre.",
+    "supply": { "icon": "bottle", "unit": "bottle" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-016", "lot": 16, "slug": "indian-almond-leaves-10", "sku": "BH-S-006",
+    "name": "Indian Almond Leaves (10 pcs)", "categoryId": "cat-water", "type": "supply",
+    "price": 80, "stock": 50, "status": "active", "featured": false, "bestSeller": false, "soldCount": 52,
+    "description": "Dried talisay leaves. They tint the water tea-brown and help fins heal.",
+    "supply": { "icon": "leaf", "unit": "pack" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-017", "lot": 17, "slug": "breeding-box-divider", "sku": "BH-S-007",
+    "name": "Breeding Box with Divider", "categoryId": "cat-gear", "type": "supply",
+    "price": 250, "stock": 10, "status": "active", "featured": false, "bestSeller": false, "soldCount": 11,
+    "description": "Clear box with a removable divider so a pair can see each other before release.",
+    "supply": { "icon": "box", "unit": "piece" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  },
+  {
+    "id": "prd-018", "lot": 18, "slug": "mini-heater-25w", "sku": "BH-S-008",
+    "name": "Mini Heater 25W", "categoryId": "cat-gear", "type": "supply",
+    "price": 450, "stock": 0, "status": "inactive", "featured": false, "bestSeller": false, "soldCount": 7,
+    "description": "Deactivated listing: supplier discontinued this model.",
+    "supply": { "icon": "heater", "unit": "piece" },
+    "createdAt": "2026-09-20T09:00:00+08:00"
+  }
+]

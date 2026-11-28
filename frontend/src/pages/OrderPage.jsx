@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { CheckCircle2, ChevronLeft, CreditCard } from 'lucide-react';
+import { api, errorMessage } from '../lib/api.js';
+import { useApi } from '../lib/useApi.js';
+import { dateShort, ORDER_STATUS, peso } from '../lib/format.js';
+import StatusBadge from '../components/StatusBadge.jsx';
+import { btn, EmptyBlock, ErrorBlock, LoadingBlock } from '../components/ui.jsx';
+
+const STEPS = ['pending', 'processing', 'shipped', 'out_for_delivery', 'delivered'];
+
+function Progress({ order }) {
+  if (order.status === 'cancelled') return <p className="text-mute">This order was cancelled. Its items went back on the shelf.</p>;
+  const at = STEPS.indexOf(order.status);
+  return (
+    <ol className="grid gap-2 sm:grid-cols-5">
+      {STEPS.map((s, i) => (
+        <li key={s} aria-current={i === at ? 'step' : undefined}
+          className={`border-t-2 pt-2 text-sm ${i <= at ? 'border-tag font-semibold text-tag' : 'border-line text-mute'}`}>
+          {ORDER_STATUS[s]}{i < at && <span className="sr-only"> (done)</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CancelOrder({ order, onCancelled }) {
+  const [confirming, setConfirming] = useState(false);
+  const [state, setState] = useState({ busy: false, error: null });
+  const cancel = async () => {
+    setState({ busy: true, error: null });
+    try {
+      const { data } = await api.post(`/account/orders/${order.number}/cancel`);
+      onCancelled(data.order);
+    } catch (err) {
+      setState({ busy: false, error: errorMessage(err) });
+    }
+  };
+  if (!confirming) return <button type="button" className={btn.ghost} onClick={() => setConfirming(true)}>Cancel order</button>;
+  return (
+    <div role="group" aria-label="Confirm cancellation" className="rounded-tag border border-line p-4">
+      <p className="font-semibold text-tag">Cancel {order.number}?</p>
+      <p className="mt-1 text-sm text-mute">The fish and supplies go back on sale and can't be held for you again.</p>
+      {state.error && <div className="mt-3"><ErrorBlock message={state.error} /></div>}
+      <div className="mt-3 flex gap-3">
+        <button type="button" className={btn.tag} disabled={state.busy} onClick={cancel}>{state.busy ? 'Cancelling…' : 'Yes, cancel order'}</button>
+        <button type="button" className={btn.ghost} disabled={state.busy} onClick={() => setConfirming(false)}>Keep order</button>
+      </div>
+    </div>
+  );
+}
+
+export default function OrderPage() {
+  const { number } = useParams();
+  const { state } = useLocation();
+  const { data, loading, error, status, reload } = useApi(`/account/orders/${number}`);
+  const [updated, setUpdated] = useState(null);
+
+  if (loading) return <LoadingBlock label="Loading your order" />;
+  if (status === 404) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20">
+        <EmptyBlock title="Order not found"><p>It isn't in your account.</p><Link to="/account" className={`${btn.tag} mt-5`}>Your orders</Link></EmptyBlock>
+      </div>
+    );
+  }
+  if (error) return <div className="mx-auto max-w-3xl px-4 py-20"><ErrorBlock message={error} onRetry={reload} /></div>;
+
+  const o = updated ?? data.order;
+  const cancellable = ['pending', 'processing'].includes(o.status) && o.paymentStatus !== 'paid';
+  const a = o.shippingAddress;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <Link to="/account" className="mt-8 inline-flex items-center gap-1 text-mute hover:text-tag"><ChevronLeft className="size-4" aria-hidden="true" />Your orders</Link>
+
+      {state?.placed && !updated && (
+        <div role="status" className="mt-6 flex gap-3 rounded-tag border border-ok/40 p-5">
+          <CheckCircle2 className="size-6 shrink-0 text-ok" aria-hidden="true" />
+          <div>
+            <p className="text-lg font-bold text-tag">Order placed. Your lots are held for you.</p>
+            <p className="text-mute">We'll prepare it once payment is confirmed.</p>
+          </div>
+        </div>
+      )}
+
+      <header className="mt-8 flex flex-wrap items-center gap-3">
+        <h1 className="font-condensed text-5xl font-extrabold uppercase text-tag tabular">{o.number}</h1>
+        <StatusBadge status={o.status} />
+        <StatusBadge status={o.paymentStatus} />
+        <p className="w-full text-mute">Placed {dateShort(o.createdAt)}</p>
+      </header>
+
+      <section className="mt-8" aria-label="Order progress"><Progress order={o} /></section>
+
+      <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_22rem]">
+        <section aria-labelledby="items-title">
+          <h2 id="items-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Items</h2>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {o.items.map((i) => (
+              <li key={i.sku} className="flex justify-between gap-4 py-4">
+                <div><p className="font-semibold text-tag">{i.name}</p><p className="text-sm text-mute tabular">{i.sku} · {i.quantity} × {peso(i.unitPrice)}</p></div>
+                <p className="font-semibold text-tag tabular">{peso(i.lineTotal)}</p>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-4 space-y-1.5 text-mute tabular">
+            <div className="flex justify-between"><dt>Subtotal</dt><dd>{peso(o.subtotal)}</dd></div>
+            {o.discount > 0 && <div className="flex justify-between"><dt>Discount{o.promoCode && ` (${o.promoCode})`}</dt><dd>−{peso(o.discount)}</dd></div>}
+            <div className="flex justify-between"><dt>Shipping</dt><dd>{peso(o.shippingFee)}</dd></div>
+            <div className="flex items-end justify-between border-t border-line pt-3 text-tag"><dt className="font-bold">Total</dt><dd className="font-condensed text-3xl font-extrabold">{peso(o.total)}</dd></div>
+          </dl>
+        </section>
+
+        <aside className="space-y-8">
+          {o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && (
+            <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
+              <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
+              <p className="mt-2 text-sm">Online payment opens here once Xendit is connected.</p>
+              <button type="button" disabled className={`${btn.bid} mt-3 w-full`}>Pay {peso(o.total)} with Xendit</button>
+              <p className="mt-2 text-xs text-tag-mute">Pending configuration: Xendit test keys.</p>
+            </section>
+          )}
+          <section aria-labelledby="ship-title">
+            <h2 id="ship-title" className="font-condensed text-xl font-extrabold uppercase text-tag">Delivery</h2>
+            <address className="mt-2 not-italic text-glass">{a.fullName}<br />{a.phone}<br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</address>
+            <p className="mt-3 text-mute">{o.shippingMethod ? `${o.shippingMethod.provider} · ${o.shippingMethod.etaText}` : 'Courier not set'}</p>
+            <p className="text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span></p>
+          </section>
+          {cancellable && <CancelOrder order={o} onCancelled={setUpdated} />}
+        </aside>
+      </div>
+    </div>
+  );
+}

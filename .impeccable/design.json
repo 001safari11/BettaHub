@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: BettaHub",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "neutral", "displayName": "Backdrop Black", "canonical": "#0b0b0c", "tonalRamp": ["#0b0b0c", "#141417", "#1c1d21", "#2b2d33", "#4a4e56", "#a1a9b0", "#dde7ea", "#f5f5f0"] },
+      "shelf": { "role": "neutral", "displayName": "Shelf", "canonical": "#141417", "tonalRamp": ["#0b0b0c", "#141417", "#1c1d21", "#2b2d33", "#4a4e56", "#a1a9b0", "#dde7ea", "#f5f5f0"] },
+      "shelf-2": { "role": "neutral", "displayName": "Upper Shelf", "canonical": "#1c1d21", "tonalRamp": ["#0b0b0c", "#141417", "#1c1d21", "#2b2d33", "#4a4e56", "#a1a9b0", "#dde7ea", "#f5f5f0"] },
+      "line": { "role": "neutral", "displayName": "Jar Rim", "canonical": "#2b2d33", "tonalRamp": ["#0b0b0c", "#141417", "#1c1d21", "#2b2d33", "#4a4e56", "#a1a9b0", "#dde7ea", "#f5f5f0"] },
+      "glass": { "role": "neutral", "displayName": "Glass Highlight", "canonical": "#dde7ea", "tonalRamp": ["#151a1c", "#263033", "#3c4a4f", "#5a6b70", "#7d8f94", "#a3b4b8", "#c7d4d7", "#dde7ea"] },
+      "mute": { "role": "neutral", "displayName": "Smoked Glass", "canonical": "#a1a9b0" },
+      "tag": { "role": "secondary", "displayName": "Lot Paper", "canonical": "#f5f5f0", "tonalRamp": ["#141414", "#2e2e2a", "#55564f", "#7c7d75", "#a5a69d", "#cfcfc6", "#e7e7df", "#f5f5f0"] },
+      "tag-2": { "role": "secondary", "displayName": "Worn Paper", "canonical": "#e7e7df" },
+      "tag-ink": { "role": "secondary", "displayName": "Tag Ink", "canonical": "#141414" },
+      "tag-mute": { "role": "secondary", "displayName": "Pencil Grey", "canonical": "#55564f" },
+      "bid": { "role": "primary", "displayName": "Auction Red", "canonical": "#e0342a", "tonalRamp": ["#2a0907", "#4f110d", "#7a1a14", "#a8231b", "#c92a21", "#e0342a", "#ff6b5e", "#ffd3ce"] },
+      "bid-hover": { "role": "primary", "displayName": "Struck Red", "canonical": "#c92a21" },
+      "bid-text": { "role": "primary", "displayName": "Tally Red", "canonical": "#ff6b5e" },
+      "ok": { "role": "tertiary", "displayName": "Pond Green", "canonical": "#7ad6a0", "tonalRamp": ["#0c2617", "#14422a", "#1f7a46", "#2f9a5d", "#4fb87d", "#7ad6a0", "#a9e6c2", "#dcf5e6"] },
+      "warn": { "role": "tertiary", "displayName": "Lamp Amber", "canonical": "#f2c14e", "tonalRamp": ["#2b1e00", "#4f3700", "#8a5a00", "#b07a10", "#d49c2a", "#f2c14e", "#f7d888", "#fcf0cf"] },
+      "bid-on-tag": { "role": "tertiary", "displayName": "Paper Red", "canonical": "#b3261e" },
+      "warn-on-tag": { "role": "tertiary", "displayName": "Paper Amber", "canonical": "#8a5a00" },
+      "ok-on-tag": { "role": "tertiary", "displayName": "Paper Green", "canonical": "#1f7a46" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Home hero headline; page titles one step down. Condensed extra-bold caps." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings on the shelf." },
+      "title": { "displayName": "Title", "purpose": "Lot numbers, prices, fees, tail and courier names. Tabular figures." },
+      "body": { "displayName": "Body", "purpose": "All reading copy, normal width." },
+      "label": { "displayName": "Label", "purpose": "Filter legends and footer column headings." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "The BettaHub wordmark only; the one expanded-width setting." }
+    },
+    "shadows": [
+      { "name": "tag", "value": "0 10px 24px -8px rgb(0 0 0 / 0.65), 0 2px 4px rgb(0 0 0 / 0.4)", "purpose": "Lot tags and the paper button: paper hanging in front of the backdrop." },
+      { "name": "lift", "value": "0 18px 40px -12px rgb(0 0 0 / 0.8)", "purpose": "The cart toast, the one floating paper element." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Relighting jars, tag swap, jar hover lift." },
+      { "name": "jar-light", "value": "opacity 700ms ease-out-expo", "purpose": "Light cone and floor pool cross-fade on the chosen jar." },
+      { "name": "tag-in", "value": "600ms ease-out-expo; opacity 0 to 1, brightness 0.6 to 1", "purpose": "Hanging tag swap when the light moves." },
+      { "name": "state", "value": "200ms", "purpose": "Button background, colour and shadow transitions." },
+      { "name": "reduced-motion", "value": "0.01ms", "purpose": "All animation and transition durations under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bid Button",
+      "kind": "button",
+      "refersTo": "button-bid",
+      "description": "Auction red fill, reserved for buy actions: add to cart, checkout, pay.",
+      "html": "<button class=\"ds-btn-bid\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/></svg>Add to cart</button>",
+      "css": ".ds-btn-bid { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--color-bid, #e0342a); color: #fff; padding: 12px 20px; border: none; border-radius: 3px; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; font-weight: 600; font-size: 1rem; cursor: pointer; transition: background-color 200ms, transform 200ms; } .ds-btn-bid:hover { background: var(--color-bid-hover, #c92a21); } .ds-btn-bid:active { transform: translateY(1px); } .ds-btn-bid:focus-visible { outline: 2px solid #dde7ea; outline-offset: 3px; } .ds-btn-bid:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Paper Button",
+      "kind": "button",
+      "refersTo": "button-tag",
+      "description": "Lot-paper button with tag shadow: the non-purchase call to action.",
+      "html": "<button class=\"ds-btn-tag\">Shop all lots <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-tag { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--color-tag, #f5f5f0); color: var(--color-tag-ink, #141414); padding: 12px 20px; border: none; border-radius: 3px; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; font-weight: 600; font-size: 1rem; box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.65), 0 2px 4px rgb(0 0 0 / 0.4); cursor: pointer; transition: background-color 200ms, transform 200ms; } .ds-btn-tag:hover { background: var(--color-tag-2, #e7e7df); } .ds-btn-tag:active { transform: translateY(1px); } .ds-btn-tag:focus-visible { outline: 2px solid #dde7ea; outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Hairline-bordered button on the dark shelf.",
+      "html": "<button class=\"ds-btn-ghost\">How we ship</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: var(--color-glass, #dde7ea); padding: 10px 16px; border: 1px solid var(--color-line, #2b2d33); border-radius: 3px; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; font-weight: 600; font-size: 1rem; cursor: pointer; transition: background-color 200ms, border-color 200ms, transform 200ms; } .ds-btn-ghost:hover { border-color: rgb(221 231 234 / 0.5); background: var(--color-shelf-2, #1c1d21); } .ds-btn-ghost:active { transform: translateY(1px); } .ds-btn-ghost:focus-visible { outline: 2px solid #dde7ea; outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Shelf-filled field with paper label; glass border on focus, red caret.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-email\">Email</label><input id=\"ds-email\" class=\"ds-input\" placeholder=\"you@example.com\" /><p class=\"ds-field-hint\">We send your order updates here.</p></div>",
+      "css": ".ds-field { font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; background: #0b0b0c; padding: 16px; } .ds-field-label { display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 600; color: #f5f5f0; } .ds-input { width: 100%; box-sizing: border-box; background: var(--color-shelf, #141417); color: #f5f5f0; border: 1px solid var(--color-line, #2b2d33); border-radius: 3px; padding: 10px 14px; font: inherit; caret-color: #e0342a; } .ds-input::placeholder { color: rgb(161 169 176 / 0.8); } .ds-input:focus-visible { border-color: #dde7ea; outline: 2px solid #dde7ea; outline-offset: 3px; } .ds-field-hint { margin-top: 6px; font-size: 0.875rem; color: #a1a9b0; }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "description": "Sticky black header with expanded wordmark and underlined active link.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-wordmark\" href=\"#\">Betta<span>Hub</span></a><nav class=\"ds-nav-links\"><a href=\"#\" class=\"is-active\">Home</a><a href=\"#\">Shop</a><a href=\"#\">About</a><a href=\"#\">Contact</a></nav><a class=\"ds-nav-cart\" href=\"#\">Cart 2</a></header>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; background: rgb(11 11 12 / 0.92); border-bottom: 1px solid rgb(43 45 51 / 0.7); font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; } .ds-wordmark { font-stretch: 125%; font-variation-settings: 'wdth' 125; font-size: 1.25rem; font-weight: 900; text-transform: uppercase; letter-spacing: -0.025em; color: #f5f5f0; text-decoration: none; } .ds-wordmark span { color: #a1a9b0; } .ds-nav-links { display: flex; gap: 24px; margin-left: 24px; } .ds-nav-links a { padding: 8px 4px; font-size: 15px; font-weight: 600; color: #a1a9b0; text-decoration: none; transition: color 200ms; } .ds-nav-links a:hover { color: #f5f5f0; } .ds-nav-links a.is-active { color: #f5f5f0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 10px; } .ds-nav-links a:focus-visible, .ds-nav-cart:focus-visible { outline: 2px solid #dde7ea; outline-offset: 3px; } .ds-nav-cart { margin-left: auto; padding: 8px 12px; border: 1px solid #2b2d33; border-radius: 3px; color: #f5f5f0; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; } .ds-nav-cart:hover { border-color: rgb(221 231 234 / 0.5); }"
+    },
+    {
+      "name": "Sample Note",
+      "kind": "chip",
+      "refersTo": "sample-note",
+      "description": "Amber pill labelling sample content wherever it could be mistaken for real.",
+      "html": "<div class=\"ds-sample-wrap\"><span class=\"ds-sample-note\">Sample testimonials until real reviews come in</span><span class=\"ds-sample-note ds-sample-note--paper\">Sample listing</span></div>",
+      "css": ".ds-sample-wrap { display: flex; gap: 12px; align-items: center; padding: 16px; background: #0b0b0c; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; } .ds-sample-note { display: inline-block; border: 1px solid rgb(242 193 78 / 0.4); border-radius: 9999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 600; color: #f2c14e; } .ds-sample-note--paper { background: #f5f5f0; color: #8a5a00; border-color: rgb(138 90 0 / 0.5); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "Icon plus label pill, tone-tinted border; never colour alone.",
+      "html": "<div class=\"ds-status-wrap\"><span class=\"ds-status ds-status--ok\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>Paid</span><span class=\"ds-status ds-status--warn\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>Pending</span><span class=\"ds-status ds-status--bad\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/></svg>Cancelled</span></div>",
+      "css": ".ds-status-wrap { display: flex; gap: 8px; padding: 16px; background: #0b0b0c; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; } .ds-status { display: inline-flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 9999px; padding: 2px 10px; font-size: 0.875rem; font-weight: 600; } .ds-status--ok { color: #7ad6a0; border-color: rgb(122 214 160 / 0.4); } .ds-status--warn { color: #f2c14e; border-color: rgb(242 193 78 / 0.4); } .ds-status--bad { color: #ff6b5e; border-color: rgb(224 52 42 / 0.4); }"
+    },
+    {
+      "name": "Lot Tag",
+      "kind": "card",
+      "refersTo": "lot-tag",
+      "description": "The signature paper tag hanging under a jar: lot number, name, specs, price, stock, buy.",
+      "html": "<div class=\"ds-lot-stage\"><div class=\"ds-lot-tag\"><span class=\"ds-lot-hole\" aria-hidden=\"true\"></span><div class=\"ds-lot-row\"><span class=\"ds-lot-no\">LOT 014</span><span class=\"ds-lot-sku\">BH-HM-014</span></div><h3 class=\"ds-lot-name\">Black Samurai Halfmoon</h3><dl class=\"ds-lot-specs\"><dt>Tail</dt><dd>Halfmoon</dd><dt>Sex</dt><dd>Male</dd><dt>Age</dt><dd>5 months</dd></dl><div class=\"ds-lot-row\"><span class=\"ds-lot-price\">₱850</span><span class=\"ds-lot-stock\">Only 2 left</span></div><button class=\"ds-lot-buy\">Add to cart</button></div></div>",
+      "css": ".ds-lot-stage { background: #0b0b0c; padding: 24px; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; } .ds-lot-tag { position: relative; max-width: 18rem; background: #f5f5f0; color: #141414; border-radius: 3px; padding: 16px; box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.65), 0 2px 4px rgb(0 0 0 / 0.4); } .ds-lot-hole { position: absolute; top: -8px; left: 50%; width: 12px; height: 12px; transform: translateX(-50%); border-radius: 9999px; border: 2px solid rgb(221 231 234 / 0.6); background: #0b0b0c; box-sizing: border-box; } .ds-lot-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .ds-lot-no, .ds-lot-price { font-stretch: 62%; font-variation-settings: 'wdth' 62; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.025em; } .ds-lot-no { font-size: 1.125rem; } .ds-lot-price { font-size: 1.5rem; } .ds-lot-sku { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #55564f; } .ds-lot-name { margin: 4px 0 0; font-size: 1rem; font-weight: 700; line-height: 1.25; } .ds-lot-specs { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 12px 0; padding: 10px 0; border-top: 1px solid rgb(20 20 20 / 0.15); border-bottom: 1px solid rgb(20 20 20 / 0.15); font-size: 13px; } .ds-lot-specs dt { color: #55564f; } .ds-lot-specs dd { margin: 0; font-weight: 600; } .ds-lot-stock { font-weight: 600; color: #8a5a00; } .ds-lot-buy { margin-top: 12px; width: 100%; padding: 10px; border: none; border-radius: 3px; background: #e0342a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background-color 200ms; } .ds-lot-buy:hover { background: #c92a21; } .ds-lot-buy:focus-visible { outline: 2px solid #141414; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Jar Line",
+    "overview": "Every fish is its own lot, photographed alone in a glass jar on black, the way Filipino breeders post auctions. The whole storefront is that photo backdrop: a near-black ground, glass drawn in pale cold highlights, and white paper lot tags hanging beneath each jar carrying the facts (lot number, name, specs, price, stock) in black condensed numerals. Supplies are lots too; they stand on the same shelf with line art in place of a fish.\n\nThe system speaks in two registers. The dark shelf is atmosphere and is almost silent: muted grey copy, hairline borders, no fills. The paper tag is information and is loud: high-contrast ink, tabular numbers, a spec table, the price set large. Colour is nearly absent except for one auction red, which belongs to the act of buying.\n\nMotion is light, not movement. Choosing a jar switches the photographer's light to it (a slow 700ms cross-fade of a radial cone and floor pool) and the tag swaps by fading up from dim (600ms, ease-out-expo). Nothing slides across the shelf. Under reduced motion every duration collapses to near zero.",
+    "keyCharacteristics": [
+      "Near-black ground, never pure black; depth comes from tonal steps (ink, shelf, shelf-2), not shadows.",
+      "Paper tags are the only light surfaces and the only elements with a real drop shadow.",
+      "Archivo across widths: condensed caps for lot numbers, headings and prices; regular width for reading; expanded only for the wordmark.",
+      "One red fill, reserved for buy actions.",
+      "Sample content is always labelled with an amber pill.",
+      "Fish and supplies are drawn as SVG inside a single jar silhouette until real photographs exist."
+    ],
+    "rules": [
+      { "name": "The Auction Red Rule", "body": "The red fill (bid) is reserved for buy actions: adding a lot to the cart, checking out, paying. Navigation, account and form submits use the paper or ghost button. Red as text (bid-text) means trouble: sold out, error, cancelled.", "section": "colors" },
+      { "name": "The Paper Inverts Rule", "body": "Status colours on a paper tag use their on-tag variants (bid-on-tag, warn-on-tag, ok-on-tag), never the shelf variants, which fail contrast on white.", "section": "colors" },
+      { "name": "The Sample Pill Rule", "body": "Anything a visitor could mistake for real (listings, testimonials, promo codes, courier fees and terms) carries the amber SampleNote pill: amber text, amber 40% outline, fully rounded, 12px semibold. On paper it uses warn-on-tag.", "section": "colors" },
+      { "name": "The Numerals Are Condensed Rule", "body": "Every lot number, price and fee is set condensed extra-bold with tabular figures. Prices are never in body weight.", "section": "typography" },
+      { "name": "The Width Ladder Rule", "body": "Condensed for things you scan, normal for things you read, expanded for the wordmark alone.", "section": "typography" },
+      { "name": "The Only Paper Casts Rule", "body": "Dark surfaces never take a shadow. If it is not paper, it gets depth from tone or light.", "section": "elevation" },
+      { "name": "The Light Not Movement Rule", "body": "Selection and focus of a lot are shown by relighting it (opacity and brightness over 600 to 700ms, ease-out-expo `cubic-bezier(0.16, 1, 0.3, 1)`), not by sliding or scaling the layout.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep the ground Backdrop Black (#0b0b0c) and let tone and light carry depth.",
+      "**Do** put every fact a buyer needs (lot number, specs, price, stock) on a paper tag in Tag Ink.",
+      "**Do** set prices, lot numbers and fees in condensed extra-bold tabular figures.",
+      "**Do** reserve the Auction Red fill for buy actions: add to cart, checkout, pay.",
+      "**Do** label every sample listing, testimonial, promo or fee with the amber SampleNote pill.",
+      "**Do** show status as icon plus text, and use the on-tag colour variants on paper.",
+      "**Do** draw supplies as lots on the same jar shelf.",
+      "**Do** express selection with light (cross-fade of opacity and brightness), and keep it still under reduced motion."
+    ],
+    "donts": [
+      "**Don't** use the red fill for navigation, login, sign-up or form submits.",
+      "**Don't** cast shadows from dark surfaces; only paper casts.",
+      "**Don't** show a product outside its jar and tag; every grid item is a ProductLot.",
+      "**Don't** use the shelf status colours (warn, ok, bid-text) as text on Lot Paper.",
+      "**Don't** round corners beyond 3px except for pills.",
+      "**Don't** present sample content without its label."
+    ]
+  }
+}

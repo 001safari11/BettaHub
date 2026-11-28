@@ -1,0 +1,5 @@
+[
+  { "id": "ship-lalamove", "provider": "Lalamove", "name": "Same-day courier (Metro Manila)", "fee": 180, "etaText": "Same day if paid before 2 PM", "coverage": "Metro Manila only", "trackingUrlTemplate": null, "active": true },
+  { "id": "ship-jnt", "provider": "J&T Express", "name": "Standard delivery", "fee": 150, "etaText": "2–4 days", "coverage": "Luzon, Visayas, Mindanao", "trackingUrlTemplate": null, "active": true },
+  { "id": "ship-lbc", "provider": "LBC", "name": "Express delivery", "fee": 220, "etaText": "1–3 days", "coverage": "Nationwide", "trackingUrlTemplate": null, "active": true }
+]

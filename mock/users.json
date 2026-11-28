@@ -1,0 +1,20 @@
+[
+  {
+    "id": "usr-customer",
+    "username": "demo_customer",
+    "email": "customer@bettahub.test",
+    "fullName": "Demo Customer",
+    "role": "customer",
+    "passwordHash": "$2b$10$61rE1TTjr3VyGhCQMVKjHeNCFG0HvhbfDstAfJTXwwWy9aw9ZhYEO",
+    "createdAt": "2026-09-01T09:00:00+08:00"
+  },
+  {
+    "id": "usr-admin",
+    "username": "demo_admin",
+    "email": "admin@bettahub.test",
+    "fullName": "Demo Admin",
+    "role": "admin",
+    "passwordHash": "$2b$10$hV4AfZXe/KxwhCE.4a9biOXP4AHPsJBlaNPgpQtUHOcr24yiwwehO",
+    "createdAt": "2026-09-01T09:00:00+08:00"
+  }
+]

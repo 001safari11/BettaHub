@@ -1,0 +1,5 @@
+[
+  { "id": "tst-001", "name": "Sample customer, Quezon City", "role": "First-time keeper", "quote": "I didn't know anything about bettas. The starter kit and the pickup consultation made it easy." },
+  { "id": "tst-002", "name": "Sample customer, Cebu", "role": "Collector", "quote": "Every lot had the age, size and tail type listed. No surprises when the box arrived." },
+  { "id": "tst-003", "name": "Sample customer, Davao", "role": "Breeder", "quote": "The pair spawned within two weeks. Tracking updates were clear the whole trip." }
+]

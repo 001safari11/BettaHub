@@ -1,0 +1,132 @@
+import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { AppError } from '../errors.js';
+import { parse } from '../validate.js';
+import { requireAuth, requireRole } from './auth.js';
+import { quoteCart } from './cart.js';
+
+const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
+
+const placeBody = z.object({
+  items: z.array(z.object({
+    productId: z.string().max(40),
+    quantity: z.number().int().min(1).max(99),
+  })).min(1, 'Your cart is empty.').max(50),
+  shippingMethodId: required('Choose a delivery option.').max(40),
+  promoCode: z.string().trim().max(30).optional(),
+  clientRequestId: z.uuid(),
+  shippingAddress: z.object({
+    fullName: required('Enter the recipient name.').max(100),
+    phone: z.string().trim().transform((s) => s.replace(/[\s-]/g, '')).pipe(z.string().regex(/^(\+63|0)9\d{9}$/, 'Use a PH mobile number like 0917 123 4567.')),
+    line1: required('Enter the house no., street and barangay.').max(200),
+    city: required('Enter the city or municipality.').max(100),
+    province: required('Enter the province.').max(100),
+    postalCode: z.string().trim().regex(/^\d{4}$/, 'Postal codes have 4 digits.'),
+  }),
+});
+
+const CANCELLABLE = new Set(['pending', 'processing']);
+
+function publicOrder(store, o) {
+  const method = store.shippingMethods.find((m) => m.id === o.shippingMethodId);
+  const { clientRequestId: _c, userId: _u, ...rest } = o;
+  return {
+    ...rest,
+    items: o.items.map((i) => ({ ...i, lineTotal: i.lineTotal ?? i.unitPrice * i.quantity })),
+    shippingMethod: method ? { id: method.id, provider: method.provider, name: method.name, etaText: method.etaText } : null,
+  };
+}
+
+function nextNumber(store) {
+  const max = store.orders.reduce((m, o) => Math.max(m, Number(o.number.replace(/\D/g, '')) || 0), 1000);
+  return `BH-${max + 1}`;
+}
+
+export function ordersRouter(store, config) {
+  const router = Router();
+  const auth = requireAuth(config);
+
+  const findOwn = (req) => {
+    const order = store.orders.find((o) => o.number === req.params.number && o.userId === req.user.id);
+    if (!order) throw new AppError(404, 'NOT_FOUND', 'We could not find that order in your account.');
+    return order;
+  };
+
+  router.post('/orders', auth, requireRole('customer'), (req, res) => {
+    const body = parse(placeBody, req.body);
+
+    const existing = store.orders.find((o) => o.userId === req.user.id && o.clientRequestId === body.clientRequestId);
+    if (existing) return res.status(200).json({ order: publicOrder(store, existing) });
+
+    // Everything from the stock check to the stock decrement runs synchronously,
+    // so two requests can never both buy the last unit. With a database this
+    // becomes one transaction with row locks (see skills.md §7).
+    const quote = quoteCart(store, body);
+    if (quote.issues.length) {
+      throw new AppError(409, 'STOCK_CHANGED', 'Some items in your cart changed. Please review your cart.', undefined, { issues: quote.issues });
+    }
+    if (body.promoCode && !quote.promo) {
+      throw new AppError(409, 'PROMO_INVALID', quote.promoError ?? 'That promo code is not valid.');
+    }
+    if (!quote.shippingMethod) throw new AppError(400, 'VALIDATION', 'Choose a delivery option.', { shippingMethodId: 'Choose a delivery option.' });
+
+    for (const line of quote.lines) store.products.find((p) => p.id === line.productId).stock -= line.quantity;
+
+    const now = new Date().toISOString();
+    const order = {
+      id: `ord-${randomUUID()}`,
+      number: nextNumber(store),
+      userId: req.user.id,
+      clientRequestId: body.clientRequestId,
+      status: 'pending',
+      paymentStatus: 'unpaid',
+      paymentReference: null,
+      shippingMethodId: quote.shippingMethod.id,
+      trackingNumber: null,
+      shippingAddress: body.shippingAddress,
+      // Snapshot of what was bought, at the price paid (skills.md §7).
+      items: quote.lines.map(({ productId, name, sku, unitPrice, quantity, lineTotal }) => ({ productId, name, sku, unitPrice, quantity, lineTotal })),
+      subtotal: quote.subtotal,
+      discount: quote.discount,
+      promoCode: quote.promo?.code ?? null,
+      shippingFee: quote.shippingFee,
+      total: quote.total,
+      statusHistory: [{ status: 'pending', at: now }],
+      createdAt: now,
+    };
+    store.orders.push(order);
+    res.status(201).json({ order: publicOrder(store, order) });
+  });
+
+  router.get('/account/orders', auth, (req, res) => {
+    const items = store.orders
+      .filter((o) => o.userId === req.user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((o) => publicOrder(store, o));
+    res.json({ items });
+  });
+
+  router.get('/account/orders/:number', auth, (req, res) => {
+    res.json({ order: publicOrder(store, findOwn(req)) });
+  });
+
+  router.post('/account/orders/:number/cancel', auth, (req, res) => {
+    const order = findOwn(req);
+    if (!CANCELLABLE.has(order.status) || order.paymentStatus === 'paid') {
+      throw new AppError(409, 'NOT_CANCELLABLE', order.status === 'cancelled'
+        ? 'This order is already cancelled.'
+        : 'This order can no longer be cancelled here. Request a refund instead.');
+    }
+    for (const item of order.items) {
+      const product = store.products.find((p) => p.id === item.productId);
+      if (product) product.stock += item.quantity;
+    }
+    const now = new Date().toISOString();
+    order.status = 'cancelled';
+    order.statusHistory = [...(order.statusHistory ?? []), { status: 'cancelled', at: now }];
+    res.json({ order: publicOrder(store, order) });
+  });
+
+  return router;
+}
