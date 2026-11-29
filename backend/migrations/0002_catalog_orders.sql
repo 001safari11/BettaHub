@@ -7,7 +7,8 @@ CREATE TABLE categories (
   slug        TEXT NOT NULL UNIQUE,
   name        TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
   kind        TEXT NOT NULL CHECK (kind IN ('fish', 'supply')),
-  description TEXT NOT NULL DEFAULT ''
+  description TEXT NOT NULL DEFAULT '',
+  position    BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE -- display order: the order they were added
 );
 CREATE UNIQUE INDEX categories_name_ci ON categories (lower(name));
 

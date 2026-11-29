@@ -28,7 +28,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     app.use(['/api/auth/login', '/api/auth/password'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: db ? 'postgres (accounts) + mock' : 'mock', payments: payments.mode, mail: mailer.mode }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: db ? 'postgres (accounts, catalog, orders, payments) + mock' : 'mock', payments: payments.mode, mail: mailer.mode }));
   app.use('/api',
     catalogRouter(store),
     cartRouter(store),

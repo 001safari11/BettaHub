@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createPgliteDb } from '../src/db/pg.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { loadUsers } from '../src/db/users.js';
+import { loadStore } from '../src/db/mirror.js';
 import { createApp } from '../src/app.js';
 import { createMockStore } from '../src/data/mockStore.js';
 import { createDemoProvider } from '../src/payments/demoProvider.js';
@@ -35,10 +36,11 @@ export function makeApp({ payments, config } = {}) {
   return { app: createApp({ store, config: cfg, payments: provider }), store, payments: provider };
 }
 
-/** App whose accounts live in `db`; everything else still comes from the mock files. */
+/** App whose accounts, catalog, orders and payments live in `db`; the rest still comes from the mock files. */
 export async function makePgApp(db, { config } = {}) {
   const store = createMockStore(MOCK_DIR);
   await loadUsers(db, store, { seedDemo: true });
+  await loadStore(db, store, { seedDemo: true });
   const cfg = { ...TEST_CONFIG, ...config };
   const payments = createDemoProvider({ appUrl: cfg.appUrl });
   return { app: createApp({ store, db, config: cfg, payments }), store };
