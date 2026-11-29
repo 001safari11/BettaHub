@@ -26,12 +26,16 @@ export async function loadUsers(db, store, { seedDemo = false } = {}) {
   store.users = rows.map(toUser);
 }
 
-/** Inserts a customer and returns it in the store's shape. Unique violations become the same 409s as the cache check. */
-export async function insertUser(db, { username, email, fullName, passwordHash }) {
+/**
+ * Inserts a user (a customer unless role says otherwise) and returns it in the store's shape.
+ * Unique violations become the same 409s as the cache check. Only trusted code passes a role:
+ * the signup route never does.
+ */
+export async function insertUser(db, { username, email, fullName, passwordHash, role = 'customer' }) {
   try {
     const { rows: [row] } = await db.query(
-      `INSERT INTO users (username, email, full_name, password_hash) VALUES ($1, $2, $3, $4) RETURNING ${COLUMNS}`,
-      [username, email, fullName, passwordHash],
+      `INSERT INTO users (username, email, full_name, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLUMNS}`,
+      [username, email, fullName, passwordHash, role],
     );
     return toUser(row);
   } catch (err) {

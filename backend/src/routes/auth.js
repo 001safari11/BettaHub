@@ -11,7 +11,7 @@ import { createResetCode, invalidCode, resetPassword } from '../db/passwordReset
 
 const REDIRECT_BY_ROLE = { customer: '/account', admin: '/admin' };
 
-const signupBody = z.object({
+export const signupBody = z.object({
   fullName: z.string().trim().min(1, 'Enter your full name.').max(100),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, 'Use 3–30 letters, numbers or underscores.'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
@@ -69,6 +69,7 @@ export function authRouter(store, config, db, mailer) {
     const body = parse(signupBody, req.body);
     if (store.users.some((u) => u.email === body.email)) throw emailTaken();
     if (store.users.some((u) => u.username === body.username)) throw usernameTaken();
+    // Field by field, so nothing from the request (such as a role) reaches the insert.
     const fields = { username: body.username, email: body.email, fullName: body.fullName, passwordHash: await bcrypt.hash(body.password, 10) };
     const user = db
       ? await insertUser(db, fields)

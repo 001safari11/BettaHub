@@ -6,12 +6,12 @@ E-commerce site for live betta fish and supplies. Spec: [input/](input/README.md
 | ------ | ---- |
 | `frontend/` | React + Vite + Tailwind storefront, customer account and admin pages |
 | `backend/` | Express REST API |
-| `mock/` | JSON mock data the API serves until Supabase is set up ([mock/README.md](mock/README.md)) |
+| `mock/` | JSON mock data for the catalog, orders and everything not yet in the database ([mock/README.md](mock/README.md)) |
 | `input/` | Project requirements, one file per feature |
 
 ## Run it locally
 
-Needs Node.js 20 or newer. Open two terminals.
+Needs Node.js 20 or newer. Copy `backend/.env.example` to `backend/.env` (every setting is optional in development). Then open two terminals.
 
 ```powershell
 cd backend; npm install; npm run dev
@@ -22,6 +22,8 @@ cd frontend; npm install; npm run dev
 ```
 
 Open http://localhost:5173. The frontend sends every `/api` request to the backend on port 4000, so both must be running. Demo logins are in [mock/README.md](mock/README.md).
+
+Without `DATABASE_URL`, accounts live in a local Postgres engine (PGlite) in `backend/.data/`, so they survive restarts. Delete that folder to start over with just the demo accounts.
 
 ## Checks
 
@@ -41,7 +43,9 @@ cd frontend; npm run lint; npm run build
 - Order page with progress, delivery details and cancel (unpaid orders only; stock goes back on sale)
 - Online payment through Xendit Payment Sessions: Pay opens checkout, and the order is marked paid only after the server confirms with Xendit. Expired checkouts cancel the order and release stock. Payment history is on the account page
 - Without Xendit keys the backend runs **demo payments**: the Pay button opens `/pay/demo/...`, where you can simulate a successful or expired payment
-- One login page for customers and admins, signup, role-based redirect
+- One login page for customers and admins, signup, role-based redirect. Accounts are stored in Postgres (Supabase, or local PGlite in development)
+- Logins last 7 days through an httpOnly refresh cookie; access tokens last 15 minutes and renew on their own. Log out ends the session on the server
+- Forgot password: a 6-digit code by email (Brevo), valid 10 minutes, 5 tries, at most 3 codes per 15 minutes. Resetting ends every session of that account. In demo mode the code is shown on the page
 - Customer account with order history, tracking numbers, payment history, refund requests and your reviews
 - Refund requests from a delivered order (pick items and quantities) or from a paid order the shop cancelled; the status shows on the order
 - Product reviews from customers who received the product, once per product, shown as "Verified buyer"; seeded reviews are marked "Sample"
@@ -59,12 +63,36 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not set up: data comes from `mock/`, and signups and messages reset when the backend restarts |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Only accounts, sessions and reset codes are in the database so far; catalog, orders, appointments and messages still come from `mock/` and reset on restart. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
-| Brevo OTP email | Not connected: password reset shows a notice and sends nothing |
+| Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |
 | Live chat | Interface placeholder only |
 | Business details, photos | Placeholders in `mock/store-info.json`; fish are drawn illustrations |
+
+## Connecting Supabase
+
+1. In the Supabase dashboard, open your project, click **Connect** and copy the **Session pooler** connection string.
+2. Paste it as `DATABASE_URL=` in `backend/.env`, with your database password in place of `[YOUR-PASSWORD]`. Never commit it or put it in the frontend.
+3. Create the tables:
+
+   ```powershell
+   cd backend; npm run migrate
+   ```
+
+4. Start the backend. It logs `[data] accounts: Postgres at …`. Outside production, an empty `users` table gets the two demo accounts.
+
+Run `npm run migrate` again whenever new files appear in `backend/migrations/`; the backend refuses to start on a database without the tables.
+
+## Creating an admin
+
+Signup always creates customers. To add an admin, stop the backend (the local database allows one process at a time), then:
+
+```powershell
+cd backend; npm run create-admin -- --email you@example.com --username shop_admin --name "Your Name"
+```
+
+It asks for the password at a hidden prompt. Start the backend again and log in.
 
 ## Turning on Xendit test mode
 

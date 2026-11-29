@@ -1,13 +1,10 @@
 import 'dotenv/config';
-import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createMockStore } from './data/mockStore.js';
-import { PGlite } from '@electric-sql/pglite';
-import { createPgDb, createPgliteDb } from './db/pg.js';
-import { runMigrations } from './db/migrate.js';
+import { openDb } from './db/open.js';
 import { createMailer } from './mail/mailer.js';
 import { loadUsers } from './db/users.js';
 import { createPaymentProvider, loadPaymentConfig } from './payments/index.js';
@@ -42,18 +39,11 @@ const config = {
 const mockDir = path.resolve(here, env.MOCK_DIR ?? '../../mock');
 const payments = createPaymentProvider(paymentConfig, { appUrl });
 const store = createMockStore(mockDir);
-let db;
-let dbLabel;
-if (env.DATABASE_URL) {
-  db = createPgDb(env.DATABASE_URL);
-  dbLabel = `Postgres at ${new URL(env.DATABASE_URL).hostname} (run npm run migrate after pulling new migrations)`;
-} else if (!isProd) {
-  // No Supabase yet: a real Postgres engine (PGlite) stored on disk, migrated on every start.
-  const dataDir = path.resolve(here, '../.data/pglite');
-  fs.mkdirSync(dataDir, { recursive: true });
-  db = createPgliteDb(new PGlite(dataDir));
-  await runMigrations(db, path.resolve(here, '../migrations'));
-  dbLabel = `local PGlite in ${dataDir}`;
+const { db, label: dbLabel, local } = await openDb(env);
+if (db && !local) {
+  // Supabase is migrated on purpose (npm run migrate), never silently at startup.
+  const { rows } = await db.query(`SELECT to_regclass('public.users') AS t`);
+  if (!rows[0].t) throw new Error('The database has no users table yet. Run: npm run migrate');
 }
 // Demo accounts are seeded only outside production, and only into an empty users table.
 if (db) await loadUsers(db, store, { seedDemo: !isProd });

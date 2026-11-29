@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
+import bcrypt from 'bcryptjs';
 import { createTestDb, makePgApp } from './helpers.js';
+import { insertUser } from '../src/db/users.js';
 
 const signupBody = { fullName: 'Ana Reyes', username: 'ana_r', email: 'ana@mail.com', password: 'longenough1' };
 
@@ -37,6 +39,16 @@ describe('auth on Postgres', () => {
     ]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     expect(results.find((r) => r.status === 409).body.error.code).toBe('EMAIL_TAKEN');
+  });
+
+  it('creates an admin only through insertUser with an explicit role (the create-admin path)', async () => {
+    const admin = await insertUser(db, { username: 'shop_admin', email: 'boss@shop.ph', fullName: 'Boss', passwordHash: await bcrypt.hash('longenough1', 4), role: 'admin' });
+    expect(admin.role).toBe('admin');
+    await expect(insertUser(db, { username: 'other', email: 'boss@shop.ph', fullName: 'X', passwordHash: 'h', role: 'admin' }))
+      .rejects.toMatchObject({ status: 409, code: 'EMAIL_TAKEN' });
+    const { app } = await makePgApp(db);
+    const res = await request(app).post('/api/auth/login').send({ identifier: 'shop_admin', password: 'longenough1' });
+    expect(res.body.redirectTo).toBe('/admin');
   });
 
   it('maps a duplicate username from the database to USERNAME_TAKEN', async () => {
