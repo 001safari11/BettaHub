@@ -18,6 +18,7 @@ import AdminProductForm from './pages/admin/AdminProductForm.jsx';
 import { AdminCustomers, AdminPayments } from './pages/admin/AdminPeople.jsx';
 import AdminAppointments from './pages/admin/AdminAppointments.jsx';
 import AdminScheduleSettings from './pages/admin/AdminScheduleSettings.jsx';
+import AdminShipping from './pages/admin/AdminShipping.jsx';
 import AppointmentsPage from './pages/AppointmentsPage.jsx';
 import { AdminMessages, AdminRefunds, AdminReviews } from './pages/admin/AdminService.jsx';
 import OrderPage from './pages/OrderPage.jsx';
@@ -56,6 +57,7 @@ export default function App() {
                 <Route path="products/:id" element={<AdminProductForm />} />
                 <Route path="appointments" element={<AdminAppointments />} />
                 <Route path="appointments/settings" element={<AdminScheduleSettings />} />
+                <Route path="shipping" element={<AdminShipping />} />
                 <Route path="refunds" element={<AdminRefunds />} />
                 <Route path="reviews" element={<AdminReviews />} />
                 <Route path="messages" element={<AdminMessages />} />

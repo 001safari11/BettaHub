@@ -291,6 +291,20 @@ export function createWrites(db) {
 
     insertMessage: (m) => insertMessage(q, m),
 
+    /** Saves a courier's details; refuses (409 LAST_COURIER) to leave no courier active. */
+    async updateShippingMethod(s) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('LOCK TABLE shipping_methods IN SHARE ROW EXCLUSIVE MODE');
+        await tx.query(
+          `UPDATE shipping_methods SET name = $2, fee = $3, eta_text = $4, coverage = $5, tracking_url_template = $6,
+             active = $7, updated_at = now() WHERE id = $1`,
+          [s.id, s.name, s.fee, s.etaText, s.coverage ?? '', s.trackingUrlTemplate ?? null, s.active],
+        );
+        const { rows: [{ n }] } = await tx.query('SELECT count(*)::int AS n FROM shipping_methods WHERE active');
+        if (n === 0) throw lastCourier();
+      });
+    },
+
     updateMessage: (m) => q.query(
       'UPDATE contact_messages SET status = $2, handled_at = $3, handled_by = $4 WHERE id = $1',
       [m.id, m.status, m.handledAt ?? null, m.handledBy ?? null],
@@ -342,6 +356,8 @@ export const appointmentChanged = () => new AppError(409, 'APPOINTMENT_CHANGED',
 export const refundChanged = () => new AppError(409, 'REFUND_CHANGED', 'This refund request was just changed. Reload the page and try again.');
 const refundOpen = () => new AppError(409, 'REFUND_OPEN', 'This order already has a refund request in progress.');
 const alreadyReviewed = () => new AppError(409, 'ALREADY_REVIEWED', "You've already reviewed this product.");
+
+export const lastCourier = () => new AppError(409, 'LAST_COURIER', 'Keep at least one courier available, or customers cannot check out.');
 
 export const orderChanged = () => new AppError(409, 'ORDER_CHANGED', 'This order was just changed. Reload the page and try again.');
 
@@ -398,6 +414,7 @@ const nullWrites = {
   insertReview: async () => {},
   updateReview: async () => {},
   insertMessage: async () => {},
+  updateShippingMethod: async () => {},
   updateMessage: async () => {},
   transaction: (fn) => fn(nullWrites),
 };

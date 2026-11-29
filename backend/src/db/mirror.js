@@ -175,6 +175,26 @@ export function toRefunds(rows, itemRows, historyRows) {
   }));
 }
 
+export const toShipping = (r) => ({
+  id: r.id, provider: r.provider, name: r.name, fee: num(r.fee), etaText: r.eta_text, coverage: r.coverage,
+  trackingUrlTemplate: r.tracking_url_template, active: r.active,
+});
+
+/** Couriers must always exist (checkout needs them), so the defaults are saved whenever the table is empty. */
+async function seedShipping(db, store) {
+  await db.transaction(async (tx) => {
+    await tx.query('LOCK TABLE shipping_methods IN EXCLUSIVE MODE');
+    const { rows: [{ n }] } = await tx.query('SELECT count(*)::int AS n FROM shipping_methods');
+    if (n > 0) return;
+    for (const s of store.shippingMethods) {
+      await tx.query(
+        'INSERT INTO shipping_methods (id, provider, name, fee, eta_text, coverage, tracking_url_template, active) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+        [s.id, s.provider, s.name, s.fee, s.etaText, s.coverage ?? '', s.trackingUrlTemplate ?? null, s.active !== false],
+      );
+    }
+  });
+}
+
 export const toReview = (r) => ({
   id: r.id, productId: r.product_id, userId: r.user_id, authorName: r.author_name, rating: r.rating, body: r.body,
   status: r.status, sample: r.sample, moderationNote: r.moderation_note, createdAt: iso(r.created_at),
@@ -264,9 +284,10 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   const { rows: [{ n }] } = await db.query('SELECT count(*)::int AS n FROM products');
   if (n === 0 && seedDemo) await seed(db, store);
   await seedBookingsAndFeedback(db, store, seedDemo);
+  await seedShipping(db, store);
 
   const [categories, products, movements, payments, addresses, settings, appointments, appointmentHistory,
-    refunds, refundItems, refundHistory, reviews, messages] = await Promise.all([
+    refunds, refundItems, refundHistory, reviews, messages, shipping] = await Promise.all([
     db.query('SELECT * FROM categories ORDER BY position'),
     db.query('SELECT * FROM products ORDER BY lot'),
     db.query('SELECT * FROM stock_movements ORDER BY at, id'),
@@ -280,7 +301,9 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     db.query('SELECT * FROM refund_history ORDER BY id'),
     db.query('SELECT * FROM reviews ORDER BY created_at, id'),
     db.query('SELECT * FROM contact_messages ORDER BY created_at, id'),
+    db.query('SELECT * FROM shipping_methods ORDER BY position'),
   ]);
+  store.shippingMethods = shipping.rows.map(toShipping);
   store.appointmentSettings = settings.rows[0].settings;
   store.appointments = toAppointments(appointments.rows, appointmentHistory.rows);
   store.refundRequests = toRefunds(refunds.rows, refundItems.rows, refundHistory.rows);

@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
 import { cancelOrder } from '../payments/settle.js';
-import { orderChanged } from '../db/writes.js';
+import { lastCourier, orderChanged } from '../db/writes.js';
 
 // Allowed order status changes. Shipping only happens after payment
 // (an order reaches "processing" when it is paid).
@@ -77,6 +77,19 @@ const customerOf = (store, userId) => {
   const u = store.users.find((x) => x.id === userId);
   return u ? { id: u.id, fullName: u.fullName, email: u.email } : null;
 };
+
+const shippingBody = z.object({
+  name: z.string().trim().min(1, 'Enter the service name.').max(80).optional(),
+  fee: z.number({ error: 'Enter the fee.' }).int('Use whole pesos.').min(0, 'The fee cannot be negative.').max(10_000).optional(),
+  etaText: z.string().trim().min(1, 'Say how long delivery takes.').max(80).optional(),
+  coverage: z.string().trim().max(120).optional(),
+  active: z.boolean().optional(),
+  // Empty clears it. Otherwise an https page with {tracking} where the tracking number goes.
+  trackingUrlTemplate: z.union([
+    z.literal('').transform(() => null),
+    z.string().trim().max(300).regex(/^https:\/\/\S*\{tracking\}\S*$/, 'Use an https:// link with {tracking} where the number goes.'),
+  ]).optional(),
+});
 
 const statusBody = z.object({
   status: z.enum(Object.keys(NEXT_STATUS)),
@@ -280,6 +293,20 @@ export function adminRouter(store, config, writes) {
     await writes.updateCategory({ ...category, ...body });
     Object.assign(category, body); // the slug stays, so shop links keep working
     res.json({ category });
+  });
+
+  // Shipping: couriers, their fees and tracking pages
+  router.get('/admin/shipping-methods', (_req, res) => res.json({ items: store.shippingMethods }));
+
+  router.patch('/admin/shipping-methods/:id', async (req, res) => {
+    const method = store.shippingMethods.find((m) => m.id === req.params.id);
+    if (!method) throw new AppError(404, 'NOT_FOUND', 'No courier with that id.');
+    const changes = parse(shippingBody, req.body);
+    const next = { ...method, ...changes };
+    if (!next.active && !store.shippingMethods.some((m) => m.id !== method.id && m.active)) throw lastCourier();
+    await writes.updateShippingMethod(next); // re-checks "one active" in the database
+    Object.assign(method, changes);
+    res.json({ method });
   });
 
   // Customers and payments

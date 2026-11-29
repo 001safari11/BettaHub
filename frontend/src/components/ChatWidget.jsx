@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { MessageCircle, Send, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
@@ -55,6 +55,7 @@ function Bubble({ m, onLink }) {
 
 /** A floating chat panel answered by the shop's demo assistant (/api/chat). */
 export default function ChatWidget() {
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
@@ -110,6 +111,9 @@ export default function ChatWidget() {
   }, [open]);
 
   const close = () => setOpen(false);
+
+  // The admin area sits inside the shop layout; the customer chat has no place there.
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <>

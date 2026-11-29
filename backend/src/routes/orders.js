@@ -44,7 +44,12 @@ export function publicOrder(store, o) {
   return {
     ...rest,
     items: o.items.map((i) => ({ ...i, lineTotal: i.lineTotal ?? i.unitPrice * i.quantity })),
-    shippingMethod: method ? { id: method.id, provider: method.provider, name: method.name, etaText: method.etaText } : null,
+    shippingMethod: method ? {
+      id: method.id, provider: method.provider, name: method.name, etaText: method.etaText,
+      // The courier's tracking page, once the shop has set one and the order has a tracking number.
+      trackingUrl: method.trackingUrlTemplate && o.trackingNumber
+        ? method.trackingUrlTemplate.replace('{tracking}', encodeURIComponent(o.trackingNumber)) : null,
+    } : null,
     payment: latest
       ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }
       : null,

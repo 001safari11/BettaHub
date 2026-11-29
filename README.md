@@ -6,7 +6,7 @@ E-commerce site for live betta fish and supplies. Spec: [input/](input/README.md
 | ------ | ---- |
 | `frontend/` | React + Vite + Tailwind storefront, customer account and admin pages |
 | `backend/` | Express REST API |
-| `mock/` | Demo data seeded into an empty database, and still the live source for shipping methods, promo codes, FAQs, testimonials and store details ([mock/README.md](mock/README.md)) |
+| `mock/` | Demo data seeded into an empty database, and still the live source for promo codes, FAQs, testimonials and store details ([mock/README.md](mock/README.md)) |
 | `input/` | Project requirements, one file per feature |
 
 ## Run it locally
@@ -59,6 +59,7 @@ cd frontend; npm run lint; npm run build
   - **Appointments:** approve, decline (with a reason the customer sees), complete or cancel requests; edit opening hours, closed dates, slot length, capacity and booking rules
   - **Refunds:** approve an amount, reject with a reason, then mark the refund sent with its Xendit reference (the order becomes Refunded or Partly refunded)
   - **Reviews:** hide or restore reviews; **Inbox:** contact-form messages, reply by email and mark handled
+  - **Shipping:** set each courier's fee, delivery time and coverage, turn couriers on or off (at least one stays on), and add a courier tracking link pattern so customers get a "Track with …" button on their order. Fee changes apply to new orders only
   - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
 - About, contact form, FAQ, policies, footer
 - Chat on every shop page (and "Start chat" on the Contact page): a demo assistant answers from the FAQ, opening hours, contact details and delivery fees, links to orders, bookings and refunds, and offers to pass anything else to the team as a contact message
@@ -67,10 +68,10 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, categories, products, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): shipping methods, promo codes, FAQs, testimonials and store details. See "Connecting Supabase" below |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, couriers and fees, categories, products, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): promo codes, FAQs, testimonials and store details. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
-| Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |
+| Courier APIs (J&T, Lalamove, LBC) | Not connected: admins set fees on the Shipping page and add tracking numbers by hand; a tracking link pattern sends customers to the courier's own tracking page |
 | Live chat | Demo assistant built in (answers from the shop's FAQ and details; `POST /api/chat`). No live agent or hosted chatbot connected: one can replace `backend/src/chat/assistant.js` behind the same reply shape |
 | Business details, photos | Placeholders in `mock/store-info.json`; fish are drawn illustrations |
 

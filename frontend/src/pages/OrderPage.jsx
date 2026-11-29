@@ -126,6 +126,11 @@ export default function OrderPage() {
             <address className="mt-2 not-italic text-glass">{a.fullName}<br />{a.phone}<br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</address>
             <p className="mt-3 text-mute">{o.shippingMethod ? `${o.shippingMethod.provider} · ${o.shippingMethod.etaText}` : 'Courier not set'}</p>
             <p className="text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span></p>
+            {o.shippingMethod?.trackingUrl && (
+              <a href={o.shippingMethod.trackingUrl} target="_blank" rel="noopener noreferrer" className={`${btn.ghost} mt-3`}>
+                Track with {o.shippingMethod.provider}<span className="sr-only"> (opens the courier's site in a new tab)</span>
+              </a>
+            )}
           </section>
           {o.paymentStatus === 'paid' && o.status === 'processing' && (
             <p className="text-mute">Rather collect it yourself? <Link to={`/appointments?type=pickup&order=${o.number}`} className={btn.link}>Book a pickup time</Link></p>
