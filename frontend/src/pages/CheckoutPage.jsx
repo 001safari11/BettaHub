@@ -8,23 +8,8 @@ import { api, errorMessage } from '../lib/api.js';
 import OrderSummary from '../components/OrderSummary.jsx';
 import { btn, ErrorBlock, Field, PageTitle } from '../components/ui.jsx';
 import { CHECKOUT_KEY, loadCheckout } from './CartPage.jsx';
-
-const FIELDS = [
-  ['fullName', 'Full name', 'name'],
-  ['phone', 'Mobile number', 'tel'],
-  ['line1', 'House no., street, barangay', 'address-line1'],
-  ['city', 'City / municipality', 'address-level2'],
-  ['province', 'Province', 'address-level1'],
-  ['postalCode', 'Postal code', 'postal-code'],
-];
-
-function validate(form) {
-  const errors = {};
-  for (const [key, label] of FIELDS) if (!form[key]?.trim()) errors[key] = `Enter your ${label.toLowerCase()}.`;
-  if (form.phone && !/^(\+63|0)9\d{9}$/.test(form.phone.replace(/[\s-]/g, ''))) errors.phone = 'Use a PH mobile number like 0917 123 4567.';
-  if (form.postalCode && !/^\d{4}$/.test(form.postalCode.trim())) errors.postalCode = 'Postal codes have 4 digits.';
-  return errors;
-}
+import { useApi } from '../lib/useApi.js';
+import { ADDRESS_FIELDS, addressOnly, validateAddress } from '../lib/address.js';
 
 /** Server field keys look like "shippingAddress.phone"; the form uses "phone". */
 function addressErrors(fields = {}) {
@@ -51,9 +36,36 @@ export default function CheckoutPage() {
     if (userName) setForm((f) => (f.fullName ? f : { ...f, fullName: userName }));
   }, [userName]);
 
+  // Saved addresses (customers only): the default fills an empty form once they load.
+  const isCustomer = user?.role === 'customer';
+  const addresses = useApi(isCustomer ? '/account/addresses' : null);
+  const savedList = addresses.data?.items ?? [];
+  const [pickedId, setPickedId] = useState('');
+  const [saveIt, setSaveIt] = useState(false);
+  const [saveLabel, setSaveLabel] = useState('');
+  const hasTyped = Boolean(saved.address?.line1);
+  useEffect(() => {
+    const def = addresses.data?.items.find((a) => a.isDefault);
+    // Once, when the list arrives, and only into an empty form: never over something the customer started typing.
+    if (!def || hasTyped || form.line1?.trim()) return;
+    setForm(addressOnly(def));
+    setPickedId(def.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the list loads, not on every keystroke
+  }, [addresses.data, hasTyped]);
+  const matchesSaved = savedList.some((a) => ADDRESS_FIELDS.every(([k]) => (a[k] ?? '') === (form[k] ?? '')));
+  const canSave = isCustomer && addresses.data && !matchesSaved && savedList.length < 5;
+
   if (items.length === 0 && !busy) return <Navigate to="/cart" replace />;
 
+  const pick = (e) => {
+    const chosen = savedList.find((a) => a.id === e.target.value);
+    setPickedId(e.target.value);
+    setForm(chosen ? addressOnly(chosen) : addressOnly({ fullName: user?.fullName ?? '' }));
+    setErrors({});
+  };
+
   const update = (key) => (e) => {
+    setPickedId('');
     const next = { ...form, [key]: e.target.value };
     setForm(next);
     // Keep what the visitor typed if they leave and come back.
@@ -62,7 +74,8 @@ export default function CheckoutPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    const found = validate(form);
+    const found = validateAddress(form);
+    if (saveIt && !saveLabel.trim()) found.saveLabel = 'Name this address, like Home.';
     setErrors(found);
     setFailure(null);
     if (Object.keys(found).length) return;
@@ -76,6 +89,8 @@ export default function CheckoutPage() {
         clientRequestId,
       });
       sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify({ address: form }));
+      // Saving the address is a convenience: a failure here (e.g. 5 already saved) must not block the order.
+      if (saveIt) await api.post('/account/addresses', { label: saveLabel, ...form }).catch(() => {});
       clear();
       navigate(`/account/orders/${data.order.number}`, { replace: true, state: { placed: true } });
     } catch (err) {
@@ -104,10 +119,28 @@ export default function CheckoutPage() {
       <form noValidate onSubmit={submit} className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
         <fieldset className="grid gap-5 sm:grid-cols-2" disabled={busy}>
           <legend className="mb-5 font-condensed text-xl font-extrabold uppercase text-tag">Delivery address</legend>
-          {FIELDS.map(([key, label, ac]) => (
+          {savedList.length > 0 && (
+            <div className="sm:col-span-2">
+              <label htmlFor="saved-address" className="mb-1.5 block text-sm font-semibold text-tag">Saved addresses</label>
+              <select id="saved-address" value={pickedId} onChange={pick} className="w-full rounded-tag border border-line bg-shelf px-3.5 py-2.5 text-tag focus:outline-none focus-visible:border-glass">
+                {savedList.map((a) => <option key={a.id} value={a.id}>{a.label}{a.isDefault ? ' (default)' : ''}: {a.line1}, {a.city}</option>)}
+                <option value="">A different address</option>
+              </select>
+            </div>
+          )}
+          {ADDRESS_FIELDS.map(([key, label, ac]) => (
             <Field key={key} label={label} name={key} autoComplete={ac} value={form[key] ?? ''} onChange={update(key)} error={errors[key]}
               className={key === 'line1' ? 'sm:col-span-2' : ''} inputMode={key === 'postalCode' ? 'numeric' : key === 'phone' ? 'tel' : undefined} />
           ))}
+          {canSave && (
+            <div className="space-y-3 sm:col-span-2">
+              <label className="flex items-center gap-2 text-tag">
+                <input type="checkbox" checked={saveIt} onChange={(e) => setSaveIt(e.target.checked)} className="size-4 accent-glass" />
+                Save this address to my account
+              </label>
+              {saveIt && <Field label="Name it" value={saveLabel} onChange={(e) => setSaveLabel(e.target.value)} error={errors.saveLabel} hint="Like Home or Office." maxLength={30} />}
+            </div>
+          )}
           <p className="sm:col-span-2"><Link to="/cart" className={btn.link}>Back to cart</Link> to change items, delivery or promo code.</p>
         </fieldset>
 

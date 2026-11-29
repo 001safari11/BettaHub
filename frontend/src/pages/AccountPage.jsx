@@ -4,9 +4,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, peso, REFUND_STATUS } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import AccountDetails from '../components/AccountDetails.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
-
-const NEXT = ['Edit personal information', 'Saved delivery addresses'];
 
 function RefundsAndReviews() {
   const refunds = useApi('/account/refunds');
@@ -127,7 +126,7 @@ export default function AccountPage() {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm text-mute">BH-1001 and BH-1002 are sample orders. New orders are kept until the backend restarts.</p>
+          <p className="mt-3 text-sm text-mute">BH-1001 and BH-1002 are sample orders.</p>
         </div>
       </section>
 
@@ -142,10 +141,7 @@ export default function AccountPage() {
       <Payments />
       <RefundsAndReviews />
 
-      <section className="mt-14" aria-labelledby="next-title">
-        <h2 id="next-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Coming in the next phases</h2>
-        <ul className="mt-4 grid gap-x-8 gap-y-2 text-mute sm:grid-cols-2">{NEXT.map((n) => <li key={n}>· {n}</li>)}</ul>
-      </section>
+      <AccountDetails />
     </div>
   );
 }

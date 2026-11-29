@@ -48,6 +48,7 @@ cd frontend; npm run lint; npm run build
 - One login page for customers and admins, signup, role-based redirect. Accounts are stored in Postgres (Supabase, or local PGlite in development)
 - Logins last 7 days through an httpOnly refresh cookie; access tokens last 15 minutes and renew on their own. Log out ends the session on the server
 - Forgot password: a 6-digit code by email (Brevo), valid 10 minutes, 5 tries, at most 3 codes per 15 minutes. Resetting ends every session of that account. In demo mode the code is shown on the page
+- Customer details: edit your name and mobile number, change your password (logs you out everywhere else), and keep up to 5 saved delivery addresses with one default. Checkout fills in the default, lets you pick another saved address, or save the one you typed
 - Customer account with order history, tracking numbers, payment history, refund requests and your reviews
 - Refund requests from a delivered order (pick items and quantities) or from a paid order the shop cancelled; the status shows on the order
 - Product reviews from customers who received the product, once per product, shown as "Verified buyer"; seeded reviews are marked "Sample"
@@ -65,7 +66,7 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. In the database: accounts, sessions, reset codes, categories, products, stock history, orders and payments. Still from `mock/` and reset on restart: shipping methods, promo codes, appointments, refunds, reviews and contact messages. See "Connecting Supabase" below |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. In the database: accounts, sessions, reset codes, saved addresses, categories, products, stock history, orders and payments. Still from `mock/` and reset on restart: shipping methods, promo codes, appointments, refunds, reviews and contact messages. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |
