@@ -2,7 +2,7 @@ import { AppError } from '../errors.js';
 import { updateProfile } from './users.js';
 import {
   INSERT_PAYMENT, INSERT_PRODUCT, insertAppointmentRows, insertEntry, insertHistory, insertMessage, insertOrderRows,
-  insertRefundRows, insertReview, paymentParams, productParams, selectOrders, toAppointments,
+  insertFaq, insertRefundRows, insertReview, paymentParams, productParams, selectOrders, toAppointments,
 } from './mirror.js';
 
 /**
@@ -291,6 +291,12 @@ export function createWrites(db) {
 
     insertMessage: (m) => insertMessage(q, m),
 
+    saveStoreInfo: (info) => q.query('UPDATE store_settings SET info = $1, updated_at = now() WHERE id = 1', [JSON.stringify(info)]),
+    insertFaq: (f) => insertFaq(q, f),
+    updateFaq: (f) => q.query('UPDATE faqs SET topic = $2, question = $3, answer = $4, sample = $5 WHERE id = $1',
+      [f.id, f.topic ?? '', f.question, f.answer, Boolean(f.sample)]),
+    deleteFaq: (id) => q.query('DELETE FROM faqs WHERE id = $1', [id]),
+
     /** Saves a courier's details; refuses (409 LAST_COURIER) to leave no courier active. */
     async updateShippingMethod(s) {
       return inTransaction(q, async (tx) => {
@@ -414,6 +420,10 @@ const nullWrites = {
   insertReview: async () => {},
   updateReview: async () => {},
   insertMessage: async () => {},
+  saveStoreInfo: async () => {},
+  insertFaq: async () => {},
+  updateFaq: async () => {},
+  deleteFaq: async () => {},
   updateShippingMethod: async () => {},
   updateMessage: async () => {},
   transaction: (fn) => fn(nullWrites),

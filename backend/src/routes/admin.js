@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
-import { parse } from '../validate.js';
+import { parse, patchOf } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
@@ -51,7 +51,7 @@ const productFields = {
 };
 
 const createSchema = z.object({ ...productFields, status: productFields.status.default('active'), fish: productFields.fish.optional(), supply: productFields.supply.optional(), art: productFields.art.optional() });
-const updateSchema = z.object(productFields).partial();
+const updateSchema = patchOf(z.object(productFields));
 
 /** Validate a product body, including the fish/supply detail its type needs, reporting every field at once. */
 function validateProduct(store, schema, body, existing) {
@@ -77,6 +77,28 @@ const customerOf = (store, userId) => {
   const u = store.users.find((x) => x.id === userId);
   return u ? { id: u.id, fullName: u.fullName, email: u.email } : null;
 };
+
+const SOCIAL_LABELS = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
+const text = (msg, max) => z.string({ error: msg }).trim().min(1, msg).max(max);
+
+const storeInfoBody = z.object({
+  name: text('Enter the shop name.', 60),
+  tagline: z.string().trim().max(120).default(''),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+  phone: text('Enter a phone number.', 40),
+  address: text('Enter the address.', 200),
+  hours: text('Enter your opening hours.', 120),
+  social: z.array(z.object({
+    platform: z.enum(Object.keys(SOCIAL_LABELS), { error: 'Choose Facebook, Instagram or TikTok.' }),
+    url: z.string().trim().max(300).regex(/^https:\/\/\S+$/, 'Use the full https:// link to the page.'),
+  })).max(3).default([]),
+});
+
+const faqBody = z.object({
+  topic: z.string().trim().max(40).default(''),
+  question: z.string().trim().min(5, 'Write the question (at least 5 characters).').max(200),
+  answer: z.string().trim().min(5, 'Write the answer (at least 5 characters).').max(2000),
+});
 
 const shippingBody = z.object({
   name: z.string().trim().min(1, 'Enter the service name.').max(80).optional(),
@@ -286,13 +308,58 @@ export function adminRouter(store, config, writes) {
   router.patch('/admin/categories/:id', async (req, res) => {
     const category = store.categories.find((c) => c.id === req.params.id);
     if (!category) throw new AppError(404, 'NOT_FOUND', 'No category with that id.');
-    const body = parse(categoryBody.partial(), req.body);
+    const body = parse(patchOf(categoryBody), req.body);
     if (body.name && store.categories.some((c) => c.id !== category.id && c.name.toLowerCase() === body.name.toLowerCase())) {
       throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
     }
     await writes.updateCategory({ ...category, ...body });
     Object.assign(category, body); // the slug stays, so shop links keep working
     res.json({ category });
+  });
+
+  // Store details (shown in the footer, contact page and chat) and the FAQ
+  router.get('/admin/store-info', (_req, res) => res.json({ info: store.storeInfo }));
+
+  router.put('/admin/store-info', async (req, res) => {
+    const body = parse(storeInfoBody, req.body);
+    const info = {
+      ...body,
+      social: body.social.map((s) => ({ platform: s.platform, label: SOCIAL_LABELS[s.platform], url: s.url })),
+      placeholder: false, // real details from here on: the footer drops its placeholder note
+    };
+    await writes.saveStoreInfo(info);
+    store.storeInfo = info;
+    res.json({ info });
+  });
+
+  router.get('/admin/faqs', (_req, res) => res.json({ items: store.faqs }));
+
+  router.post('/admin/faqs', async (req, res) => {
+    const faq = { id: `faq-${randomUUID().slice(0, 8)}`, ...parse(faqBody, req.body), sample: false };
+    await writes.insertFaq(faq);
+    store.faqs.push(faq);
+    res.status(201).json({ faq });
+  });
+
+  const findFaq = (id) => {
+    const faq = store.faqs.find((f) => f.id === id);
+    if (!faq) throw new AppError(404, 'NOT_FOUND', 'No FAQ with that id.');
+    return faq;
+  };
+
+  router.patch('/admin/faqs/:id', async (req, res) => {
+    const faq = findFaq(req.params.id);
+    const changes = { ...parse(patchOf(faqBody), req.body), sample: false }; // an edited answer is the shop's own
+    await writes.updateFaq({ ...faq, ...changes });
+    Object.assign(faq, changes);
+    res.json({ faq });
+  });
+
+  router.delete('/admin/faqs/:id', async (req, res) => {
+    const faq = findFaq(req.params.id);
+    await writes.deleteFaq(faq.id);
+    store.faqs.splice(store.faqs.indexOf(faq), 1);
+    res.status(204).end();
   });
 
   // Shipping: couriers, their fees and tracking pages

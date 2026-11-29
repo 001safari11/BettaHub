@@ -31,5 +31,7 @@ export function createMockStore(dir) {
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
     store[key] = JSON.parse(text);
   }
+  // The starter FAQ answers are samples until an admin edits them.
+  store.faqs = store.faqs.map((f) => ({ ...f, sample: f.sample ?? true }));
   return store;
 }

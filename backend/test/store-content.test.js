@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { asAdmin, asCustomer, createTestDb, makeApp, makePgApp } from './helpers.js';
+
+const auth = (t) => ({ Authorization: `Bearer ${t}` });
+const DETAILS = {
+  name: 'BettaHub', tagline: 'Live bettas, lot by lot', email: 'Hello@BettaHub.ph', phone: '0917 555 0101',
+  address: '12 Isda St, Quezon City', hours: 'Tue–Sun, 11 AM – 7 PM',
+  social: [{ platform: 'facebook', url: 'https://facebook.com/bettahubph' }, { platform: 'instagram', url: 'https://instagram.com/bettahubph' }],
+};
+
+async function setup() {
+  const ctx = await makeApp();
+  return { ...ctx, admin: await asAdmin(ctx.app) };
+}
+
+describe('store details', () => {
+  it('starts as placeholders and becomes real once an admin saves them', async () => {
+    const ctx = await setup();
+    expect((await request(ctx.app).get('/api/store-info')).body.placeholder).toBe(true);
+    const res = await request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin)).send(DETAILS);
+    expect(res.status).toBe(200);
+    const pub = (await request(ctx.app).get('/api/store-info')).body;
+    expect(pub).toMatchObject({ placeholder: false, email: 'hello@bettahub.ph', hours: 'Tue–Sun, 11 AM – 7 PM' });
+    expect(pub.social).toEqual([
+      { platform: 'facebook', label: 'Facebook', url: 'https://facebook.com/bettahubph' },
+      { platform: 'instagram', label: 'Instagram', url: 'https://instagram.com/bettahubph' },
+    ]);
+  });
+
+  it('feeds the chat assistant', async () => {
+    const ctx = await setup();
+    await request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin)).send(DETAILS);
+    const res = await request(ctx.app).post('/api/chat').send({ message: 'what are your opening hours?' });
+    expect(res.body.reply).toContain('Tue–Sun, 11 AM – 7 PM');
+  });
+
+  it('validates email, social links and required fields', async () => {
+    const ctx = await setup();
+    const res = await request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin))
+      .send({ ...DETAILS, email: 'nope', hours: '', social: [{ platform: 'myspace', url: 'http://x' }] });
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.error.fields).sort()).toEqual(['email', 'hours', 'social.0.platform', 'social.0.url']);
+  });
+
+  it('is for admins only', async () => {
+    const ctx = await setup();
+    const customer = await asCustomer(ctx.app);
+    expect((await request(ctx.app).put('/api/admin/store-info').set(auth(customer)).send(DETAILS)).status).toBe(403);
+  });
+});
+
+describe('FAQ management', () => {
+  const faq = { topic: 'Care', question: 'How often should I feed my betta?', answer: 'Two or three pellets, twice a day.' };
+
+  it('marks the starter answers as samples until edited', async () => {
+    const ctx = await setup();
+    const items = (await request(ctx.app).get('/api/faqs')).body.items;
+    expect(items.every((f) => f.sample)).toBe(true);
+    const id = items[0].id;
+    const res = await request(ctx.app).patch(`/api/admin/faqs/${id}`).set(auth(ctx.admin)).send({ answer: 'Yes, in an insulated box with a heat pack when needed.' });
+    expect(res.body.faq).toMatchObject({ sample: false, answer: 'Yes, in an insulated box with a heat pack when needed.' });
+    expect(res.body.faq.topic).toBe(items[0].topic); // fields not sent are left alone
+    expect(res.body.faq.question).toBe(items[0].question);
+  });
+
+  it('adds, lists in order and deletes', async () => {
+    const ctx = await setup();
+    const created = await request(ctx.app).post('/api/admin/faqs').set(auth(ctx.admin)).send(faq);
+    expect(created.status).toBe(201);
+    let items = (await request(ctx.app).get('/api/faqs')).body.items;
+    expect(items.at(-1)).toMatchObject({ ...faq, sample: false });
+    expect((await request(ctx.app).delete(`/api/admin/faqs/${created.body.faq.id}`).set(auth(ctx.admin))).status).toBe(204);
+    items = (await request(ctx.app).get('/api/faqs')).body.items;
+    expect(items.some((f) => f.id === created.body.faq.id)).toBe(false);
+  });
+
+  it('validates and 404s', async () => {
+    const ctx = await setup();
+    const bad = await request(ctx.app).post('/api/admin/faqs').set(auth(ctx.admin)).send({ question: 'Hi', answer: '' });
+    expect(bad.status).toBe(400);
+    expect(Object.keys(bad.body.error.fields).sort()).toEqual(['answer', 'question']);
+    expect((await request(ctx.app).patch('/api/admin/faqs/faq-nope').set(auth(ctx.admin)).send({ answer: 'Something longer' })).status).toBe(404);
+  });
+});
+
+describe('store content on Postgres', () => {
+  it('keeps store details and FAQ changes after a restart', async () => {
+    const db = await createTestDb();
+    const a = await makePgApp(db);
+    const admin = await asAdmin(a.app);
+    await request(a.app).put('/api/admin/store-info').set(auth(admin)).send(DETAILS);
+    const created = (await request(a.app).post('/api/admin/faqs').set(auth(admin)).send(faq())).body.faq;
+    await request(a.app).delete('/api/admin/faqs/faq-001').set(auth(admin));
+
+    const b = await makePgApp(db);
+    expect((await request(b.app).get('/api/store-info')).body).toMatchObject({ placeholder: false, phone: '0917 555 0101' });
+    const ids = (await request(b.app).get('/api/faqs')).body.items.map((f) => f.id);
+    expect(ids).toContain(created.id);
+    expect(ids).not.toContain('faq-001');
+  });
+  function faq() { return { topic: 'Care', question: 'How warm should the water be?', answer: 'Keep it between 25 and 28 °C.' }; }
+});

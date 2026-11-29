@@ -77,7 +77,7 @@ export function ContactPage() {
       <section id="faq" className="mt-20 scroll-mt-24" aria-labelledby="faq-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="faq-title" className="font-condensed text-4xl font-extrabold uppercase text-tag">Frequently asked</h2>
-          <SampleNote>Sample answers until the shop confirms its terms</SampleNote>
+          {faqs.data?.items.some((f) => f.sample) && <SampleNote>Sample answers until the shop confirms its terms</SampleNote>}
         </div>
         {faqs.loading && <LoadingBlock />}
         {faqs.error && <ErrorBlock message={faqs.error} onRetry={faqs.reload} />}

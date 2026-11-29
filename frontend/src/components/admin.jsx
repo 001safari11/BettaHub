@@ -15,6 +15,7 @@ const TABS = [
   { to: '/admin/reviews', label: 'Reviews' },
   { to: '/admin/messages', label: 'Inbox' },
   { to: '/admin/customers', label: 'Customers' },
+  { to: '/admin/store', label: 'Store' },
   { to: '/admin/payments', label: 'Payments' },
 ];
 

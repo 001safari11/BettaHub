@@ -130,6 +130,14 @@ describe('admin products', () => {
     expect(Object.keys(bad.body.error.fields).sort()).toEqual(['fish', 'price', 'stock']);
   });
 
+  it('changes only the fields sent: deactivating keeps description and flags', async () => {
+    const { app, admin } = await setup();
+    const res = await request(app).patch('/api/admin/products/prd-001').set(auth(admin)).send({ status: 'inactive' });
+    expect(res.body.product).toMatchObject({ status: 'inactive', featured: true, bestSeller: true, description: expect.stringMatching(/^A steady, full-finned halfmoon/) });
+    const cat = await request(app).patch('/api/admin/categories/cat-bettas').set(auth(admin)).send({ name: 'Single Bettas' });
+    expect(cat.body.category.description).toMatch(/^Single male and female bettas/);
+  });
+
   it('edits price and details without touching past orders', async () => {
     const { app, admin } = await setup();
     const res = await request(app).patch('/api/admin/products/prd-006').set(auth(admin)).send({ price: 200, featured: false });

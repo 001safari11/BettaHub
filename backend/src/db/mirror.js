@@ -180,6 +180,27 @@ export const toShipping = (r) => ({
   trackingUrlTemplate: r.tracking_url_template, active: r.active,
 });
 
+export const toFaq = (r) => ({ id: r.id, topic: r.topic, question: r.question, answer: r.answer, sample: r.sample });
+
+export const insertFaq = (q, f) => q.query(
+  'INSERT INTO faqs (id, topic, question, answer, sample) VALUES ($1, $2, $3, $4, $5)',
+  [f.id, f.topic ?? '', f.question, f.answer, Boolean(f.sample)],
+);
+
+/**
+ * The site always needs its details and FAQ, so the starter ones (marked as placeholders and
+ * samples) are saved whenever they are missing, production included, until an admin edits them.
+ */
+async function seedStoreContent(db, store) {
+  await db.transaction(async (tx) => {
+    await tx.query('LOCK TABLE store_settings, faqs IN EXCLUSIVE MODE');
+    const { rows } = await tx.query('SELECT 1 FROM store_settings WHERE id = 1');
+    if (rows.length) return;
+    await tx.query('INSERT INTO store_settings (id, info) VALUES (1, $1)', [JSON.stringify(store.storeInfo)]);
+    for (const f of store.faqs) await insertFaq(tx, f);
+  });
+}
+
 /** Couriers must always exist (checkout needs them), so the defaults are saved whenever the table is empty. */
 async function seedShipping(db, store) {
   await db.transaction(async (tx) => {
@@ -285,9 +306,10 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   if (n === 0 && seedDemo) await seed(db, store);
   await seedBookingsAndFeedback(db, store, seedDemo);
   await seedShipping(db, store);
+  await seedStoreContent(db, store);
 
   const [categories, products, movements, payments, addresses, settings, appointments, appointmentHistory,
-    refunds, refundItems, refundHistory, reviews, messages, shipping] = await Promise.all([
+    refunds, refundItems, refundHistory, reviews, messages, shipping, storeInfo, faqs] = await Promise.all([
     db.query('SELECT * FROM categories ORDER BY position'),
     db.query('SELECT * FROM products ORDER BY lot'),
     db.query('SELECT * FROM stock_movements ORDER BY at, id'),
@@ -302,8 +324,12 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     db.query('SELECT * FROM reviews ORDER BY created_at, id'),
     db.query('SELECT * FROM contact_messages ORDER BY created_at, id'),
     db.query('SELECT * FROM shipping_methods ORDER BY position'),
+    db.query('SELECT info FROM store_settings WHERE id = 1'),
+    db.query('SELECT * FROM faqs ORDER BY position'),
   ]);
   store.shippingMethods = shipping.rows.map(toShipping);
+  store.storeInfo = storeInfo.rows[0].info;
+  store.faqs = faqs.rows.map(toFaq);
   store.appointmentSettings = settings.rows[0].settings;
   store.appointments = toAppointments(appointments.rows, appointmentHistory.rows);
   store.refundRequests = toRefunds(refunds.rows, refundItems.rows, refundHistory.rows);

@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { api, errorMessage, fieldErrors } from '../../lib/api.js';
+import { useApi } from '../../lib/useApi.js';
+import { btn, ErrorBlock, Field, LoadingBlock } from '../../components/ui.jsx';
+
+const PLATFORMS = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok']];
+const h2 = 'font-condensed text-3xl font-extrabold uppercase text-tag';
+
+function DetailsForm({ info, onSaved }) {
+  const links = Object.fromEntries(PLATFORMS.map(([p]) => [p, info.social?.find((s) => s.platform === p)?.url ?? '']));
+  const [form, setForm] = useState({ name: info.name, tagline: info.tagline ?? '', email: info.email, phone: info.phone, address: info.address, hours: info.hours, links });
+  const [state, setState] = useState({ busy: false, error: null, fields: {}, saved: false });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const save = async (e) => {
+    e.preventDefault();
+    setState({ busy: true, error: null, fields: {}, saved: false });
+    const social = PLATFORMS.filter(([p]) => form.links[p].trim()).map(([p]) => ({ platform: p, url: form.links[p].trim() }));
+    try {
+      const { links: _l, ...rest } = form;
+      await api.put('/admin/store-info', { ...rest, social });
+      setState({ busy: false, error: null, fields: {}, saved: true });
+      onSaved();
+    } catch (err) {
+      // Server keys look like "social.1.url": show them on the matching link field.
+      const fields = fieldErrors(err);
+      for (const [k, v] of Object.entries(fields)) {
+        const m = k.match(/^social\.(\d+)\./);
+        if (m) fields[`link-${social[Number(m[1])]?.platform}`] = v;
+      }
+      setState({ busy: false, error: errorMessage(err), fields, saved: false });
+    }
+  };
+
+  const f = state.fields;
+  return (
+    <form noValidate onSubmit={save} aria-labelledby="details-title" className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <h2 id="details-title" className={h2}>Store details</h2>
+        <p className="mt-1 text-mute">Shown in the footer and on the contact page, and used by the chat assistant.</p>
+        {info.placeholder && <p className="mt-2 text-sm text-warn">These are still placeholders. Saving marks them as your real details.</p>}
+      </div>
+      {state.error && <div className="sm:col-span-2"><ErrorBlock message={state.error} /></div>}
+      <Field label="Shop name" value={form.name} onChange={set('name')} error={f.name} />
+      <Field label="Tagline (optional)" value={form.tagline} onChange={set('tagline')} error={f.tagline} />
+      <Field label="Email" type="email" value={form.email} onChange={set('email')} error={f.email} />
+      <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={f.phone} />
+      <Field label="Address" value={form.address} onChange={set('address')} error={f.address} className="sm:col-span-2" />
+      <Field label="Opening hours" value={form.hours} onChange={set('hours')} error={f.hours} hint="Like Mon–Sat, 10 AM – 6 PM." className="sm:col-span-2" />
+      {PLATFORMS.map(([p, label]) => (
+        <Field key={p} label={`${label} page (optional)`} type="url" value={form.links[p]} placeholder={`https://${p}.com/yourshop`}
+          onChange={(e) => setForm({ ...form, links: { ...form.links, [p]: e.target.value } })} error={f[`link-${p}`]} />
+      ))}
+      <div className="flex items-center gap-3 sm:col-span-2">
+        <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save store details'}</button>
+        {state.saved && <p role="status" className="text-sm text-glass">Saved.</p>}
+      </div>
+    </form>
+  );
+}
+
+function FaqForm({ initial, onDone }) {
+  const [form, setForm] = useState({ topic: initial?.topic ?? '', question: initial?.question ?? '', answer: initial?.answer ?? '' });
+  const [state, setState] = useState({ busy: false, error: null, fields: {} });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const save = async (e) => {
+    e.preventDefault();
+    setState({ busy: true, error: null, fields: {} });
+    try {
+      if (initial) await api.patch(`/admin/faqs/${initial.id}`, form);
+      else await api.post('/admin/faqs', form);
+      onDone(true);
+    } catch (err) {
+      setState({ busy: false, error: errorMessage(err), fields: fieldErrors(err) });
+    }
+  };
+  return (
+    <form noValidate onSubmit={save} className="space-y-3 rounded-tag border border-line p-4">
+      {state.error && <ErrorBlock message={state.error} />}
+      <Field label="Topic (optional)" value={form.topic} onChange={set('topic')} error={state.fields.topic} hint="Like Shipping or Care." maxLength={40} />
+      <Field label="Question" value={form.question} onChange={set('question')} error={state.fields.question} />
+      <Field as="textarea" rows={4} label="Answer" value={form.answer} onChange={set('answer')} error={state.fields.answer} />
+      <div className="flex gap-3">
+        <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save question'}</button>
+        <button type="button" onClick={() => onDone(false)} className={btn.ghost}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function Faqs() {
+  const { data, loading, error, reload } = useApi('/admin/faqs');
+  const [editing, setEditing] = useState(null); // null, 'new' or a faq id
+  const [actionError, setActionError] = useState(null);
+  const done = (changed) => { setEditing(null); if (changed) reload(); };
+  const remove = async (f) => {
+    if (!window.confirm(`Delete "${f.question}"?`)) return;
+    setActionError(null);
+    try { await api.delete(`/admin/faqs/${f.id}`); reload(); } catch (err) { setActionError(errorMessage(err)); }
+  };
+  return (
+    <section aria-labelledby="faq-admin-title" className="mt-16">
+      <h2 id="faq-admin-title" className={h2}>FAQ</h2>
+      <p className="mt-1 text-mute">Shown on the contact page and used by the chat assistant. Starter answers are marked Sample until you edit them.</p>
+      <div className="mt-5 space-y-3">
+        {loading && <LoadingBlock label="Loading questions" />}
+        {error && <ErrorBlock message={error} onRetry={reload} />}
+        {actionError && <ErrorBlock message={actionError} />}
+        <ul className="space-y-3 empty:hidden">
+          {data?.items.map((f) => (editing === f.id ? (
+            <li key={f.id}><FaqForm initial={f} onDone={done} /></li>
+          ) : (
+            <li key={f.id} className="rounded-tag border border-line p-4">
+              <p className="flex flex-wrap items-center gap-2">
+                {f.topic && <span className="text-sm text-mute">{f.topic}</span>}
+                {f.sample && <span className="rounded-full border border-warn/40 px-2 py-0.5 text-xs font-semibold text-warn">Sample</span>}
+              </p>
+              <p className="mt-1 font-semibold text-tag">{f.question}</p>
+              <p className="mt-1 text-sm text-mute">{f.answer}</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" className={btn.ghost} onClick={() => setEditing(f.id)}><Pencil className="size-4" aria-hidden="true" />Edit<span className="sr-only">: {f.question}</span></button>
+                <button type="button" className={btn.ghost} onClick={() => remove(f)}><Trash2 className="size-4" aria-hidden="true" />Delete<span className="sr-only">: {f.question}</span></button>
+              </div>
+            </li>
+          )))}
+        </ul>
+        {editing === 'new'
+          ? <FaqForm onDone={done} />
+          : data && <button type="button" className={btn.tag} onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden="true" />Add a question</button>}
+      </div>
+    </section>
+  );
+}
+
+/** Admin: the shop's public details and FAQ. */
+export default function AdminStore() {
+  const { data, loading, error, reload } = useApi('/admin/store-info');
+  return (
+    <div>
+      <h1 className="font-condensed text-5xl font-extrabold uppercase text-tag">Store</h1>
+      <div className="mt-8">
+        {loading && <LoadingBlock label="Loading store details" />}
+        {error && <ErrorBlock message={error} onRetry={reload} />}
+        {data && <DetailsForm key={JSON.stringify(data.info)} info={data.info} onSaved={reload} />}
+      </div>
+      <Faqs />
+    </div>
+  );
+}

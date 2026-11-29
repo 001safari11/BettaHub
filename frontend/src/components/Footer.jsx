@@ -19,7 +19,7 @@ export default function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <Wordmark />
-          <p className="mt-3 max-w-xs text-mute">Live bettas and the supplies to keep them, shipped across the Philippines.</p>
+          <p className="mt-3 max-w-xs text-mute">{info?.tagline || 'Live bettas and the supplies to keep them, shipped across the Philippines.'}</p>
           {info && (
             <address className="mt-5 space-y-2 not-italic text-mute">
               <p className="flex items-center gap-2"><Mail className="size-4" aria-hidden="true" /><a className="hover:text-tag" href={`mailto:${info.email}`}>{info.email}</a></p>
