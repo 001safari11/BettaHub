@@ -4,15 +4,16 @@ import pg from 'pg';
  * Db = { query(text, params) → { rows }, transaction(fn(tx)) → result, close() }.
  * Production uses a pg Pool; tests use PGlite through the same interface.
  */
-export function createPgDb(connectionString) {
+export function createPgDb(connectionString, { pool: given } = {}) {
   const host = new URL(connectionString).hostname;
   // Supabase's pooler presents a certificate chain Node does not trust by default.
   const ssl = /supabase\.(co|com)$/.test(host) ? { rejectUnauthorized: false } : undefined;
-  const pool = new pg.Pool({ connectionString, ssl });
+  const pool = given ?? new pg.Pool({ connectionString, ssl }); // `pool` option: tests only
   return {
     query: (text, params) => pool.query(text, params),
     async transaction(fn) {
       const client = await pool.connect();
+      let broken;
       try {
         await client.query('BEGIN');
         const result = await fn({
@@ -22,10 +23,16 @@ export function createPgDb(connectionString) {
         await client.query('COMMIT');
         return result;
       } catch (err) {
-        await client.query('ROLLBACK');
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackErr) {
+          // The connection is unusable: keep it out of the pool, and report the original error.
+          broken = rollbackErr;
+        }
         throw err;
       } finally {
-        client.release();
+        if (broken) client.release(broken);
+        else client.release();
       }
     },
     close: () => pool.end(),

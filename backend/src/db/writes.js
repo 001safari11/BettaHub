@@ -21,7 +21,11 @@ export function createWrites(db) {
         // One checkout at a time per database: makes the duplicate check and the next order number exact.
         await tx.query('LOCK TABLE orders IN SHARE ROW EXCLUSIVE MODE');
         const [existing] = await selectOrders(tx, 'user_id = $1 AND client_request_id = $2', [order.userId, order.clientRequestId]);
-        if (existing) return { existing };
+        if (existing) {
+          // Also hand back the current stock of its products: the server answering may not have seen that sale.
+          const { rows } = await tx.query('SELECT id, stock FROM products WHERE id = ANY($1)', [existing.items.map((i) => i.productId)]);
+          return { existing, stock: Object.fromEntries(rows.map((r) => [r.id, r.stock])) };
+        }
         const stock = {};
         for (const item of order.items) {
           const { rows } = await tx.query(
@@ -194,8 +198,8 @@ async function catalogUnique(run) {
   } catch (err) {
     if (err.code !== '23505') throw err;
     const where = String(err.constraint ?? err.detail ?? err.message);
-    if (where.includes('sku')) throw new AppError(409, 'SKU_TAKEN', 'Another product already uses that SKU.', { sku: 'Already used.' });
-    if (where.includes('categories')) throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
+    if (where.includes('products_sku_key')) throw new AppError(409, 'SKU_TAKEN', 'Another product already uses that SKU.', { sku: 'Already used.' });
+    if (where.includes('categories_name_ci')) throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
     throw err;
   }
 }

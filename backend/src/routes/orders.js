@@ -105,6 +105,10 @@ export function ordersRouter(store, config, writes) {
     if (saved.existing) {
       // The same checkout already reached another server: answer with that order.
       if (!store.orders.some((o) => o.id === saved.existing.id)) store.orders.push(saved.existing);
+      for (const [id, stock] of Object.entries(saved.stock ?? {})) {
+        const product = store.products.find((p) => p.id === id);
+        if (product) product.stock = stock;
+      }
       return res.status(200).json({ order: publicOrder(store, saved.existing) });
     }
     order.number = saved.number ?? nextNumber(store);

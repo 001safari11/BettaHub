@@ -46,7 +46,7 @@ export function toOrders(orderRows, itemRows, historyRows) {
       },
       items: (items.get(r.id) ?? []).sort((a, b) => a.line_no - b.line_no).map((i) => ({
         productId: i.product_id, name: i.name, sku: i.sku, unitPrice: num(i.unit_price), quantity: i.quantity,
-        lineTotal: num(i.unit_price) * i.quantity,
+        lineTotal: Math.round(num(i.unit_price) * i.quantity * 100) / 100, // whole centavos, no float noise
       })),
       subtotal: num(r.subtotal), discount: num(r.discount), promoCode: r.promo_code, shippingFee: num(r.shipping_fee),
       total: num(r.total), createdAt: iso(r.created_at),
