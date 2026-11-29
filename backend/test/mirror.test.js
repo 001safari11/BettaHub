@@ -20,8 +20,18 @@ function expected(mock) {
       items: o.items.map((i) => ({ ...i, lineTotal: i.unitPrice * i.quantity })),
     })),
     payments: mock.payments.map((p) => ({ ...p, createdAt: iso(p.createdAt), updatedAt: iso(p.updatedAt), expiresAt: iso(p.expiresAt), paidAt: iso(p.paidAt) })),
+    appointments: mock.appointments.map((a) => ({
+      ...a, adminNote: a.adminNote ?? null, startsAt: iso(a.startsAt), endsAt: iso(a.endsAt), createdAt: iso(a.createdAt),
+      history: a.history.map((h) => ({ ...h, at: iso(h.at) })),
+    })),
+    appointmentSettings: mock.appointmentSettings,
+    refundRequests: mock.refundRequests,
+    // Sample reviewers that are not real accounts are stored without one.
+    reviews: mock.reviews.map((r) => ({ ...r, userId: UUID.test(r.userId) ? r.userId : null, moderationNote: r.moderationNote ?? null, createdAt: iso(r.createdAt) })),
+    contactMessages: [],
   };
 }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function loaded(db, seedDemo = true) {
   const store = createMockStore(MOCK_DIR);

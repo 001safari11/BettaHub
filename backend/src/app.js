@@ -40,10 +40,10 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     accountRouter(store, config),
     profileRouter(store, config, writes),
     adminRouter(store, config, writes),
-    appointmentsRouter(store, config),
+    appointmentsRouter(store, config, writes),
     refundsRouter(store, config, writes),
-    reviewsRouter(store, config),
-    contentRouter(store));
+    reviewsRouter(store, config, writes),
+    contentRouter(store, writes));
 
   app.use(notFound);
   app.use(errorHandler);

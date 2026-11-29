@@ -6,7 +6,7 @@ E-commerce site for live betta fish and supplies. Spec: [input/](input/README.md
 | ------ | ---- |
 | `frontend/` | React + Vite + Tailwind storefront, customer account and admin pages |
 | `backend/` | Express REST API |
-| `mock/` | Demo data: seeded into an empty database, and still the live source for shipping methods, promo codes, appointments, refunds, reviews and messages ([mock/README.md](mock/README.md)) |
+| `mock/` | Demo data seeded into an empty database, and still the live source for shipping methods, promo codes, FAQs, testimonials and store details ([mock/README.md](mock/README.md)) |
 | `input/` | Project requirements, one file per feature |
 
 ## Run it locally
@@ -23,7 +23,7 @@ cd frontend; npm install; npm run dev
 
 Open http://localhost:5173. The frontend sends every `/api` request to the backend on port 4000, so both must be running. Demo logins are in [mock/README.md](mock/README.md).
 
-Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, products, categories, stock, orders and payments survive restarts. Delete that folder to start over from the demo data.
+Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, addresses, products, stock, orders, payments, appointments, booking rules, refund requests, reviews and contact messages survive restarts. Delete that folder to start over from the demo data.
 
 ## Checks
 
@@ -66,7 +66,7 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. In the database: accounts, sessions, reset codes, saved addresses, categories, products, stock history, orders and payments. Still from `mock/` and reset on restart: shipping methods, promo codes, appointments, refunds, reviews and contact messages. See "Connecting Supabase" below |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, categories, products, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): shipping methods, promo codes, FAQs, testimonials and store details. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |

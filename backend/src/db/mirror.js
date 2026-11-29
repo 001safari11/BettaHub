@@ -148,6 +148,113 @@ async function seed(db, store) {
   });
 }
 
+const toEntry = (h) => ({ status: h.status, at: iso(h.at), ...(h.by_user && { by: h.by_user }), ...(h.note && { note: h.note }) });
+
+export function toAppointments(rows, historyRows) {
+  const history = groupBy(historyRows, 'appointment_id');
+  return rows.map((r) => ({
+    id: r.id, number: r.number, userId: r.user_id, ...(r.client_request_id && { clientRequestId: r.client_request_id }),
+    type: r.type, startsAt: iso(r.starts_at), endsAt: iso(r.ends_at), status: r.status, orderId: r.order_id,
+    notes: r.notes, adminNote: r.admin_note,
+    history: (history.get(r.id) ?? []).sort((a, b) => Number(a.id) - Number(b.id)).map(toEntry),
+    createdAt: iso(r.created_at),
+  }));
+}
+
+export function toRefunds(rows, itemRows, historyRows) {
+  const items = groupBy(itemRows, 'refund_id');
+  const history = groupBy(historyRows, 'refund_id');
+  return rows.map((r) => ({
+    id: r.id, number: r.number, orderId: r.order_id, userId: r.user_id, reason: r.reason, details: r.details,
+    items: (items.get(r.id) ?? []).sort((a, b) => a.line_no - b.line_no)
+      .map((i) => ({ productId: i.product_id, name: i.name, quantity: i.quantity, unitPrice: num(i.unit_price) })),
+    requestedAmount: num(r.requested_amount), approvedAmount: num(r.approved_amount), status: r.status,
+    adminNote: r.admin_note, reference: r.reference,
+    history: (history.get(r.id) ?? []).sort((a, b) => Number(a.id) - Number(b.id)).map(toEntry),
+    createdAt: iso(r.created_at),
+  }));
+}
+
+export const toReview = (r) => ({
+  id: r.id, productId: r.product_id, userId: r.user_id, authorName: r.author_name, rating: r.rating, body: r.body,
+  status: r.status, sample: r.sample, moderationNote: r.moderation_note, createdAt: iso(r.created_at),
+});
+
+export const toMessage = (r) => ({
+  id: r.id, name: r.name, email: r.email, subject: r.subject, message: r.message, status: r.status,
+  createdAt: iso(r.created_at), ...(r.handled_at && { handledAt: iso(r.handled_at), handledBy: r.handled_by }),
+});
+
+export const insertEntry = (q, table, key, id, h) => q.query(
+  `INSERT INTO ${table} (${key}, status, at, by_user, note) VALUES ($1, $2, $3, $4, $5)`,
+  [id, h.status, h.at, h.by ?? null, h.note ?? null],
+);
+
+export async function insertAppointmentRows(q, a) {
+  await q.query(
+    `INSERT INTO appointments (id, number, user_id, client_request_id, type, starts_at, ends_at, status, order_id, notes, admin_note, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [a.id, a.number, a.userId, a.clientRequestId ?? null, a.type, a.startsAt, a.endsAt, a.status, a.orderId ?? null,
+      a.notes ?? null, a.adminNote ?? null, a.createdAt],
+  );
+  for (const h of a.history ?? []) await insertEntry(q, 'appointment_history', 'appointment_id', a.id, h);
+}
+
+export async function insertRefundRows(q, r) {
+  await q.query(
+    `INSERT INTO refund_requests (id, number, order_id, user_id, reason, details, requested_amount, approved_amount, status, admin_note, reference, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [r.id, r.number, r.orderId, r.userId, r.reason, r.details, r.requestedAmount, r.approvedAmount ?? null, r.status,
+      r.adminNote ?? null, r.reference ?? null, r.createdAt],
+  );
+  for (const [n, i] of r.items.entries()) {
+    await q.query('INSERT INTO refund_request_items (refund_id, line_no, product_id, name, quantity, unit_price) VALUES ($1, $2, $3, $4, $5, $6)',
+      [r.id, n + 1, i.productId, i.name, i.quantity, i.unitPrice]);
+  }
+  for (const h of r.history ?? []) await insertEntry(q, 'refund_history', 'refund_id', r.id, h);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const insertReview = (q, r) => q.query(
+  `INSERT INTO reviews (id, product_id, user_id, author_name, rating, body, status, sample, moderation_note, created_at)
+   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+  [r.id, r.productId, UUID.test(r.userId ?? '') ? r.userId : null, r.authorName, r.rating, r.body, r.status,
+    Boolean(r.sample), r.moderationNote ?? null, r.createdAt],
+);
+
+export const insertMessage = (q, m) => q.query(
+  'INSERT INTO contact_messages (id, name, email, subject, message, status, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+  [m.id, m.name, m.email, m.subject ?? '', m.message, m.status ?? 'new', m.createdAt],
+);
+
+/**
+ * The booking rules must always exist, so the defaults from the mock file are saved whenever the
+ * row is missing (production included: they are the shop's starting configuration). Sample
+ * appointments, refunds, reviews and messages are added at that same moment, outside production only.
+ */
+async function seedBookingsAndFeedback(db, store, seedDemo) {
+  await db.transaction(async (tx) => {
+    await tx.query('LOCK TABLE appointment_settings IN EXCLUSIVE MODE');
+    const { rows } = await tx.query('SELECT 1 FROM appointment_settings WHERE id = 1');
+    if (rows.length) return;
+    await tx.query('INSERT INTO appointment_settings (id, settings) VALUES (1, $1)', [JSON.stringify(store.appointmentSettings)]);
+    if (!seedDemo) return;
+    const users = new Set((await tx.query('SELECT id FROM users')).rows.map((r) => r.id));
+    const products = new Set((await tx.query('SELECT id FROM products')).rows.map((r) => r.id));
+    const orders = new Set((await tx.query('SELECT id FROM orders')).rows.map((r) => r.id));
+    for (const a of store.appointments) {
+      if (users.has(a.userId) && (!a.orderId || orders.has(a.orderId))) await insertAppointmentRows(tx, a);
+    }
+    for (const r of store.refundRequests) if (users.has(r.userId) && orders.has(r.orderId)) await insertRefundRows(tx, r);
+    for (const r of store.reviews) {
+      // A sample review whose author is not an account here is kept without one.
+      if (products.has(r.productId)) await insertReview(tx, { ...r, userId: users.has(r.userId) ? r.userId : null });
+    }
+    for (const m of store.contactMessages) await insertMessage(tx, m);
+  });
+}
+
 /**
  * Fills store.categories, products, stockMovements, orders and payments from Postgres.
  * With seedDemo and an empty catalog, the mock collections already in `store` are saved first.
@@ -156,14 +263,29 @@ async function seed(db, store) {
 export async function loadStore(db, store, { seedDemo = false } = {}) {
   const { rows: [{ n }] } = await db.query('SELECT count(*)::int AS n FROM products');
   if (n === 0 && seedDemo) await seed(db, store);
+  await seedBookingsAndFeedback(db, store, seedDemo);
 
-  const [categories, products, movements, payments, addresses] = await Promise.all([
+  const [categories, products, movements, payments, addresses, settings, appointments, appointmentHistory,
+    refunds, refundItems, refundHistory, reviews, messages] = await Promise.all([
     db.query('SELECT * FROM categories ORDER BY position'),
     db.query('SELECT * FROM products ORDER BY lot'),
     db.query('SELECT * FROM stock_movements ORDER BY at, id'),
     db.query('SELECT * FROM payments ORDER BY created_at, id'),
     db.query('SELECT * FROM addresses ORDER BY created_at, id'),
+    db.query('SELECT settings FROM appointment_settings WHERE id = 1'),
+    db.query('SELECT * FROM appointments ORDER BY created_at, id'),
+    db.query('SELECT * FROM appointment_history ORDER BY id'),
+    db.query('SELECT * FROM refund_requests ORDER BY created_at, id'),
+    db.query('SELECT * FROM refund_request_items ORDER BY refund_id, line_no'),
+    db.query('SELECT * FROM refund_history ORDER BY id'),
+    db.query('SELECT * FROM reviews ORDER BY created_at, id'),
+    db.query('SELECT * FROM contact_messages ORDER BY created_at, id'),
   ]);
+  store.appointmentSettings = settings.rows[0].settings;
+  store.appointments = toAppointments(appointments.rows, appointmentHistory.rows);
+  store.refundRequests = toRefunds(refunds.rows, refundItems.rows, refundHistory.rows);
+  store.reviews = reviews.rows.map(toReview);
+  store.contactMessages = messages.rows.map(toMessage);
   store.categories = categories.rows.map(toCategory);
   store.products = products.rows.map(toProduct);
   store.stockMovements = movements.rows.map(toMovement);

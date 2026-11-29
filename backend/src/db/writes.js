@@ -1,7 +1,8 @@
 import { AppError } from '../errors.js';
 import { updateProfile } from './users.js';
 import {
-  INSERT_PAYMENT, INSERT_PRODUCT, insertHistory, insertOrderRows, paymentParams, productParams, selectOrders,
+  INSERT_PAYMENT, INSERT_PRODUCT, insertAppointmentRows, insertEntry, insertHistory, insertMessage, insertOrderRows,
+  insertRefundRows, insertReview, paymentParams, productParams, selectOrders, toAppointments,
 } from './mirror.js';
 
 /**
@@ -207,6 +208,94 @@ export function createWrites(db) {
 
     updateProfile: (user) => updateProfile(q, user),
 
+    /**
+     * Books a slot in one transaction: re-counts the slot's active bookings against `capacity`
+     * and the customer's own overlapping bookings, then numbers and saves it. Returns { number }
+     * or { existing } for a request this customer already made (a double submit to any server).
+     */
+    async placeAppointment(a, capacity) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('LOCK TABLE appointments IN SHARE ROW EXCLUSIVE MODE');
+        const { rows: dup } = await tx.query('SELECT * FROM appointments WHERE user_id = $1 AND client_request_id = $2', [a.userId, a.clientRequestId]);
+        if (dup.length) return { existing: await appointmentWithHistory(tx, dup[0]) };
+        await checkSlot(tx, a, capacity);
+        const { rows: [{ max }] } = await tx.query(`SELECT coalesce(max(substring(number FROM '[0-9]+')::int), 1000) AS max FROM appointments`);
+        const number = `AP-${max + 1}`;
+        await insertAppointmentRows(tx, { ...a, number });
+        return { number };
+      });
+    },
+
+    /**
+     * Saves an appointment's status, time and admin note plus a history entry, only if the database
+     * still has the status and time in `prev`. A new time is re-checked like a booking. Returns false
+     * when the appointment had moved on.
+     */
+    async updateAppointment(next, entry, prev, capacity) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('LOCK TABLE appointments IN SHARE ROW EXCLUSIVE MODE');
+        if (next.startsAt !== prev.startsAt) await checkSlot(tx, next, capacity);
+        const { rows } = await tx.query(
+          `UPDATE appointments SET status = $2, starts_at = $3, ends_at = $4, admin_note = $5
+           WHERE id = $1 AND status = $6 AND starts_at = $7 RETURNING id`,
+          [next.id, next.status, next.startsAt, next.endsAt, next.adminNote ?? null, prev.status, prev.startsAt],
+        );
+        if (!rows.length) return false;
+        await insertEntry(tx, 'appointment_history', 'appointment_id', next.id, entry);
+        return true;
+      });
+    },
+
+    saveAppointmentSettings: (settings) => q.query(
+      'UPDATE appointment_settings SET settings = $1, updated_at = now() WHERE id = 1', [JSON.stringify(settings)],
+    ),
+
+    /** Saves a refund request unless its order already has an open one (409 REFUND_OPEN). Returns { number }. */
+    async placeRefund(r) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('LOCK TABLE refund_requests IN SHARE ROW EXCLUSIVE MODE');
+        const { rows: open } = await tx.query(`SELECT 1 FROM refund_requests WHERE order_id = $1 AND status IN ('pending', 'approved')`, [r.orderId]);
+        if (open.length) throw refundOpen();
+        const { rows: [{ max }] } = await tx.query(`SELECT coalesce(max(substring(number FROM '[0-9]+')::int), 1000) AS max FROM refund_requests`);
+        const number = `RF-${max + 1}`;
+        await insertRefundRows(tx, { ...r, number });
+        return { number };
+      });
+    },
+
+    /** Saves a refund decision plus its history entry, only if the database still has `prev.status`. Returns false otherwise. */
+    async updateRefund(next, entry, prev) {
+      return inTransaction(q, async (tx) => {
+        const { rows } = await tx.query(
+          `UPDATE refund_requests SET status = $2, approved_amount = $3, admin_note = $4, reference = $5
+           WHERE id = $1 AND status = $6 RETURNING id`,
+          [next.id, next.status, next.approvedAmount ?? null, next.adminNote ?? null, next.reference ?? null, prev.status],
+        );
+        if (!rows.length) return false;
+        await insertEntry(tx, 'refund_history', 'refund_id', next.id, entry);
+        return true;
+      });
+    },
+
+    /** Saves a new review; a second review of the same product by the same customer is a 409. */
+    async insertReview(r) {
+      try {
+        await insertReview(q, r);
+      } catch (err) {
+        if (err.code === '23505') throw alreadyReviewed();
+        throw err;
+      }
+    },
+
+    updateReview: (r) => q.query('UPDATE reviews SET status = $2, moderation_note = $3 WHERE id = $1', [r.id, r.status, r.moderationNote ?? null]),
+
+    insertMessage: (m) => insertMessage(q, m),
+
+    updateMessage: (m) => q.query(
+      'UPDATE contact_messages SET status = $2, handled_at = $3, handled_by = $4 WHERE id = $1',
+      [m.id, m.status, m.handledAt ?? null, m.handledBy ?? null],
+    ),
+
     transaction: (fn) => inTransaction(q, (tx) => fn(bind(tx))),
   });
   return bind(db);
@@ -227,6 +316,32 @@ async function addStock(tx, productId, change, movement) {
 
 export const MAX_ADDRESSES = 5;
 export const addressLimit = () => new AppError(409, 'ADDRESS_LIMIT', `You can save up to ${MAX_ADDRESSES} addresses. Delete one first.`);
+
+const ACTIVE_APPOINTMENT = `status IN ('pending', 'approved')`;
+
+/** Under the appointments lock: the slot still has room, and the customer has nothing else at that time. */
+async function checkSlot(tx, a, capacity) {
+  const { rows: [{ n }] } = await tx.query(
+    `SELECT count(*)::int AS n FROM appointments WHERE type = $1 AND starts_at = $2 AND ${ACTIVE_APPOINTMENT} AND id <> $3`,
+    [a.type, a.startsAt, a.id],
+  );
+  if (n >= capacity) throw new AppError(409, 'SLOT_FULL', 'Someone just booked that slot. Pick another time.');
+  const { rows: clash } = await tx.query(
+    `SELECT 1 FROM appointments WHERE user_id = $1 AND id <> $2 AND ${ACTIVE_APPOINTMENT} AND starts_at < $4 AND ends_at > $3`,
+    [a.userId, a.id, a.startsAt, a.endsAt],
+  );
+  if (clash.length) throw new AppError(409, 'ALREADY_BOOKED', 'You already have an appointment at that time.');
+}
+
+async function appointmentWithHistory(tx, row) {
+  const { rows } = await tx.query('SELECT * FROM appointment_history WHERE appointment_id = $1', [row.id]);
+  return toAppointments([row], rows)[0];
+}
+
+export const appointmentChanged = () => new AppError(409, 'APPOINTMENT_CHANGED', 'This appointment was just changed. Reload the page and try again.');
+export const refundChanged = () => new AppError(409, 'REFUND_CHANGED', 'This refund request was just changed. Reload the page and try again.');
+const refundOpen = () => new AppError(409, 'REFUND_OPEN', 'This order already has a refund request in progress.');
+const alreadyReviewed = () => new AppError(409, 'ALREADY_REVIEWED', "You've already reviewed this product.");
 
 export const orderChanged = () => new AppError(409, 'ORDER_CHANGED', 'This order was just changed. Reload the page and try again.');
 
@@ -275,5 +390,14 @@ const nullWrites = {
   deleteAddress: async () => ({ promotedId: undefined }),
   updateProfile: async () => {},
   updateCategory: async () => {},
+  placeAppointment: async () => ({ number: null }),
+  updateAppointment: async () => true,
+  saveAppointmentSettings: async () => {},
+  placeRefund: async () => ({ number: null }),
+  updateRefund: async () => true,
+  insertReview: async () => {},
+  updateReview: async () => {},
+  insertMessage: async () => {},
+  updateMessage: async () => {},
   transaction: (fn) => fn(nullWrites),
 };

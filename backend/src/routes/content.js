@@ -10,7 +10,7 @@ const contactBody = z.object({
   message: z.string().trim().min(5, 'Write at least a few words.').max(2000),
 });
 
-export function contentRouter(store) {
+export function contentRouter(store, writes) {
   const router = Router();
 
   router.get('/store-info', (_req, res) => res.json(store.storeInfo));
@@ -18,9 +18,11 @@ export function contentRouter(store) {
   router.get('/testimonials', (_req, res) => res.json({ items: store.testimonials.map((t) => ({ ...t, sample: true })) }));
   router.get('/shipping-methods', (_req, res) => res.json({ items: store.shippingMethods.filter((m) => m.active) }));
 
-  router.post('/contact', (req, res) => {
+  router.post('/contact', async (req, res) => {
     const body = parse(contactBody, req.body);
-    store.contactMessages.push({ id: `msg-${randomUUID()}`, ...body, status: 'new', createdAt: new Date().toISOString() });
+    const message = { id: `msg-${randomUUID()}`, ...body, status: 'new', createdAt: new Date().toISOString() };
+    await writes.insertMessage(message);
+    store.contactMessages.push(message);
     res.status(201).json({ message: 'Thanks! We usually reply within one business day.' });
   });
 

@@ -5,6 +5,7 @@ import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { ACTIVE, addDays, clashesForUser, findSlot, shopDate, slotsFor } from '../appointments/schedule.js';
+import { appointmentChanged } from '../db/writes.js';
 
 const TYPES = ['pickup', 'consultation'];
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-02.');
@@ -56,7 +57,7 @@ function publicAppointment(store, a, withCustomer = false) {
   return out;
 }
 
-export function appointmentsRouter(store, config) {
+export function appointmentsRouter(store, config, writes) {
   const router = Router();
   const settings = () => store.appointmentSettings;
   const now = () => new Date();
@@ -97,7 +98,7 @@ export function appointmentsRouter(store, config) {
   // Customer booking
   const customer = [requireAuth(config), requireRole('customer')];
 
-  router.post('/appointments', ...customer, (req, res) => {
+  router.post('/appointments', ...customer, async (req, res) => {
     const body = parse(bookBody, req.body);
     const existing = store.appointments.find((a) => a.userId === req.user.id && a.clientRequestId === body.clientRequestId);
     if (existing) return res.json({ appointment: publicAppointment(store, existing) });
@@ -115,7 +116,8 @@ export function appointmentsRouter(store, config) {
       }
     }
 
-    // From here to the push everything is synchronous, so two requests can't both take the last place.
+    // A quick check here for a friendly answer; writes.placeAppointment re-checks under a lock,
+    // which is what stops two requests (or two servers) taking the last place.
     const slot = findSlot(body.startsAt, body.type, settings(), store.appointments, now());
     const err = slotError(slot);
     if (err) throw err;
@@ -139,6 +141,12 @@ export function appointmentsRouter(store, config) {
       history: [{ status: 'pending', at }],
       createdAt: at,
     };
+    const saved = await writes.placeAppointment(appointment, settings().types[body.type].capacity);
+    if (saved.existing) {
+      if (!store.appointments.some((x) => x.id === saved.existing.id)) store.appointments.push(saved.existing);
+      return res.json({ appointment: publicAppointment(store, saved.existing) });
+    }
+    appointment.number = saved.number ?? appointment.number;
     store.appointments.push(appointment);
     res.status(201).json({ appointment: publicAppointment(store, appointment) });
   });
@@ -162,14 +170,21 @@ export function appointmentsRouter(store, config) {
     return a;
   };
 
-  router.post('/account/appointments/:number/cancel', requireAuth(config), (req, res) => {
+  /** Saves the change (only if nobody changed the appointment meanwhile), then updates memory. */
+  const change = async (a, changes, entry) => {
+    const next = { ...a, ...changes };
+    if (!(await writes.updateAppointment(next, entry, a, settings().types[a.type].capacity))) throw appointmentChanged();
+    Object.assign(a, changes);
+    a.history.push(entry);
+  };
+
+  router.post('/account/appointments/:number/cancel', requireAuth(config), async (req, res) => {
     const a = ownChangeable(req);
-    a.status = 'cancelled';
-    a.history.push({ status: 'cancelled', at: new Date().toISOString(), by: req.user.id });
+    await change(a, { status: 'cancelled' }, { status: 'cancelled', at: new Date().toISOString(), by: req.user.id });
     res.json({ appointment: publicAppointment(store, a) });
   });
 
-  router.post('/account/appointments/:number/reschedule', requireAuth(config), (req, res) => {
+  router.post('/account/appointments/:number/reschedule', requireAuth(config), async (req, res) => {
     const a = ownChangeable(req);
     const { startsAt } = parse(z.object({ startsAt: z.string().min(1, 'Choose a time.') }), req.body);
     const slot = findSlot(startsAt, a.type, settings(), store.appointments, now(), a.id);
@@ -178,8 +193,8 @@ export function appointmentsRouter(store, config) {
     if (clashesForUser(store.appointments, req.user.id, slot, a.id)) {
       throw new AppError(409, 'ALREADY_BOOKED', 'You already have an appointment at that time.');
     }
-    Object.assign(a, { startsAt: slot.startsAt, endsAt: slot.endsAt, status: 'pending' });
-    a.history.push({ status: 'pending', at: new Date().toISOString(), by: req.user.id, note: 'Rescheduled by customer' });
+    await change(a, { startsAt: slot.startsAt, endsAt: slot.endsAt, status: 'pending' },
+      { status: 'pending', at: new Date().toISOString(), by: req.user.id, note: 'Rescheduled by customer' });
     res.json({ appointment: publicAppointment(store, a) });
   });
 
@@ -203,7 +218,7 @@ export function appointmentsRouter(store, config) {
     res.json({ items, total: items.length });
   });
 
-  router.patch('/admin/appointments/:number/status', ...admin, (req, res) => {
+  router.patch('/admin/appointments/:number/status', ...admin, async (req, res) => {
     const a = store.appointments.find((x) => x.number === req.params.number);
     if (!a) throw new AppError(404, 'NOT_FOUND', 'No appointment with that number.');
     const body = parse(z.object({ status: z.enum(Object.keys(NEXT)), note: z.string().trim().max(500).optional() }), req.body);
@@ -216,23 +231,24 @@ export function appointmentsRouter(store, config) {
     if (body.status === 'completed' && new Date(a.startsAt) > now()) {
       throw new AppError(409, 'TOO_EARLY', "This appointment hasn't started yet.");
     }
-    a.status = body.status;
-    if (body.note) a.adminNote = body.note;
-    a.history.push({ status: body.status, at: new Date().toISOString(), by: req.user.id, ...(body.note && { note: body.note }) });
+    await change(a, { status: body.status, ...(body.note && { adminNote: body.note }) },
+      { status: body.status, at: new Date().toISOString(), by: req.user.id, ...(body.note && { note: body.note }) });
     res.json({ appointment: publicAppointment(store, a, true) });
   });
 
   router.get('/admin/appointment-settings', ...admin, (_req, res) => res.json({ settings: settings() }));
 
-  router.put('/admin/appointment-settings', ...admin, (req, res) => {
+  router.put('/admin/appointment-settings', ...admin, async (req, res) => {
     const body = parse(settingsBody, req.body);
     const current = settings();
-    store.appointmentSettings = {
+    const next = {
       ...current,
       ...body,
       types: Object.fromEntries(TYPES.map((t) => [t, { ...current.types[t], ...body.types[t] }])),
       closedDates: [...new Set(body.closedDates)].sort(),
     };
+    await writes.saveAppointmentSettings(next);
+    store.appointmentSettings = next;
     res.json({ settings: store.appointmentSettings, note: 'Existing appointments keep their times.' });
   });
 

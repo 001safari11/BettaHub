@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
-import { orderChanged } from '../db/writes.js';
+import { orderChanged, refundChanged } from '../db/writes.js';
 import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 
@@ -46,7 +46,7 @@ function publicRefund(store, r, withCustomer = false) {
 export function refundsRouter(store, config, writes) {
   const router = Router();
 
-  router.post('/account/orders/:number/refund-request', requireAuth(config), requireRole('customer'), (req, res) => {
+  router.post('/account/orders/:number/refund-request', requireAuth(config), requireRole('customer'), async (req, res) => {
     const order = store.orders.find((o) => o.number === req.params.number && o.userId === req.user.id);
     if (!order) throw new AppError(404, 'NOT_FOUND', 'We could not find that order in your account.');
     const body = parse(requestBody, req.body);
@@ -93,6 +93,8 @@ export function refundsRouter(store, config, writes) {
       history: [{ status: 'pending', at }],
       createdAt: at,
     };
+    // The database re-checks "one open request per order" and assigns the number.
+    refund.number = (await writes.placeRefund(refund)).number ?? refund.number;
     store.refundRequests.push(refund);
     res.status(201).json({ refund: publicRefund(store, refund) });
   });
@@ -126,11 +128,13 @@ export function refundsRouter(store, config, writes) {
     const order = store.orders.find((o) => o.id === refund.orderId);
     const maxAmount = order.total - refundedSoFar(store, order.id);
 
+    const changes = { status: body.status, ...(body.note && { adminNote: body.note }) };
+    let paymentStatus = null;
     if (body.status === 'approved') {
       if (!body.amount || body.amount > maxAmount) {
         throw new AppError(400, 'VALIDATION', `Approve an amount between ₱1 and ₱${maxAmount}.`, { amount: `Up to ₱${maxAmount}.` });
       }
-      refund.approvedAmount = body.amount;
+      changes.approvedAmount = body.amount;
     }
     if (body.status === 'rejected' && !body.note) {
       throw new AppError(400, 'VALIDATION', 'Tell the customer why the request is rejected.', { note: 'Enter a reason.' });
@@ -139,15 +143,20 @@ export function refundsRouter(store, config, writes) {
       if (!body.reference) {
         throw new AppError(400, 'VALIDATION', 'Add the refund reference from Xendit so it can be traced.', { reference: 'Enter the refund reference.' });
       }
-      refund.reference = body.reference;
+      changes.reference = body.reference;
       const total = refundedSoFar(store, order.id) + refund.approvedAmount;
-      const paymentStatus = total >= order.total ? 'refunded' : 'partially_refunded';
-      if (!(await writes.updateOrder({ ...order, paymentStatus }, undefined, order))) throw orderChanged();
-      order.paymentStatus = paymentStatus;
+      paymentStatus = total >= order.total ? 'refunded' : 'partially_refunded';
     }
-    refund.status = body.status;
-    if (body.note) refund.adminNote = body.note;
-    refund.history.push({ status: body.status, at: new Date().toISOString(), by: req.user.id, ...(body.note && { note: body.note }) });
+    const entry = { status: body.status, at: new Date().toISOString(), by: req.user.id, ...(body.note && { note: body.note }) };
+
+    // The decision and the order's payment status are saved together, or not at all.
+    await writes.transaction(async (w) => {
+      if (!(await w.updateRefund({ ...refund, ...changes }, entry, refund))) throw refundChanged();
+      if (paymentStatus && !(await w.updateOrder({ ...order, paymentStatus }, undefined, order))) throw orderChanged();
+    });
+    Object.assign(refund, changes);
+    refund.history.push(entry);
+    if (paymentStatus) order.paymentStatus = paymentStatus;
     res.json({ refund: publicRefund(store, refund, true) });
   });
 
