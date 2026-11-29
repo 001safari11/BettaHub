@@ -196,7 +196,7 @@ export function adminRouter(store, config, writes) {
     res.json({ product, stockMovements: store.stockMovements.filter((m) => m.productId === product.id).slice(-20).reverse() });
   });
 
-  router.post('/admin/products', (req, res) => {
+  router.post('/admin/products', async (req, res) => {
     const data = validateProduct(store, createSchema, req.body);
     if (store.products.some((p) => p.sku === data.sku)) throw new AppError(409, 'SKU_TAKEN', 'Another product already uses that SKU.', { sku: 'Already used.' });
     const product = {
@@ -210,53 +210,72 @@ export function adminRouter(store, config, writes) {
       soldCount: 0,
       createdAt: new Date().toISOString(),
     };
+    const movement = data.stock > 0
+      ? { id: `stk-${randomUUID()}`, productId: product.id, change: data.stock, reason: 'Initial stock', by: req.user.id, at: product.createdAt }
+      : null;
+    // With a database, it picks the lot number and slug (another server may be adding products too).
+    const saved = await writes.insertProduct(product, movement, slugify(data.name));
+    product.lot = saved.lot ?? product.lot;
+    product.slug = saved.slug ?? product.slug;
     store.products.push(product);
-    if (data.stock > 0) store.stockMovements.push({ id: `stk-${randomUUID()}`, productId: product.id, change: data.stock, reason: 'Initial stock', by: req.user.id, at: product.createdAt });
+    if (movement) store.stockMovements.push(movement);
     res.status(201).json({ product });
   });
 
-  router.patch('/admin/products/:id', (req, res) => {
+  router.patch('/admin/products/:id', async (req, res) => {
     const product = findProduct(req.params.id);
     const data = validateProduct(store, updateSchema, req.body, product);
     if (data.sku && store.products.some((p) => p.sku === data.sku && p.id !== product.id)) {
       throw new AppError(409, 'SKU_TAKEN', 'Another product already uses that SKU.', { sku: 'Already used.' });
     }
-    if (data.stock !== undefined && data.stock !== product.stock) {
-      store.stockMovements.push({ id: `stk-${randomUUID()}`, productId: product.id, change: data.stock - product.stock, reason: 'Edited in product form', by: req.user.id, at: new Date().toISOString() });
-    }
-    Object.assign(product, data);
+    const movement = data.stock !== undefined && data.stock !== product.stock
+      ? { id: `stk-${randomUUID()}`, productId: product.id, change: data.stock - product.stock, reason: 'Edited in product form', by: req.user.id, at: new Date().toISOString() }
+      : null;
+    // A product switched between fish and supply drops the details of its old type.
+    const next = { ...product, ...data };
+    if (next.type === 'supply') { delete next.fish; delete next.art; }
+    if (next.type === 'fish') delete next.supply;
+    await writes.updateProduct(next, movement);
+    for (const key of Object.keys(product)) if (!(key in next)) delete product[key];
+    Object.assign(product, next);
+    if (movement) store.stockMovements.push(movement);
     res.json({ product });
   });
 
-  router.post('/admin/products/:id/stock', (req, res) => {
+  router.post('/admin/products/:id/stock', async (req, res) => {
     const product = findProduct(req.params.id);
     const { change, reason } = parse(stockBody, req.body);
     if (product.stock + change < 0) {
       throw new AppError(409, 'STOCK_NEGATIVE', `Only ${product.stock} in stock; you can remove at most ${product.stock}.`);
     }
-    product.stock += change;
-    store.stockMovements.push({ id: `stk-${randomUUID()}`, productId: product.id, change, reason, by: req.user.id, at: new Date().toISOString() });
+    const movement = { id: `stk-${randomUUID()}`, productId: product.id, change, reason, by: req.user.id, at: new Date().toISOString() };
+    // The database refuses a change that would go below zero there, whatever this copy says.
+    const stock = await writes.adjustStock(product.id, change, movement);
+    product.stock = stock ?? product.stock + change;
+    store.stockMovements.push(movement);
     res.json({ product });
   });
 
   // Categories
-  router.post('/admin/categories', (req, res) => {
+  router.post('/admin/categories', async (req, res) => {
     const body = parse(categoryBody, req.body);
     if (store.categories.some((c) => c.name.toLowerCase() === body.name.toLowerCase())) {
       throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
     }
     const category = { id: `cat-${randomUUID().slice(0, 8)}`, slug: uniqueSlug(store.categories, body.name), ...body };
+    category.slug = (await writes.insertCategory(category, slugify(body.name))).slug ?? category.slug;
     store.categories.push(category);
     res.status(201).json({ category });
   });
 
-  router.patch('/admin/categories/:id', (req, res) => {
+  router.patch('/admin/categories/:id', async (req, res) => {
     const category = store.categories.find((c) => c.id === req.params.id);
     if (!category) throw new AppError(404, 'NOT_FOUND', 'No category with that id.');
     const body = parse(categoryBody.partial(), req.body);
     if (body.name && store.categories.some((c) => c.id !== category.id && c.name.toLowerCase() === body.name.toLowerCase())) {
       throw new AppError(409, 'CATEGORY_TAKEN', 'A category with that name exists.', { name: 'Already exists.' });
     }
+    await writes.updateCategory({ ...category, ...body });
     Object.assign(category, body); // the slug stays, so shop links keep working
     res.json({ category });
   });

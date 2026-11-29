@@ -32,7 +32,7 @@ CREATE TABLE products (
   fish_color      TEXT,
   fish_sex        TEXT CHECK (fish_sex IN ('male', 'female', 'pair')),
   fish_age_months INT CHECK (fish_age_months >= 0),
-  fish_size_cm    NUMERIC(4, 1) CHECK (fish_size_cm > 0),
+  fish_size_cm    NUMERIC(4, 1) CHECK (fish_size_cm >= 0), -- the admin form allows 0 (not measured yet)
   -- Display hints only (drawing colors, supply icon/unit); nothing queries inside them.
   supply          JSONB,
   art             JSONB,
