@@ -5,8 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
-import { emailTaken, insertUser, usernameTaken } from '../db/users.js';
-import { createSession, revokeSession, rotateSession, SESSION_TTL_MS } from '../db/sessions.js';
+import { changePassword, emailTaken, insertUser, usernameTaken } from '../db/users.js';
+import { createSession, hashToken, revokeSession, rotateSession, SESSION_TTL_MS } from '../db/sessions.js';
 import { createResetCode, invalidCode, resetPassword } from '../db/passwordResets.js';
 
 const REDIRECT_BY_ROLE = { customer: '/account', admin: '/admin' };
@@ -31,7 +31,12 @@ const resetBody = z.object({
   newPassword: z.string().min(8, 'Use at least 8 characters.').max(128),
 });
 
-const publicUser =({ id, username, email, fullName, role }) => ({ id, username, email, fullName, role });
+const changeBody = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.'),
+  newPassword: z.string().min(8, 'Use at least 8 characters.').max(128),
+});
+
+export const publicUser = ({ id, username, email, fullName, phone, role }) => ({ id, username, email, fullName, phone: phone ?? null, role });
 
 export function requireAuth(config) {
   return (req, _res, next) => {
@@ -60,7 +65,8 @@ export function authRouter(store, config, db, mailer) {
   // without one (tests on mock data) there are no sessions, so tokens last an hour.
   const sign = (u) => jwt.sign({ sub: u.id, role: u.role }, config.jwtSecret, { expiresIn: db ? '15m' : '1h' });
   const COOKIE = { httpOnly: true, sameSite: 'lax', secure: Boolean(config.cookieSecure), path: '/api/auth' };
-  const refreshCookie = (req) => req.get('cookie')?.match(/(?:^|;s*)bh_refresh=([^;]+)/)?.[1];
+  // Browsers send "a=1; bh_refresh=…": the cookie may come after others, separated by "; ".
+  const refreshCookie = (req) => req.get('cookie')?.match(/(?:^|;\s*)bh_refresh=([^;]+)/)?.[1];
   const startSession = async (res, user) => {
     if (db) res.cookie('bh_refresh', await createSession(db, user.id), { ...COOKIE, maxAge: SESSION_TTL_MS });
   };
@@ -136,6 +142,21 @@ export function authRouter(store, config, db, mailer) {
     const token = refreshCookie(req);
     if (db && token) await revokeSession(db, token);
     res.clearCookie('bh_refresh', COOKIE);
+    res.status(204).end();
+  });
+
+  // Under /api/auth so the browser sends the refresh cookie: this session stays, all others end.
+  router.post('/auth/password/change', requireAuth(config), async (req, res) => {
+    const body = parse(changeBody, req.body);
+    const user = store.users.find((u) => u.id === req.user.id);
+    if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Please log in to continue.');
+    if (!(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
+      throw new AppError(400, 'VALIDATION', 'Your current password is not right.', { currentPassword: 'That is not your current password.' });
+    }
+    const passwordHash = await bcrypt.hash(body.newPassword, 10);
+    const keep = refreshCookie(req);
+    if (db) await changePassword(db, { id: user.id, passwordHash, keepTokenHash: keep && hashToken(keep) });
+    user.passwordHash = passwordHash;
     res.status(204).end();
   });
 

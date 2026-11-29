@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 export const SESSION_TTL_MS = 7 * 24 * 3600_000;
 
-const hashToken = (token) => createHash('sha256').update(token).digest('hex');
+export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
 async function insertSession(q, userId, now) {
   const token = randomBytes(32).toString('base64url');

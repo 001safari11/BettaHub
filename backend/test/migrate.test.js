@@ -17,7 +17,7 @@ describe('migrations', () => {
 
   it('applies each file once', async () => {
     const fresh = await createTestDb({ migrate: false });
-    expect(await runMigrations(fresh, MIGRATIONS_DIR)).toEqual(['0001_auth.sql', '0002_catalog_orders.sql']);
+    expect(await runMigrations(fresh, MIGRATIONS_DIR)).toEqual(['0001_auth.sql', '0002_catalog_orders.sql', '0003_profile_addresses.sql']);
     expect(await runMigrations(fresh, MIGRATIONS_DIR)).toEqual([]);
   });
 

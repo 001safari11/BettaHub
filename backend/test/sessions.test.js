@@ -46,6 +46,11 @@ describe('login sessions (Postgres)', () => {
     expect((await refresh(second)).status).toBe(200);
   });
 
+  it('finds the refresh cookie among other cookies, as browsers send them', async () => {
+    const cookie = cookieOf(await login());
+    expect((await refresh(`theme=dark; ${cookie}; other=1`)).status).toBe(200);
+  });
+
   it('refresh without a cookie is 401', async () => {
     expect((await refresh()).status).toBe(401);
   });

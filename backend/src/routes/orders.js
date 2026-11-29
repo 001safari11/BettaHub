@@ -10,6 +10,18 @@ import { latestRefund } from './refunds.js';
 
 const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
 
+export const phPhone = z.string().trim().transform((s) => s.replace(/[\s-]/g, '')).pipe(z.string().regex(/^(\+63|0)9\d{9}$/, 'Use a PH mobile number like 0917 123 4567.'));
+
+/** A delivery address: used at checkout and for saved addresses. */
+export const addressSchema = z.object({
+  fullName: required('Enter the recipient name.').max(100),
+  phone: phPhone,
+  line1: required('Enter the house no., street and barangay.').max(200),
+  city: required('Enter the city or municipality.').max(100),
+  province: required('Enter the province.').max(100),
+  postalCode: z.string().trim().regex(/^\d{4}$/, 'Postal codes have 4 digits.'),
+});
+
 const placeBody = z.object({
   items: z.array(z.object({
     productId: z.string().max(40),
@@ -18,14 +30,7 @@ const placeBody = z.object({
   shippingMethodId: required('Choose a delivery option.').max(40),
   promoCode: z.string().trim().max(30).optional(),
   clientRequestId: z.uuid(),
-  shippingAddress: z.object({
-    fullName: required('Enter the recipient name.').max(100),
-    phone: z.string().trim().transform((s) => s.replace(/[\s-]/g, '')).pipe(z.string().regex(/^(\+63|0)9\d{9}$/, 'Use a PH mobile number like 0917 123 4567.')),
-    line1: required('Enter the house no., street and barangay.').max(200),
-    city: required('Enter the city or municipality.').max(100),
-    province: required('Enter the province.').max(100),
-    postalCode: z.string().trim().regex(/^\d{4}$/, 'Postal codes have 4 digits.'),
-  }),
+  shippingAddress: addressSchema,
 });
 
 const CANCELLABLE = new Set(['pending', 'processing']);

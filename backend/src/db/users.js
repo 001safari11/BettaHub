@@ -1,6 +1,6 @@
 import { AppError } from '../errors.js';
 
-const COLUMNS = `id, username, email, full_name AS "fullName", role, password_hash AS "passwordHash", created_at AS "createdAt"`;
+const COLUMNS = `id, username, email, full_name AS "fullName", phone, role, password_hash AS "passwordHash", created_at AS "createdAt"`;
 const toUser = (row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString() });
 
 /**
@@ -43,6 +43,21 @@ export async function insertUser(db, { username, email, fullName, passwordHash, 
     if (String(err.constraint ?? err.detail ?? err.message).includes('email')) throw emailTaken();
     throw usernameTaken();
   }
+}
+
+/** Saves a user's name and phone. */
+export const updateProfile = (db, { id, fullName, phone }) =>
+  db.query('UPDATE users SET full_name = $2, phone = $3 WHERE id = $1', [id, fullName, phone ?? null]);
+
+/** Saves a new password hash and ends every session except the one with `keepTokenHash` (the one making the change). */
+export async function changePassword(db, { id, passwordHash, keepTokenHash }) {
+  await db.transaction(async (tx) => {
+    await tx.query('UPDATE users SET password_hash = $2 WHERE id = $1', [id, passwordHash]);
+    await tx.query(
+      'UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL AND token_hash IS DISTINCT FROM $2',
+      [id, keepTokenHash ?? null],
+    );
+  });
 }
 
 export const emailTaken = () => new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', { email: 'Already registered. Try logging in.' });

@@ -1,4 +1,5 @@
 import { AppError } from '../errors.js';
+import { updateProfile } from './users.js';
 import {
   INSERT_PAYMENT, INSERT_PRODUCT, insertHistory, insertOrderRows, paymentParams, productParams, selectOrders,
 } from './mirror.js';
@@ -157,6 +158,55 @@ export function createWrites(db) {
       'UPDATE categories SET name = $2, kind = $3, description = $4 WHERE id = $1', [c.id, c.name, c.kind, c.description ?? ''],
     )),
 
+    /**
+     * Saves a new address unless the customer already has MAX_ADDRESSES (409 ADDRESS_LIMIT).
+     * Their first address becomes the default. Returns { isDefault }.
+     */
+    async insertAddress(a) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [a.userId]); // one address change per customer at a time
+        const { rows: [{ n }] } = await tx.query('SELECT count(*)::int AS n FROM addresses WHERE user_id = $1', [a.userId]);
+        if (n >= MAX_ADDRESSES) throw addressLimit();
+        const isDefault = n === 0;
+        await tx.query(
+          `INSERT INTO addresses (id, user_id, label, full_name, phone, line1, city, province, postal_code, is_default, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [a.id, a.userId, a.label, a.fullName, a.phone, a.line1, a.city, a.province, a.postalCode, isDefault, a.createdAt],
+        );
+        return { isDefault };
+      });
+    },
+
+    /** Saves an address's fields; with makeDefault it becomes the customer's only default. */
+    async updateAddress(a, makeDefault) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [a.userId]);
+        if (makeDefault) await tx.query('UPDATE addresses SET is_default = false WHERE user_id = $1 AND id <> $2 AND is_default', [a.userId, a.id]);
+        await tx.query(
+          `UPDATE addresses SET label = $2, full_name = $3, phone = $4, line1 = $5, city = $6, province = $7, postal_code = $8,
+             is_default = is_default OR $9 WHERE id = $1`,
+          [a.id, a.label, a.fullName, a.phone, a.line1, a.city, a.province, a.postalCode, Boolean(makeDefault)],
+        );
+      });
+    },
+
+    /** Deletes an address; if it was the default, the oldest remaining one takes over. Returns { promotedId }. */
+    async deleteAddress(a) {
+      return inTransaction(q, async (tx) => {
+        await tx.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [a.userId]);
+        const { rows: [gone] } = await tx.query('DELETE FROM addresses WHERE id = $1 RETURNING is_default', [a.id]);
+        if (!gone?.is_default) return { promotedId: null };
+        const { rows: [next] } = await tx.query(
+          `UPDATE addresses SET is_default = true WHERE id = (
+             SELECT id FROM addresses WHERE user_id = $1 ORDER BY created_at, id LIMIT 1) RETURNING id`,
+          [a.userId],
+        );
+        return { promotedId: next?.id ?? null };
+      });
+    },
+
+    updateProfile: (user) => updateProfile(q, user),
+
     transaction: (fn) => inTransaction(q, (tx) => fn(bind(tx))),
   });
   return bind(db);
@@ -174,6 +224,9 @@ async function addStock(tx, productId, change, movement) {
   await insertMovement(tx, movement);
   return rows[0].stock;
 }
+
+export const MAX_ADDRESSES = 5;
+export const addressLimit = () => new AppError(409, 'ADDRESS_LIMIT', `You can save up to ${MAX_ADDRESSES} addresses. Delete one first.`);
 
 export const orderChanged = () => new AppError(409, 'ORDER_CHANGED', 'This order was just changed. Reload the page and try again.');
 
@@ -217,6 +270,10 @@ const nullWrites = {
   updateProduct: async () => null,
   adjustStock: async () => null,
   insertCategory: async () => ({ slug: null }),
+  insertAddress: async () => ({ isDefault: null }),
+  updateAddress: async () => {},
+  deleteAddress: async () => ({ promotedId: undefined }),
+  updateProfile: async () => {},
   updateCategory: async () => {},
   transaction: (fn) => fn(nullWrites),
 };

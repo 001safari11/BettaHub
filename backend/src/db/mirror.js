@@ -59,6 +59,11 @@ export function toOrders(orderRows, itemRows, historyRows) {
   });
 }
 
+export const toAddress = (r) => ({
+  id: r.id, userId: r.user_id, label: r.label, fullName: r.full_name, phone: r.phone, line1: r.line1, city: r.city,
+  province: r.province, postalCode: r.postal_code, isDefault: r.is_default, createdAt: iso(r.created_at),
+});
+
 export const toPayment = (r) => ({
   id: r.id, orderId: r.order_id, userId: r.user_id, provider: r.provider, providerSessionId: r.provider_session_id,
   amount: num(r.amount), currency: r.currency, status: r.status, checkoutUrl: r.checkout_url,
@@ -152,15 +157,17 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   const { rows: [{ n }] } = await db.query('SELECT count(*)::int AS n FROM products');
   if (n === 0 && seedDemo) await seed(db, store);
 
-  const [categories, products, movements, payments] = await Promise.all([
+  const [categories, products, movements, payments, addresses] = await Promise.all([
     db.query('SELECT * FROM categories ORDER BY position'),
     db.query('SELECT * FROM products ORDER BY lot'),
     db.query('SELECT * FROM stock_movements ORDER BY at, id'),
     db.query('SELECT * FROM payments ORDER BY created_at, id'),
+    db.query('SELECT * FROM addresses ORDER BY created_at, id'),
   ]);
   store.categories = categories.rows.map(toCategory);
   store.products = products.rows.map(toProduct);
   store.stockMovements = movements.rows.map(toMovement);
   store.orders = await selectOrders(db);
   store.payments = payments.rows.map(toPayment);
+  store.addresses = addresses.rows.map(toAddress);
 }

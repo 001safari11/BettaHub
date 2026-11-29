@@ -9,6 +9,7 @@ import { catalogRouter } from './routes/catalog.js';
 import { cartRouter } from './routes/cart.js';
 import { authRouter } from './routes/auth.js';
 import { accountRouter } from './routes/account.js';
+import { profileRouter } from './routes/profile.js';
 import { contentRouter } from './routes/content.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
@@ -37,6 +38,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     ordersRouter(store, config, writes),
     paymentsRouter(store, config, payments, writes),
     accountRouter(store, config),
+    profileRouter(store, config, writes),
     adminRouter(store, config, writes),
     appointmentsRouter(store, config),
     refundsRouter(store, config, writes),

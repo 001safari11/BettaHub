@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import request from 'supertest';
 import { createPgDb } from '../src/db/pg.js';
 import { toOrders } from '../src/db/mirror.js';
 import { createWrites } from '../src/db/writes.js';
