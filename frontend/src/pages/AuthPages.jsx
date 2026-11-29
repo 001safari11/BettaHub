@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { errorMessage, fieldErrors } from '../lib/api.js';
+import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { btn, ErrorBlock, Field, PasswordField } from '../components/ui.jsx';
 
 function AuthShell({ title, sub, children, footer }) {
@@ -105,27 +105,77 @@ export function SignupPage() {
 }
 
 export function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [err, setErr] = useState(null);
-  const submit = (e) => {
-    e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
-    setErr(null); setSent(true);
+  const [step, setStep] = useState('email'); // email → code → done
+  const [form, setForm] = useState({ email: '', code: '', newPassword: '', confirm: '' });
+  const [sent, setSent] = useState(null); // { message, demo? }
+  const [errors, setErrors] = useState({});
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const run = async (local, call) => {
+    setErrors(local);
+    if (Object.keys(local).length) return;
+    setBusy(true); setError(null);
+    try { await call(); } catch (err) {
+      setError(errorMessage(err));
+      setErrors(fieldErrors(err));
+    } finally { setBusy(false); }
   };
+
+  const sendCode = (e) => {
+    e.preventDefault();
+    const local = /^\S+@\S+\.\S+$/.test(form.email.trim()) ? {} : { email: 'Enter a valid email address.' };
+    run(local, async () => {
+      setSent((await api.post('/auth/password/forgot', { email: form.email })).data);
+      setStep('code');
+    });
+  };
+
+  const resetPassword = (e) => {
+    e.preventDefault();
+    const local = {};
+    if (!/^\d{6}$/.test(form.code.trim())) local.code = 'Enter the 6-digit code.';
+    if (form.newPassword.length < 8) local.newPassword = 'Use at least 8 characters.';
+    if (form.confirm !== form.newPassword) local.confirm = 'The passwords do not match.';
+    run(local, async () => {
+      const { confirm: _c, ...body } = form;
+      await api.post('/auth/password/reset', body);
+      setStep('done');
+    });
+  };
+
   return (
     <AuthShell title="Reset password" sub="We'll email you a 6-digit code to set a new password." footer={<Link to="/login" className={btn.link}>Back to log in</Link>}>
-      <div role="note" className="mb-6 flex gap-3 rounded-tag border border-warn/40 p-4 text-sm text-mute">
-        <Info className="size-5 shrink-0 text-warn" aria-hidden="true" />
-        <p>Pending configuration: OTP emails are sent through Brevo, which is not connected yet. No email will arrive.</p>
-      </div>
-      {sent ? (
-        <p role="status" className="text-tag">Once email is connected, a code will be sent to <strong>{email}</strong> if it belongs to an account.</p>
-      ) : (
-        <form noValidate onSubmit={submit} className="space-y-5">
-          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={err} />
-          <button type="submit" className={btn.tag}>Send code</button>
+      {step === 'email' && (
+        <form noValidate onSubmit={sendCode} className="space-y-5">
+          {error && <ErrorBlock message={error} />}
+          <Field label="Email" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
+          <button type="submit" disabled={busy} className={btn.tag}>{busy ? 'Sending…' : 'Send code'}</button>
         </form>
+      )}
+      {step === 'code' && (
+        <form noValidate onSubmit={resetPassword} className="space-y-5">
+          <p role="status" className="text-tag">{sent.message}</p>
+          {sent.demo && (
+            <div role="note" className="flex gap-3 rounded-tag border border-warn/40 p-4 text-sm text-mute">
+              <Info className="size-5 shrink-0 text-warn" aria-hidden="true" />
+              <p>Demo mode: email is not connected yet, so here is your code instead: <strong className="font-mono text-tag">{sent.demo.code}</strong></p>
+            </div>
+          )}
+          {error && <ErrorBlock message={error} />}
+          <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={form.code} onChange={set('code')} error={errors.code} />
+          <PasswordField label="New password" autoComplete="new-password" value={form.newPassword} onChange={set('newPassword')} error={errors.newPassword} hint="At least 8 characters." />
+          <PasswordField label="Confirm new password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
+          <button type="submit" disabled={busy} className={btn.tag}>{busy ? 'Saving…' : 'Set new password'}</button>
+          <button type="button" className={`${btn.link} block text-sm`} onClick={() => { setStep('email'); setError(null); setErrors({}); }}>Use a different email or send a new code</button>
+        </form>
+      )}
+      {step === 'done' && (
+        <div className="space-y-5">
+          <p role="status" className="text-tag">Password updated. You can now log in with your new password.</p>
+          <Link to="/login" className={btn.tag}>Log in</Link>
+        </div>
       )}
     </AuthShell>
   );

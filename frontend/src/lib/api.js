@@ -12,6 +12,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Access tokens last 15 minutes. On a 401, trade the httpOnly refresh cookie for a new one
+// once and retry. Parallel 401s share a single refresh, since each refresh rotates the cookie.
+let refreshing = null;
+const NO_REFRESH = /^\/?auth\/(login|signup|refresh|logout|password)/;
+api.interceptors.response.use(undefined, async (err) => {
+  const req = err.config;
+  if (err.response?.status !== 401 || !req || req._retried || NO_REFRESH.test(req.url)) throw err;
+  refreshing ??= api.post('/auth/refresh')
+    .then((res) => { localStorage.setItem(TOKEN_KEY, res.data.token); return true; })
+    .catch(() => { localStorage.removeItem(TOKEN_KEY); return false; })
+    .finally(() => { refreshing = null; });
+  if (!(await refreshing)) throw err;
+  req._retried = true;
+  return api(req);
+});
+
 /** A human sentence for any API failure, including "the server is not running". */
 export function errorMessage(err) {
   if (err?.response?.data?.error?.message) return err.response.data.error.message;

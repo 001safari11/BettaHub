@@ -25,7 +25,12 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (identifier, password) => accept((await api.post('/auth/login', { identifier, password })).data), [accept]);
   const signup = useCallback(async (body) => accept((await api.post('/auth/signup', body)).data), [accept]);
-  const logout = useCallback(() => { localStorage.removeItem(TOKEN_KEY); setUser(null); }, []);
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+    // Ends the session on the server too; if that fails the cookie still expires on its own.
+    api.post('/auth/logout').catch(() => {});
+  }, []);
 
   const value = useMemo(() => ({ user, ready, login, signup, logout }), [user, ready, login, signup, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

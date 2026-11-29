@@ -6,7 +6,8 @@
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": ["src/server.js"],
       "cwd": "backend",
-      "port": 4000
+      "port": 4000,
+      "autoPort": false
     },
     {
       "name": "web",

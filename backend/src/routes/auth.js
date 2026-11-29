@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
 import { emailTaken, insertUser, usernameTaken } from '../db/users.js';
+import { createSession, revokeSession, rotateSession, SESSION_TTL_MS } from '../db/sessions.js';
+import { createResetCode, invalidCode, resetPassword } from '../db/passwordResets.js';
 
 const REDIRECT_BY_ROLE = { customer: '/account', admin: '/admin' };
 
@@ -21,7 +23,15 @@ const loginBody = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
-const publicUser = ({ id, username, email, fullName, role }) => ({ id, username, email, fullName, role });
+const email = z.string().trim().toLowerCase().email('Enter a valid email address.');
+const forgotBody = z.object({ email });
+const resetBody = z.object({
+  email,
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+  newPassword: z.string().min(8, 'Use at least 8 characters.').max(128),
+});
+
+const publicUser =({ id, username, email, fullName, role }) => ({ id, username, email, fullName, role });
 
 export function requireAuth(config) {
   return (req, _res, next) => {
@@ -44,9 +54,16 @@ export function requireRole(...roles) {
   };
 }
 
-export function authRouter(store, config, db) {
+export function authRouter(store, config, db, mailer) {
   const router = Router();
-  const sign = (u) => jwt.sign({ sub: u.id, role: u.role }, config.jwtSecret, { expiresIn: '1h' });
+  // With a database, access tokens are short and renewed through the refresh cookie;
+  // without one (tests on mock data) there are no sessions, so tokens last an hour.
+  const sign = (u) => jwt.sign({ sub: u.id, role: u.role }, config.jwtSecret, { expiresIn: db ? '15m' : '1h' });
+  const COOKIE = { httpOnly: true, sameSite: 'lax', secure: Boolean(config.cookieSecure), path: '/api/auth' };
+  const refreshCookie = (req) => req.get('cookie')?.match(/(?:^|;s*)bh_refresh=([^;]+)/)?.[1];
+  const startSession = async (res, user) => {
+    if (db) res.cookie('bh_refresh', await createSession(db, user.id), { ...COOKIE, maxAge: SESSION_TTL_MS });
+  };
 
   router.post('/auth/signup', async (req, res) => {
     const body = parse(signupBody, req.body);
@@ -57,6 +74,7 @@ export function authRouter(store, config, db) {
       ? await insertUser(db, fields)
       : { id: randomUUID(), ...fields, role: 'customer', createdAt: new Date().toISOString() };
     store.users.push(user);
+    await startSession(res, user);
     res.status(201).json({ user: publicUser(user), token: sign(user), redirectTo: REDIRECT_BY_ROLE.customer });
   });
 
@@ -65,10 +83,62 @@ export function authRouter(store, config, db) {
     const user = store.users.find((u) => u.email === identifier || u.username === identifier);
     const ok = user && (await bcrypt.compare(password, user.passwordHash));
     if (!ok) throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect username/email or password.');
+    await startSession(res, user);
     res.json({ user: publicUser(user), token: sign(user), redirectTo: REDIRECT_BY_ROLE[user.role] });
   });
 
-  router.get('/auth/me', requireAuth(config), (req, res) => {
+  const RESET_SENT = 'If an account exists for that email, we sent a 6-digit code. It expires in 10 minutes.';
+  const needsDb = () => {
+    if (!db) throw new AppError(503, 'NO_DATABASE', 'Password reset needs the database. Set DATABASE_URL and restart the server.');
+  };
+
+  router.post('/auth/password/forgot', async (req, res) => {
+    needsDb();
+    const { email } = parse(forgotBody, req.body);
+    const user = store.users.find((u) => u.email === email);
+    const code = user && (await createResetCode(db, config.otpSecret, user.id));
+    // Same answer whether or not the account exists, so the form cannot be used to find accounts.
+    if (!code) return res.json({ message: RESET_SENT });
+    try {
+      const { demoCode } = await mailer.sendPasswordResetOtp({ to: user.email, name: user.fullName, userId: user.id, code });
+      res.json({ message: RESET_SENT, ...(demoCode && { demo: { code: demoCode } }) });
+    } catch (err) {
+      console.error(`[mail] password reset email for user ${user.id} failed: ${err.message}`);
+      res.json({ message: RESET_SENT });
+    }
+  });
+
+  router.post('/auth/password/reset', async (req, res) => {
+    needsDb();
+    const body = parse(resetBody, req.body);
+    const user = store.users.find((u) => u.email === body.email);
+    if (!user) throw invalidCode();
+    const passwordHash = await bcrypt.hash(body.newPassword, 10);
+    await resetPassword(db, config.otpSecret, { userId: user.id, code: body.code, passwordHash });
+    user.passwordHash = passwordHash; // keep the account cache in step with the database
+    res.json({ message: 'Password updated. You can now log in.' });
+  });
+
+  router.post('/auth/refresh', async (req, res) => {
+    const token = refreshCookie(req);
+    const rotated = db && token && (await rotateSession(db, token));
+    const user = rotated && store.users.find((u) => u.id === rotated.userId);
+    if (!user) {
+      res.clearCookie('bh_refresh', COOKIE);
+      throw new AppError(401, 'UNAUTHENTICATED', 'Your session has ended. Please log in again.');
+    }
+    res.cookie('bh_refresh', rotated.token, { ...COOKIE, maxAge: SESSION_TTL_MS });
+    res.json({ user: publicUser(user), token: sign(user) });
+  });
+
+  router.post('/auth/logout', async (req, res) => {
+    const token = refreshCookie(req);
+    if (db && token) await revokeSession(db, token);
+    res.clearCookie('bh_refresh', COOKIE);
+    res.status(204).end();
+  });
+
+  router.get('/auth/me',requireAuth(config), (req, res) => {
     const user = store.users.find((u) => u.id === req.user.id);
     if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Please log in to continue.');
     res.json({ user: publicUser(user) });

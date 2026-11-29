@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { errorHandler, notFound } from './errors.js';
+import { createMailer } from './mail/mailer.js';
 import { catalogRouter } from './routes/catalog.js';
 import { cartRouter } from './routes/cart.js';
 import { authRouter } from './routes/auth.js';
@@ -16,7 +17,7 @@ import { refundsRouter } from './routes/refunds.js';
 import { reviewsRouter } from './routes/reviews.js';
 
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
-export function createApp({ store, db, config, payments }) {
+export function createApp({ store, db, config, payments, mailer = createMailer() }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -24,14 +25,14 @@ export function createApp({ store, db, config, payments }) {
   app.use(express.json({ limit: '100kb' }));
 
   if (config.rateLimit !== false && process.env.NODE_ENV !== 'test') {
-    app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
+    app.use(['/api/auth/login', '/api/auth/password'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: db ? 'postgres (accounts) + mock' : 'mock', payments: payments.mode }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: db ? 'postgres (accounts) + mock' : 'mock', payments: payments.mode, mail: mailer.mode }));
   app.use('/api',
     catalogRouter(store),
     cartRouter(store),
-    authRouter(store, config, db),
+    authRouter(store, config, db, mailer),
     ordersRouter(store, config),
     paymentsRouter(store, config, payments),
     accountRouter(store, config),
