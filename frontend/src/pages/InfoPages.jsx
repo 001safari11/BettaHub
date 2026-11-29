@@ -4,6 +4,7 @@ import { MessageCircle, Send } from 'lucide-react';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { btn, EmptyBlock, ErrorBlock, Field, LoadingBlock, PageTitle, SampleNote } from '../components/ui.jsx';
+import { openChat } from '../lib/chat.js';
 
 const prose = 'max-w-prose space-y-4 text-lg leading-relaxed text-glass [&_h2]:mt-10 [&_h2]:font-condensed [&_h2]:text-3xl [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:text-tag';
 
@@ -68,8 +69,8 @@ export function ContactPage() {
         <ContactForm />
         <aside className="h-fit rounded-tag border border-line p-6">
           <h2 className="flex items-center gap-2 font-condensed text-2xl font-extrabold uppercase text-tag"><MessageCircle className="size-5" aria-hidden="true" />Live chat</h2>
-          <p className="mt-2 text-mute">A chat assistant will answer common questions here. Pending configuration: no chat provider is connected yet, so please use the form.</p>
-          <button type="button" disabled className={`${btn.ghost} mt-4`}>Start chat</button>
+          <p className="mt-2 text-mute">Our assistant answers common questions about shipping, payment, pickups and refunds, and passes anything else to the team. It's a demo assistant for now: no live agent or chat provider is connected yet (pending configuration).</p>
+          <button type="button" onClick={openChat} className={`${btn.ghost} mt-4`}>Start chat</button>
         </aside>
       </div>
 

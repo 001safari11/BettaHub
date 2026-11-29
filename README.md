@@ -61,6 +61,7 @@ cd frontend; npm run lint; npm run build
   - **Reviews:** hide or restore reviews; **Inbox:** contact-form messages, reply by email and mark handled
   - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
 - About, contact form, FAQ, policies, footer
+- Chat on every shop page (and "Start chat" on the Contact page): a demo assistant answers from the FAQ, opening hours, contact details and delivery fees, links to orders, bookings and refunds, and offers to pass anything else to the team as a contact message
 
 ## Pending configuration
 
@@ -70,7 +71,7 @@ cd frontend; npm run lint; npm run build
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |
-| Live chat | Interface placeholder only |
+| Live chat | Demo assistant built in (answers from the shop's FAQ and details; `POST /api/chat`). No live agent or hosted chatbot connected: one can replace `backend/src/chat/assistant.js` behind the same reply shape |
 | Business details, photos | Placeholders in `mock/store-info.json`; fish are drawn illustrations |
 
 ## Connecting Supabase

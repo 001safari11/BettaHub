@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import Footer from './Footer.jsx';
 import CartToast from './CartToast.jsx';
+import ChatWidget from './ChatWidget.jsx';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -73,6 +74,7 @@ export default function Layout() {
       </main>
       <Footer />
       <CartToast />
+      <ChatWidget />
     </div>
   );
 }

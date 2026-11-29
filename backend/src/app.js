@@ -17,6 +17,7 @@ import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { refundsRouter } from './routes/refunds.js';
 import { reviewsRouter } from './routes/reviews.js';
+import { chatRouter } from './routes/chat.js';
 
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
 export function createApp({ store, db, config, payments, mailer = createMailer(), writes = createWrites(db) }) {
@@ -28,6 +29,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
 
   if (config.rateLimit !== false && process.env.NODE_ENV !== 'test') {
     app.use(['/api/auth/login', '/api/auth/password'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
+    app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: db ? 'postgres (accounts, catalog, orders, payments) + mock' : 'mock', payments: payments.mode, mail: mailer.mode }));
@@ -43,6 +45,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     appointmentsRouter(store, config, writes),
     refundsRouter(store, config, writes),
     reviewsRouter(store, config, writes),
+    chatRouter(store),
     contentRouter(store, writes));
 
   app.use(notFound);
