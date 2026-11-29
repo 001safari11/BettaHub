@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { errorHandler, notFound } from './errors.js';
 import { createMailer } from './mail/mailer.js';
+import { createWrites } from './db/writes.js';
 import { catalogRouter } from './routes/catalog.js';
 import { cartRouter } from './routes/cart.js';
 import { authRouter } from './routes/auth.js';
@@ -17,7 +18,7 @@ import { refundsRouter } from './routes/refunds.js';
 import { reviewsRouter } from './routes/reviews.js';
 
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
-export function createApp({ store, db, config, payments, mailer = createMailer() }) {
+export function createApp({ store, db, config, payments, mailer = createMailer(), writes = createWrites(db) }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -33,7 +34,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     catalogRouter(store),
     cartRouter(store),
     authRouter(store, config, db, mailer),
-    ordersRouter(store, config),
+    ordersRouter(store, config, writes),
     paymentsRouter(store, config, payments),
     accountRouter(store, config),
     adminRouter(store, config),

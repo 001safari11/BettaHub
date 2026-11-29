@@ -52,7 +52,7 @@ function nextNumber(store) {
   return `BH-${max + 1}`;
 }
 
-export function ordersRouter(store, config) {
+export function ordersRouter(store, config, writes) {
   const router = Router();
   const auth = requireAuth(config);
 
@@ -62,15 +62,14 @@ export function ordersRouter(store, config) {
     return order;
   };
 
-  router.post('/orders', auth, requireRole('customer'), (req, res) => {
+  router.post('/orders', auth, requireRole('customer'), async (req, res) => {
     const body = parse(placeBody, req.body);
 
     const existing = store.orders.find((o) => o.userId === req.user.id && o.clientRequestId === body.clientRequestId);
     if (existing) return res.status(200).json({ order: publicOrder(store, existing) });
 
-    // Everything from the stock check to the stock decrement runs synchronously,
-    // so two requests can never both buy the last unit. With a database this
-    // becomes one transaction with row locks (see skills.md §7).
+    // The in-memory quote gives the friendly per-item messages. The database then takes
+    // the stock in one transaction (writes.placeOrder), which is what prevents overselling.
     const quote = quoteCart(store, body);
     if (quote.issues.length) {
       throw new AppError(409, 'STOCK_CHANGED', 'Some items in your cart changed. Please review your cart.', undefined, { issues: quote.issues });
@@ -80,12 +79,10 @@ export function ordersRouter(store, config) {
     }
     if (!quote.shippingMethod) throw new AppError(400, 'VALIDATION', 'Choose a delivery option.', { shippingMethodId: 'Choose a delivery option.' });
 
-    for (const line of quote.lines) store.products.find((p) => p.id === line.productId).stock -= line.quantity;
-
     const now = new Date().toISOString();
     const order = {
       id: `ord-${randomUUID()}`,
-      number: nextNumber(store),
+      number: null, // assigned below: by the database, or from memory without one
       userId: req.user.id,
       clientRequestId: body.clientRequestId,
       status: 'pending',
@@ -104,6 +101,18 @@ export function ordersRouter(store, config) {
       statusHistory: [{ status: 'pending', at: now }],
       createdAt: now,
     };
+    const saved = await writes.placeOrder(order);
+    if (saved.existing) {
+      // The same checkout already reached another server: answer with that order.
+      if (!store.orders.some((o) => o.id === saved.existing.id)) store.orders.push(saved.existing);
+      return res.status(200).json({ order: publicOrder(store, saved.existing) });
+    }
+    order.number = saved.number ?? nextNumber(store);
+    for (const line of quote.lines) {
+      const product = store.products.find((p) => p.id === line.productId);
+      // The database's count wins: another server may have sold some since this one loaded.
+      product.stock = saved.stock?.[line.productId] ?? product.stock - line.quantity;
+    }
     store.orders.push(order);
     res.status(201).json({ order: publicOrder(store, order) });
   });
