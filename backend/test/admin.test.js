@@ -36,7 +36,7 @@ describe('admin orders', () => {
     await placeOrder(ctx.app, ctx.customer);
     const all = await request(ctx.app).get('/api/admin/orders').set(auth(ctx.admin));
     expect(all.body.items.map((o) => o.number)).toEqual(['BH-1003', 'BH-1002', 'BH-1001']);
-    expect(all.body.items[0].customer).toEqual({ id: 'usr-customer', fullName: 'Demo Customer', email: 'customer@bettahub.test' });
+    expect(all.body.items[0].customer).toEqual({ id: '00000000-0000-4000-8000-000000000001', fullName: 'Demo Customer', email: 'customer@bettahub.test' });
     const shipped = await request(ctx.app).get('/api/admin/orders?status=shipped').set(auth(ctx.admin));
     expect(shipped.body.items.map((o) => o.number)).toEqual(['BH-1002']);
     const found = await request(ctx.app).get('/api/admin/orders?search=jt-000111').set(auth(ctx.admin));
@@ -80,7 +80,7 @@ describe('admin orders', () => {
     expect((await setStatus(ctx, order.number, { status: 'cancelled' })).body.error.fields).toHaveProperty('note');
     const res = await setStatus(ctx, order.number, { status: 'cancelled', note: 'Fish died before shipping' });
     expect(res.body.order).toMatchObject({ status: 'cancelled', paymentStatus: 'refund_due' });
-    expect(res.body.order.statusHistory.at(-1)).toMatchObject({ status: 'cancelled', note: 'Fish died before shipping', by: 'usr-admin' });
+    expect(res.body.order.statusHistory.at(-1)).toMatchObject({ status: 'cancelled', note: 'Fish died before shipping', by: '00000000-0000-4000-8000-000000000002' });
     expect(stockOf(ctx.store, 'prd-001')).toBe(4);
   });
 
@@ -154,7 +154,7 @@ describe('admin products', () => {
     const neg = await request(app).post('/api/admin/products/prd-007/stock').set(auth(admin)).send({ change: -6, reason: 'Loss' });
     expect(neg.status).toBe(409);
     expect(stockOf(store, 'prd-007')).toBe(5);
-    expect(store.stockMovements.at(-1)).toMatchObject({ productId: 'prd-007', change: 4, reason: 'New spawn graded', by: 'usr-admin' });
+    expect(store.stockMovements.at(-1)).toMatchObject({ productId: 'prd-007', change: 4, reason: 'New spawn graded', by: '00000000-0000-4000-8000-000000000002' });
     expect((await request(app).post('/api/admin/products/prd-007/stock').set(auth(admin)).send({ change: 1 })).status).toBe(400);
   });
 
@@ -172,7 +172,7 @@ describe('admin customers and payments', () => {
   it('lists customers with order counts and paid totals, searchable', async () => {
     const { app, admin } = await setup();
     const res = await request(app).get('/api/admin/customers').set(auth(admin));
-    expect(res.body.items).toEqual([expect.objectContaining({ id: 'usr-customer', orderCount: 2, totalSpent: 2240 })]);
+    expect(res.body.items).toEqual([expect.objectContaining({ id: '00000000-0000-4000-8000-000000000001', orderCount: 2, totalSpent: 2240 })]);
     expect(res.body.items[0]).not.toHaveProperty('passwordHash');
     expect((await request(app).get('/api/admin/customers?search=nobody').set(auth(admin))).body.items).toHaveLength(0);
   });

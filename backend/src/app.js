@@ -15,7 +15,8 @@ import { appointmentsRouter } from './routes/appointments.js';
 import { refundsRouter } from './routes/refunds.js';
 import { reviewsRouter } from './routes/reviews.js';
 
-export function createApp({ store, config, payments }) {
+/** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
+export function createApp({ store, db, config, payments }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -26,11 +27,11 @@ export function createApp({ store, config, payments }) {
     app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: 'mock', payments: payments.mode }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', dataSource: db ? 'postgres (accounts) + mock' : 'mock', payments: payments.mode }));
   app.use('/api',
     catalogRouter(store),
     cartRouter(store),
-    authRouter(store, config),
+    authRouter(store, config, db),
     ordersRouter(store, config),
     paymentsRouter(store, config, payments),
     accountRouter(store, config),

@@ -1,11 +1,23 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
+import { PGlite } from '@electric-sql/pglite';
+import { createPgliteDb } from '../src/db/pg.js';
+import { runMigrations } from '../src/db/migrate.js';
+import { loadUsers } from '../src/db/users.js';
 import { createApp } from '../src/app.js';
 import { createMockStore } from '../src/data/mockStore.js';
 import { createDemoProvider } from '../src/payments/demoProvider.js';
 
 export const MOCK_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../mock');
+export const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../migrations');
+
+/** In-memory Postgres (PGlite) with migrations applied unless `migrate: false`. */
+export async function createTestDb({ migrate = true } = {}) {
+  const db = createPgliteDb(new PGlite());
+  if (migrate) await runMigrations(db, MIGRATIONS_DIR);
+  return db;
+}
 
 export const TEST_CONFIG = {
   jwtSecret: 'test-secret-that-is-at-least-32-characters',
@@ -20,6 +32,15 @@ export function makeApp({ payments, config } = {}) {
   const cfg = { ...TEST_CONFIG, ...config };
   const provider = payments ?? createDemoProvider({ appUrl: cfg.appUrl });
   return { app: createApp({ store, config: cfg, payments: provider }), store, payments: provider };
+}
+
+/** App whose accounts live in `db`; everything else still comes from the mock files. */
+export async function makePgApp(db, { config } = {}) {
+  const store = createMockStore(MOCK_DIR);
+  await loadUsers(db, store, { seedDemo: true });
+  const cfg = { ...TEST_CONFIG, ...config };
+  const payments = createDemoProvider({ appUrl: cfg.appUrl });
+  return { app: createApp({ store, db, config: cfg, payments }), store };
 }
 
 export async function login(app, identifier, password) {

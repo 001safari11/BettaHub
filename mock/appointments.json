@@ -1,12 +1,12 @@
 [
   {
-    "id": "apt-sample-1001", "number": "AP-1001", "userId": "usr-customer",
+    "id": "apt-sample-1001", "number": "AP-1001", "userId": "00000000-0000-4000-8000-000000000001",
     "type": "consultation", "startsAt": "2026-11-14T03:00:00.000Z", "endsAt": "2026-11-14T04:00:00.000Z",
     "status": "completed", "orderId": null, "notes": "Sample: first tank setup questions.",
     "history": [
       { "status": "pending", "at": "2026-11-10T06:00:00.000Z" },
-      { "status": "approved", "at": "2026-11-10T08:00:00.000Z", "by": "usr-admin" },
-      { "status": "completed", "at": "2026-11-14T04:05:00.000Z", "by": "usr-admin" }
+      { "status": "approved", "at": "2026-11-10T08:00:00.000Z", "by": "00000000-0000-4000-8000-000000000002" },
+      { "status": "completed", "at": "2026-11-14T04:05:00.000Z", "by": "00000000-0000-4000-8000-000000000002" }
     ],
     "createdAt": "2026-11-10T06:00:00.000Z"
   }

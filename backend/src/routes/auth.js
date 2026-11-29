@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
+import { emailTaken, insertUser, usernameTaken } from '../db/users.js';
 
 const REDIRECT_BY_ROLE = { customer: '/account', admin: '/admin' };
 
@@ -43,23 +44,18 @@ export function requireRole(...roles) {
   };
 }
 
-export function authRouter(store, config) {
+export function authRouter(store, config, db) {
   const router = Router();
   const sign = (u) => jwt.sign({ sub: u.id, role: u.role }, config.jwtSecret, { expiresIn: '1h' });
 
   router.post('/auth/signup', async (req, res) => {
     const body = parse(signupBody, req.body);
-    if (store.users.some((u) => u.email === body.email)) throw new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', { email: 'Already registered. Try logging in.' });
-    if (store.users.some((u) => u.username === body.username)) throw new AppError(409, 'USERNAME_TAKEN', 'That username is taken.', { username: 'Already taken.' });
-    const user = {
-      id: `usr-${randomUUID()}`,
-      username: body.username,
-      email: body.email,
-      fullName: body.fullName,
-      role: 'customer',
-      passwordHash: await bcrypt.hash(body.password, 10),
-      createdAt: new Date().toISOString(),
-    };
+    if (store.users.some((u) => u.email === body.email)) throw emailTaken();
+    if (store.users.some((u) => u.username === body.username)) throw usernameTaken();
+    const fields = { username: body.username, email: body.email, fullName: body.fullName, passwordHash: await bcrypt.hash(body.password, 10) };
+    const user = db
+      ? await insertUser(db, fields)
+      : { id: randomUUID(), ...fields, role: 'customer', createdAt: new Date().toISOString() };
     store.users.push(user);
     res.status(201).json({ user: publicUser(user), token: sign(user), redirectTo: REDIRECT_BY_ROLE.customer });
   });

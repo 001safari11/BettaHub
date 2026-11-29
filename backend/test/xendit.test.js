@@ -17,7 +17,7 @@ describe('Xendit Payment Sessions client', () => {
     const xendit = createXenditProvider({ secretKey: 'xnd_development_secret', fetchImpl });
     const session = await xendit.createSession({
       referenceId: 'BH-1003-1', amount: 960, currency: 'PHP', description: 'BettaHub order BH-1003',
-      customer: { id: 'usr-customer', email: 'customer@bettahub.test', name: 'Demo Customer' },
+      customer: { id: '00000000-0000-4000-8000-000000000001', email: 'customer@bettahub.test', name: 'Demo Customer' },
       expiresAt: '2026-11-29T10:00:00.000Z', successUrl: 'https://shop.example/ok', cancelUrl: 'https://shop.example/cancel',
     });
     expect(calls[0].url).toBe('https://api.xendit.co/sessions');
@@ -26,7 +26,7 @@ describe('Xendit Payment Sessions client', () => {
     expect(JSON.parse(calls[0].init.body)).toEqual({
       reference_id: 'BH-1003-1', session_type: 'PAY', mode: 'PAYMENT_LINK', amount: 960, currency: 'PHP', country: 'PH',
       description: 'BettaHub order BH-1003', expires_at: '2026-11-29T10:00:00.000Z',
-      customer: { reference_id: 'usr-customer', type: 'INDIVIDUAL', email: 'customer@bettahub.test', individual_detail: { given_names: 'Demo Customer' } },
+      customer: { reference_id: '00000000-0000-4000-8000-000000000001', type: 'INDIVIDUAL', email: 'customer@bettahub.test', individual_detail: { given_names: 'Demo Customer' } },
       success_return_url: 'https://shop.example/ok', cancel_return_url: 'https://shop.example/cancel',
     });
     expect(session).toEqual({ id: 'ps-1', referenceId: 'BH-1003-1', amount: 960, status: 'ACTIVE', checkoutUrl: 'https://dev.xen.to/abc', expiresAt: '2026-11-29T10:00:00Z' });

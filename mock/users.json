@@ -1,6 +1,6 @@
 [
   {
-    "id": "usr-customer",
+    "id": "00000000-0000-4000-8000-000000000001",
     "username": "demo_customer",
     "email": "customer@bettahub.test",
     "fullName": "Demo Customer",
@@ -9,7 +9,7 @@
     "createdAt": "2026-09-01T09:00:00+08:00"
   },
   {
-    "id": "usr-admin",
+    "id": "00000000-0000-4000-8000-000000000002",
     "username": "demo_admin",
     "email": "admin@bettahub.test",
     "fullName": "Demo Admin",
