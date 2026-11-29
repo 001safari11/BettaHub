@@ -7,6 +7,7 @@ import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
 import { cancelOrder } from '../payments/settle.js';
+import { orderChanged } from '../db/writes.js';
 
 // Allowed order status changes. Shipping only happens after payment
 // (an order reaches "processing" when it is paid).
@@ -161,7 +162,7 @@ export function adminRouter(store, config, writes) {
       // Stock goes back on sale, open checkouts expire; a paid order is now owed a refund.
       await cancelOrder(store, writes, order, entry, order.paymentStatus === 'paid' ? 'refund_due' : order.paymentStatus, trackingNumber);
     } else {
-      await writes.updateOrder({ ...order, status: body.status, trackingNumber }, entry);
+      if (!(await writes.updateOrder({ ...order, status: body.status, trackingNumber }, entry, order))) throw orderChanged();
       order.status = body.status;
       order.statusHistory = [...(order.statusHistory ?? []), entry];
     }
@@ -175,7 +176,7 @@ export function adminRouter(store, config, writes) {
       throw new AppError(409, 'INVALID_TRANSITION', 'Tracking numbers can only be changed while the order is on its way.');
     }
     const { trackingNumber } = parse(trackingBody, req.body);
-    await writes.updateOrder({ ...order, trackingNumber });
+    if (!(await writes.updateOrder({ ...order, trackingNumber }, undefined, order))) throw orderChanged();
     order.trackingNumber = trackingNumber;
     res.json({ order: adminOrder(order) });
   });
@@ -235,7 +236,8 @@ export function adminRouter(store, config, writes) {
     const next = { ...product, ...data };
     if (next.type === 'supply') { delete next.fish; delete next.art; }
     if (next.type === 'fish') delete next.supply;
-    await writes.updateProduct(next, movement);
+    const stock = await writes.updateProduct(next, movement);
+    next.stock = stock ?? next.stock; // the database's count wins
     for (const key of Object.keys(product)) if (!(key in next)) delete product[key];
     Object.assign(product, next);
     if (movement) store.stockMovements.push(movement);

@@ -46,12 +46,13 @@ export async function settleSession(store, provider, sessionId, writes) {
       ? { paymentStatus: 'paid', paymentReference: payment.providerSessionId, ...(order.status === 'pending' && { status: 'processing' }) }
       : null;
     const entry = orderChanges?.status ? { status: 'processing', at: now } : undefined;
-    await writes.transaction(async (w) => {
+    // The payment is saved either way; the order only if no other server has moved it on.
+    const orderSaved = await writes.transaction(async (w) => {
       await w.updatePayment(paid);
-      if (orderChanges) await w.updateOrder({ ...order, ...orderChanges }, entry);
+      return orderChanges ? w.updateOrder({ ...order, ...orderChanges }, entry, order) : false;
     });
     Object.assign(payment, paid);
-    if (orderChanges) {
+    if (orderSaved) {
       Object.assign(order, orderChanges);
       if (entry) order.statusHistory = [...(order.statusHistory ?? []), entry];
     }

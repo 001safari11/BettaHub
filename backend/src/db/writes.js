@@ -42,33 +42,48 @@ export function createWrites(db) {
 
     /**
      * Cancels an order: its items go back on sale, its open checkouts expire, and the
-     * history entry is saved. Returns { stock } with each product's new stock.
+     * history entry is saved. `order` is the order as the caller saw it: if the database has
+     * moved on (already cancelled, or paid through another server) nothing changes and this
+     * throws 409 ORDER_CHANGED, so stock is never put back twice. Returns { stock }.
      */
     async cancelOrder(order, entry, { paymentStatus, trackingNumber = order.trackingNumber }) {
       return inTransaction(q, async (tx) => {
+        // Same lock, taken first, as placeOrder: the two can never wait on each other.
+        await tx.query('LOCK TABLE orders IN SHARE ROW EXCLUSIVE MODE');
+        const { rows: changed } = await tx.query(
+          `UPDATE orders SET status = 'cancelled', payment_status = $4, tracking_number = $5
+           WHERE id = $1 AND status = $2 AND payment_status = $3 RETURNING id`,
+          [order.id, order.status, order.paymentStatus, paymentStatus, trackingNumber ?? null],
+        );
+        if (!changed.length) throw orderChanged();
         const stock = {};
-        for (const item of order.items) {
+        // Fixed order (by product id) so concurrent cancels lock product rows the same way.
+        for (const item of [...order.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
           const { rows } = await tx.query('UPDATE products SET stock = stock + $2 WHERE id = $1 RETURNING stock', [item.productId, item.quantity]);
           if (rows.length) stock[item.productId] = rows[0].stock;
         }
         await tx.query(`UPDATE payments SET status = 'expired', updated_at = $2 WHERE order_id = $1 AND status = 'pending'`, [order.id, entry.at]);
-        await tx.query(
-          `UPDATE orders SET status = 'cancelled', payment_status = $2, tracking_number = $3 WHERE id = $1`,
-          [order.id, paymentStatus, trackingNumber ?? null],
-        );
         await insertHistory(tx, order.id, entry);
         return { stock };
       });
     },
 
-    /** Saves an order's status, payment status, payment reference and tracking number, plus an optional history entry. */
-    async updateOrder(next, entry) {
+    /**
+     * Saves an order's status, payment status, payment reference and tracking number, plus an
+     * optional history entry, but only if the database still has the status and payment status
+     * in `prev` (the order as the caller saw it). Returns false when it had moved on.
+     */
+    async updateOrder(next, entry, prev) {
       return inTransaction(q, async (tx) => {
-        await tx.query(
-          'UPDATE orders SET status = $2, payment_status = $3, payment_reference = $4, tracking_number = $5 WHERE id = $1',
-          [next.id, next.status, next.paymentStatus, next.paymentReference ?? null, next.trackingNumber ?? null],
+        const { rows } = await tx.query(
+          `UPDATE orders SET status = $2, payment_status = $3, payment_reference = $4, tracking_number = $5
+           WHERE id = $1 AND status = $6 AND payment_status = $7 RETURNING id`,
+          [next.id, next.status, next.paymentStatus, next.paymentReference ?? null, next.trackingNumber ?? null,
+            prev.status, prev.paymentStatus],
         );
+        if (!rows.length) return false;
         if (entry) await insertHistory(tx, next.id, entry);
+        return true;
       });
     },
 
@@ -95,37 +110,30 @@ export function createWrites(db) {
       });
     },
 
-    /** Saves every editable field of a product, plus a stock movement when the stock changed. */
+    /**
+     * Saves a product's editable fields. Stock is never overwritten with this server's copy
+     * (it may be stale): an edited stock is applied as the movement's change, with the same
+     * floor as adjustStock. Returns the product's stock in the database.
+     */
     async updateProduct(next, movement) {
       return inTransaction(q, async (tx) => {
-        const [, , , sku, name, categoryId, type, price, stock, status, featured, bestSeller, , description,
+        const [, , , sku, name, categoryId, type, price, , status, featured, bestSeller, , description,
           tail, color, sex, age, size, supply, art] = productParams(next);
-        await catalogUnique(() => tx.query(
-          `UPDATE products SET sku = $2, name = $3, category_id = $4, type = $5, price = $6, stock = $7, status = $8,
-             featured = $9, best_seller = $10, description = $11, fish_tail = $12, fish_color = $13, fish_sex = $14,
-             fish_age_months = $15, fish_size_cm = $16, supply = $17, art = $18
-           WHERE id = $1`,
-          [next.id, sku, name, categoryId, type, price, stock, status, featured, bestSeller, description,
+        const { rows: [saved] } = await catalogUnique(() => tx.query(
+          `UPDATE products SET sku = $2, name = $3, category_id = $4, type = $5, price = $6, status = $7,
+             featured = $8, best_seller = $9, description = $10, fish_tail = $11, fish_color = $12, fish_sex = $13,
+             fish_age_months = $14, fish_size_cm = $15, supply = $16, art = $17
+           WHERE id = $1 RETURNING stock`,
+          [next.id, sku, name, categoryId, type, price, status, featured, bestSeller, description,
             tail, color, sex, age, size, supply, art],
         ));
-        if (movement) await insertMovement(tx, movement);
+        if (!movement) return saved.stock;
+        return addStock(tx, next.id, movement.change, movement);
       });
     },
 
     /** Adds `change` to the stock unless that would go below zero. Returns the new stock. */
-    async adjustStock(productId, change, movement) {
-      return inTransaction(q, async (tx) => {
-        const { rows } = await tx.query(
-          'UPDATE products SET stock = stock + $2 WHERE id = $1 AND stock + $2 >= 0 RETURNING stock', [productId, change],
-        );
-        if (!rows.length) {
-          const { rows: [p] } = await tx.query('SELECT stock FROM products WHERE id = $1', [productId]);
-          throw new AppError(409, 'STOCK_NEGATIVE', `Only ${p?.stock ?? 0} in stock; you can remove at most ${p?.stock ?? 0}.`);
-        }
-        await insertMovement(tx, movement);
-        return rows[0].stock;
-      });
-    },
+    adjustStock: (productId, change, movement) => inTransaction(q, (tx) => addStock(tx, productId, change, movement)),
 
     /** Saves a new category with a free slug. Returns { slug }. */
     async insertCategory(category, baseSlug) {
@@ -149,6 +157,21 @@ export function createWrites(db) {
   });
   return bind(db);
 }
+
+/** Adds `change` to a product's stock and logs the movement, unless stock would go below zero (409). */
+async function addStock(tx, productId, change, movement) {
+  const { rows } = await tx.query(
+    'UPDATE products SET stock = stock + $2 WHERE id = $1 AND stock + $2 >= 0 RETURNING stock', [productId, change],
+  );
+  if (!rows.length) {
+    const { rows: [p] } = await tx.query('SELECT stock FROM products WHERE id = $1', [productId]);
+    throw new AppError(409, 'STOCK_NEGATIVE', `Only ${p?.stock ?? 0} in stock; you can remove at most ${p?.stock ?? 0}.`);
+  }
+  await insertMovement(tx, movement);
+  return rows[0].stock;
+}
+
+export const orderChanged = () => new AppError(409, 'ORDER_CHANGED', 'This order was just changed. Reload the page and try again.');
 
 const insertMovement = (q, m) => q.query(
   'INSERT INTO stock_movements (id, product_id, change, reason, by_user, at) VALUES ($1, $2, $3, $4, $5, $6)',
@@ -183,11 +206,11 @@ const inTransaction = (q, fn) => (q.transaction ? q.transaction(fn) : fn(q));
 const nullWrites = {
   placeOrder: async () => ({ number: null, stock: null }),
   cancelOrder: async () => ({ stock: null }),
-  updateOrder: async () => {},
+  updateOrder: async () => true,
   insertPayment: async () => {},
   updatePayment: async () => {},
   insertProduct: async () => ({ lot: null, slug: null }),
-  updateProduct: async () => {},
+  updateProduct: async () => null,
   adjustStock: async () => null,
   insertCategory: async () => ({ slug: null }),
   updateCategory: async () => {},

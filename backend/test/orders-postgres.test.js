@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createTestDb, makePgApp, asCustomer, asAdmin, placeOrder } from './helpers.js';
+import { createWrites } from '../src/db/writes.js';
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const stockInDb = async (db, id) => (await db.query('SELECT stock FROM products WHERE id = $1', [id])).rows[0].stock;
@@ -68,6 +69,52 @@ describe('order changes on Postgres', () => {
     const saved = await afterRestart(db, order.number, 'admin');
     expect(saved).toMatchObject({ status: 'cancelled', paymentStatus: 'refund_due' });
     expect(saved.statusHistory.at(-1)).toMatchObject({ status: 'cancelled', note: 'Fish died before shipping' });
+  });
+
+  it('puts stock back once when the same order is cancelled twice at once', async () => {
+    const ctx = await setup(db);
+    const before = await stockInDb(db, 'prd-001');
+    const order = (await placeOrder(ctx.app, ctx.customer)).body.order;
+    const cancel = () => request(ctx.app).post(`/api/account/orders/${order.number}/cancel`).set(auth(ctx.customer));
+    const results = await Promise.all([cancel(), cancel()]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await stockInDb(db, 'prd-001')).toBe(before);
+  });
+
+  it('cancels in the database only once, whatever two callers saw', async () => {
+    const ctx = await setup(db);
+    const before = await stockInDb(db, 'prd-001');
+    const placed = (await placeOrder(ctx.app, ctx.customer)).body.order;
+    const order = structuredClone(ctx.store.orders.find((o) => o.number === placed.number)); // both callers saw "pending"
+    const writes = createWrites(db);
+    const entry = { status: 'cancelled', at: new Date().toISOString() };
+    await writes.cancelOrder(order, entry, { paymentStatus: 'unpaid' });
+    await expect(writes.cancelOrder(order, entry, { paymentStatus: 'unpaid' })).rejects.toMatchObject({ status: 409 });
+    expect(await stockInDb(db, 'prd-001')).toBe(before);
+  });
+
+  it('refuses an admin cancel based on a stale copy, keeping the payment', async () => {
+    const [a, b] = await Promise.all([setup(db), setup(db)]);
+    const order = (await placeOrder(a.app, a.customer)).body.order;
+    // Server B learns about the order while it is still unpaid...
+    b.store.orders.push(structuredClone(a.store.orders.find((o) => o.number === order.number)));
+    // ...then it is paid through server A.
+    const pay = await request(a.app).post(`/api/account/orders/${order.number}/pay`).set(auth(a.customer));
+    await request(a.app).post(`/api/payments/demo/${pay.body.payment.providerSessionId}/simulate`).set(auth(a.customer)).send({ outcome: 'paid' });
+    const res = await request(b.app).patch(`/api/admin/orders/${order.number}/status`).set(auth(b.admin)).send({ status: 'cancelled' });
+    expect(res.status).toBe(409);
+    const { rows } = await db.query('SELECT status, payment_status FROM orders WHERE number = $1', [order.number]);
+    expect(rows[0]).toEqual({ status: 'processing', payment_status: 'paid' });
+  });
+
+  it('refuses a status change based on a stale copy', async () => {
+    const [a, b] = await Promise.all([setup(db), setup(db)]);
+    const order = await paidOrder(a);
+    b.store.orders.push(structuredClone(a.store.orders.find((o) => o.number === order.number)));
+    await request(a.app).patch(`/api/admin/orders/${order.number}/status`).set(auth(a.admin)).send({ status: 'shipped', trackingNumber: 'JT-A' });
+    const res = await request(b.app).patch(`/api/admin/orders/${order.number}/status`).set(auth(b.admin)).send({ status: 'shipped', trackingNumber: 'JT-B' });
+    expect(res.status).toBe(409);
+    expect((await db.query('SELECT tracking_number FROM orders WHERE number = $1', [order.number])).rows[0].tracking_number).toBe('JT-A');
   });
 
   it('keeps the order payment status when a refund is sent', async () => {

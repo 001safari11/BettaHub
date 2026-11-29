@@ -63,6 +63,22 @@ describe('admin catalog on Postgres', () => {
     expect((await db.query(`SELECT stock FROM products WHERE id = 'prd-007'`)).rows[0].stock).toBe(0);
   });
 
+  it('does not overwrite stock sold elsewhere when editing other fields', async () => {
+    const ctx = await setup(db);
+    await db.query(`UPDATE products SET stock = 0 WHERE id = 'prd-001'`); // sold out on another server; this copy says 4
+    const res = await request(ctx.app).patch('/api/admin/products/prd-001').set(auth(ctx.admin)).send({ description: 'Typo fixed' });
+    expect(res.status).toBe(200);
+    expect((await db.query(`SELECT stock, description FROM products WHERE id = 'prd-001'`)).rows[0]).toEqual({ stock: 0, description: 'Typo fixed' });
+    expect(ctx.store.products.find((p) => p.id === 'prd-001').stock).toBe(0);
+  });
+
+  it('applies an edited stock as a change from what this copy showed', async () => {
+    const ctx = await setup(db);
+    await db.query(`UPDATE products SET stock = 3 WHERE id = 'prd-001'`); // one sold elsewhere; this copy says 4
+    await request(ctx.app).patch('/api/admin/products/prd-001').set(auth(ctx.admin)).send({ stock: 6 }); // admin adds 2
+    expect((await db.query(`SELECT stock FROM products WHERE id = 'prd-001'`)).rows[0].stock).toBe(5);
+  });
+
   it('switches a product from fish to supply cleanly', async () => {
     const ctx = await setup(db);
     const res = await request(ctx.app).patch('/api/admin/products/prd-001').set(auth(ctx.admin))

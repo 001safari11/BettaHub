@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
+import { orderChanged } from '../db/writes.js';
 import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 
@@ -141,7 +142,7 @@ export function refundsRouter(store, config, writes) {
       refund.reference = body.reference;
       const total = refundedSoFar(store, order.id) + refund.approvedAmount;
       const paymentStatus = total >= order.total ? 'refunded' : 'partially_refunded';
-      await writes.updateOrder({ ...order, paymentStatus });
+      if (!(await writes.updateOrder({ ...order, paymentStatus }, undefined, order))) throw orderChanged();
       order.paymentStatus = paymentStatus;
     }
     refund.status = body.status;
