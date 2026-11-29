@@ -24,7 +24,7 @@ const stockOf = (store, id) => store.products.find((p) => p.id === id).stock;
 
 describe('placing orders', () => {
   it('creates an order priced by the server and reduces stock', async () => {
-    const { app, store } = makeApp();
+    const { app, store } = await makeApp();
     const token = await asCustomer(app);
     const res = await place(app, token, { promoCode: 'WELCOME10', total: 1, items: [{ productId: 'prd-001', quantity: 2, price: 1 }] });
     expect(res.status).toBe(201);
@@ -38,7 +38,7 @@ describe('placing orders', () => {
   });
 
   it('keeps the price paid when the listing changes later', async () => {
-    const { app, store } = makeApp();
+    const { app, store } = await makeApp();
     const token = await asCustomer(app);
     const { body } = await place(app, token);
     store.products.find((p) => p.id === 'prd-001').price = 999;
@@ -47,14 +47,14 @@ describe('placing orders', () => {
   });
 
   it('requires a logged-in customer', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     expect((await request(app).post('/api/orders').send({})).status).toBe(401);
     const admin = await login(app, 'demo_admin', 'Admin123!');
     expect((await place(app, admin)).status).toBe(403);
   });
 
   it('refuses an order larger than stock and leaves stock untouched', async () => {
-    const { app, store } = makeApp();
+    const { app, store } = await makeApp();
     const token = await asCustomer(app);
     const res = await place(app, token, { items: [{ productId: 'prd-007', quantity: 2 }] });
     expect(res.status).toBe(409);
@@ -64,7 +64,7 @@ describe('placing orders', () => {
   });
 
   it('sells the last unit only once', async () => {
-    const { app, store } = makeApp();
+    const { app, store } = await makeApp();
     const token = await asCustomer(app);
     const one = { items: [{ productId: 'prd-007', quantity: 1 }] };
     const [a, b] = await Promise.all([place(app, token, one), place(app, token, one)]);
@@ -73,7 +73,7 @@ describe('placing orders', () => {
   });
 
   it('returns the same order when the same request is sent twice', async () => {
-    const { app, store } = makeApp();
+    const { app, store } = await makeApp();
     const token = await asCustomer(app);
     const clientRequestId = crypto.randomUUID();
     const first = await place(app, token, { clientRequestId });
@@ -85,7 +85,7 @@ describe('placing orders', () => {
   });
 
   it('requires a shipping method and a complete PH address', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const token = await asCustomer(app);
     const res = await place(app, token, { shippingMethodId: undefined, shippingAddress: { ...address, phone: '12345', postalCode: '11' } });
     expect(res.status).toBe(400);
@@ -93,13 +93,13 @@ describe('placing orders', () => {
   });
 
   it('rejects an empty cart', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const token = await asCustomer(app);
     expect((await place(app, token, { items: [] })).status).toBe(400);
   });
 
   it('rejects an invalid promo instead of silently dropping it', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const token = await asCustomer(app);
     const res = await place(app, token, { promoCode: 'OLDPROMO' });
     expect(res.status).toBe(409);
@@ -109,7 +109,7 @@ describe('placing orders', () => {
 
 describe('order detail and cancellation', () => {
   it('shows a new order in the account list and detail', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const token = await asCustomer(app);
     const { body } = await place(app, token);
     const list = await request(app).get('/api/account/orders').set('Authorization', `Bearer ${token}`);
@@ -119,7 +119,7 @@ describe('order detail and cancellation', () => {
   });
 
   it("hides another customer's order", async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const owner = await asCustomer(app);
     const { body } = await place(app, owner);
     const other = (await request(app).post('/api/auth/signup').send({ fullName: 'Other', username: 'other', email: 'o@mail.com', password: 'longenough1' })).body.token;
@@ -130,7 +130,7 @@ describe('order detail and cancellation', () => {
   });
 
   it('cancels an unpaid order once and puts the stock back', async () => {
-    const { app, store } = makeApp();
+    const { app, store } = await makeApp();
     const token = await asCustomer(app);
     const { body } = await place(app, token);
     const res = await request(app).post(`/api/account/orders/${body.order.number}/cancel`).set('Authorization', `Bearer ${token}`);
@@ -143,7 +143,7 @@ describe('order detail and cancellation', () => {
   });
 
   it('refuses to cancel a shipped order', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const token = await asCustomer(app);
     const res = await request(app).post('/api/account/orders/BH-1002/cancel').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(409);
@@ -151,7 +151,7 @@ describe('order detail and cancellation', () => {
   });
 
   it('counts unpaid orders as pending payments for admins', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     await place(app, await asCustomer(app));
     const admin = await login(app, 'demo_admin', 'Admin123!');
     const res = await request(app).get('/api/admin/summary').set('Authorization', `Bearer ${admin}`);

@@ -6,7 +6,7 @@ E-commerce site for live betta fish and supplies. Spec: [input/](input/README.md
 | ------ | ---- |
 | `frontend/` | React + Vite + Tailwind storefront, customer account and admin pages |
 | `backend/` | Express REST API |
-| `mock/` | JSON mock data for the catalog, orders and everything not yet in the database ([mock/README.md](mock/README.md)) |
+| `mock/` | Demo data: seeded into an empty database, and still the live source for shipping methods, promo codes, appointments, refunds, reviews and messages ([mock/README.md](mock/README.md)) |
 | `input/` | Project requirements, one file per feature |
 
 ## Run it locally
@@ -23,13 +23,15 @@ cd frontend; npm install; npm run dev
 
 Open http://localhost:5173. The frontend sends every `/api` request to the backend on port 4000, so both must be running. Demo logins are in [mock/README.md](mock/README.md).
 
-Without `DATABASE_URL`, accounts live in a local Postgres engine (PGlite) in `backend/.data/`, so they survive restarts. Delete that folder to start over with just the demo accounts.
+Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, products, categories, stock, orders and payments survive restarts. Delete that folder to start over from the demo data.
 
 ## Checks
 
 ```powershell
-cd backend; npm test; npm run lint
+cd backend; npm test; npm run test:pg; npm run lint
 ```
+
+`npm test` runs every test on mock data; `npm run test:pg` runs the same tests against a fresh Postgres (PGlite) database each.
 
 ```powershell
 cd frontend; npm run lint; npm run build
@@ -39,7 +41,7 @@ cd frontend; npm run lint; npm run build
 
 - Home page, shop with search / filters / sort / pagination, product pages with reviews
 - Cart with server-side pricing, stock checks, promo codes and courier fees
-- Checkout places a real order (customers must log in): the server re-checks stock, reduces it, saves a copy of each item's name and price, and ignores duplicate submits
+- Checkout places a real order (customers must log in): the server re-checks stock and, in one database transaction, takes the stock, numbers the order and saves a copy of each item's name and price. Two servers can never sell the same last fish, and a double submit (even to two servers) creates one order
 - Order page with progress, delivery details and cancel (unpaid orders only; stock goes back on sale)
 - Online payment through Xendit Payment Sessions: Pay opens checkout, and the order is marked paid only after the server confirms with Xendit. Expired checkouts cancel the order and release stock. Payment history is on the account page
 - Without Xendit keys the backend runs **demo payments**: the Pay button opens `/pay/demo/...`, where you can simulate a successful or expired payment
@@ -63,7 +65,7 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Only accounts, sessions and reset codes are in the database so far; catalog, orders, appointments and messages still come from `mock/` and reset on restart. See "Connecting Supabase" below |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. In the database: accounts, sessions, reset codes, categories, products, stock history, orders and payments. Still from `mock/` and reset on restart: shipping methods, promo codes, appointments, refunds, reviews and contact messages. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Demo fees only, no live tracking |

@@ -29,21 +29,26 @@ export const TEST_CONFIG = {
   xenditWebhookToken: 'test-webhook-token',
 };
 
-export function makeApp({ payments, config } = {}) {
+/**
+ * The app on mock data, or on a fresh PGlite database when TEST_DB=pglite
+ * (`npm run test:pg` runs the whole suite that way).
+ */
+export async function makeApp(options = {}) {
+  if (process.env.TEST_DB === 'pglite') return makePgApp(await createTestDb(), options);
   const store = createMockStore(MOCK_DIR);
-  const cfg = { ...TEST_CONFIG, ...config };
-  const provider = payments ?? createDemoProvider({ appUrl: cfg.appUrl });
+  const cfg = { ...TEST_CONFIG, ...options.config };
+  const provider = options.payments ?? createDemoProvider({ appUrl: cfg.appUrl });
   return { app: createApp({ store, config: cfg, payments: provider }), store, payments: provider };
 }
 
 /** App whose accounts, catalog, orders and payments live in `db`; the rest still comes from the mock files. */
-export async function makePgApp(db, { config } = {}) {
+export async function makePgApp(db, { config, payments } = {}) {
   const store = createMockStore(MOCK_DIR);
   await loadUsers(db, store, { seedDemo: true });
   await loadStore(db, store, { seedDemo: true });
   const cfg = { ...TEST_CONFIG, ...config };
-  const payments = createDemoProvider({ appUrl: cfg.appUrl });
-  return { app: createApp({ store, db, config: cfg, payments }), store };
+  const provider = payments ?? createDemoProvider({ appUrl: cfg.appUrl });
+  return { app: createApp({ store, db, config: cfg, payments: provider }), store, payments: provider, db };
 }
 
 export async function login(app, identifier, password) {

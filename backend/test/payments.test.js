@@ -29,7 +29,7 @@ function fakeXendit() {
 }
 
 async function orderWithSession(opts) {
-  const ctx = makeApp(opts);
+  const ctx = await makeApp(opts);
   const token = await asCustomer(ctx.app);
   const order = (await placeOrder(ctx.app, token)).body.order;
   const pay = await request(ctx.app).post(`/api/account/orders/${order.number}/pay`).set(auth(token));

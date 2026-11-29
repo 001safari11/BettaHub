@@ -5,7 +5,7 @@ import { asAdmin, asCustomer, makeApp, placeOrder } from './helpers.js';
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
 async function setup() {
-  const ctx = makeApp();
+  const ctx = await makeApp();
   return { ...ctx, customer: await asCustomer(ctx.app), admin: await asAdmin(ctx.app) };
 }
 const ask = (ctx, number, body) => request(ctx.app).post(`/api/account/orders/${number}/refund-request`).set(auth(ctx.customer))

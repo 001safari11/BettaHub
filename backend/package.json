@@ -9,7 +9,8 @@
     "start": "node src/server.js",
     "lint": "eslint .",
     "migrate": "node scripts/migrate.js",
-    "create-admin": "node scripts/create-admin.js"
+    "create-admin": "node scripts/create-admin.js",
+    "test:pg": "vitest run --mode pg"
   },
   "keywords": [],
   "author": "",

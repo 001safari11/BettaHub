@@ -11,7 +11,7 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW)
 afterEach(() => { vi.useRealTimers(); });
 
 async function setup() {
-  const ctx = makeApp();
+  const ctx = await makeApp();
   return { ...ctx, customer: await asCustomer(ctx.app), admin: await asAdmin(ctx.app) };
 }
 async function otherCustomer(app, name = 'other') {

@@ -4,14 +4,15 @@ import { makeApp } from './helpers.js';
 
 describe('catalog API', () => {
   it('reports health', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', dataSource: 'mock', payments: 'demo', mail: 'demo' });
+    const dataSource = process.env.TEST_DB === 'pglite' ? 'postgres (accounts, catalog, orders, payments) + mock' : 'mock';
+    expect(res.body).toEqual({ status: 'ok', dataSource, payments: 'demo', mail: 'demo' });
   });
 
   it('lists only active products', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/products?limit=48');
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(17);
@@ -19,7 +20,7 @@ describe('catalog API', () => {
   });
 
   it('filters by category slug and searches name and color', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const byCat = await request(app).get('/api/products?category=breeding-pairs');
     expect(byCat.body.items.map((p) => p.sku).sort()).toEqual(['BH-P-001', 'BH-P-002']);
     const bySearch = await request(app).get('/api/products?search=SAMURAI');
@@ -27,27 +28,27 @@ describe('catalog API', () => {
   });
 
   it('filters by tail type and in-stock', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/products?tail=doubletail&inStock=true');
     expect(res.body.total).toBe(0);
   });
 
   it('sorts by price ascending and paginates', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/products?sort=price-asc&limit=3&page=1');
     expect(res.body.items.map((p) => p.price)).toEqual([80, 120, 150]);
     expect(res.body.limit).toBe(3);
   });
 
   it('rejects an unknown sort with a validation error', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/products?sort=random');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION');
   });
 
   it('returns product detail with approved reviews and rating', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/products/blue-rim-halfmoon-male');
     expect(res.status).toBe(200);
     expect(res.body.product.category.slug).toBe('live-bettas');
@@ -56,14 +57,14 @@ describe('catalog API', () => {
   });
 
   it('hides moderated reviews', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/products/black-samurai-plakat-male');
     expect(res.body.reviews).toHaveLength(0);
     expect(res.body.product.rating).toEqual({ average: null, count: 0 });
   });
 
   it('404s for an inactive or missing product', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     expect((await request(app).get('/api/products/mini-heater-25w')).status).toBe(404);
     const res = await request(app).get('/api/products/nope');
     expect(res.status).toBe(404);
@@ -71,7 +72,7 @@ describe('catalog API', () => {
   });
 
   it('lists categories with active product counts', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).get('/api/categories');
     const gear = res.body.items.find((c) => c.slug === 'accessories');
     expect(gear.productCount).toBe(1);

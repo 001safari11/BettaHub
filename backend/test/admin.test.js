@@ -6,7 +6,7 @@ const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const stockOf = (store, id) => store.products.find((p) => p.id === id).stock;
 
 async function setup() {
-  const ctx = makeApp();
+  const ctx = await makeApp();
   return { ...ctx, admin: await asAdmin(ctx.app), customer: await asCustomer(ctx.app) };
 }
 

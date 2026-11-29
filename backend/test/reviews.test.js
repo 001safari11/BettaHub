@@ -5,7 +5,7 @@ import { asAdmin, asCustomer, makeApp } from './helpers.js';
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
 async function setup() {
-  const ctx = makeApp();
+  const ctx = await makeApp();
   return { ...ctx, customer: await asCustomer(ctx.app), admin: await asAdmin(ctx.app) };
 }
 const review = (ctx, slug, body, token = ctx.customer) => request(ctx.app).post(`/api/products/${slug}/reviews`).set(auth(token))

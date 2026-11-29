@@ -6,7 +6,7 @@ const signupBody = { fullName: 'Ana Reyes', username: 'Ana_R', email: 'Ana@Mail.
 
 describe('auth', () => {
   it('logs a customer in by username and points to the customer dashboard', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).post('/api/auth/login').send({ identifier: 'demo_customer', password: 'Customer123!' });
     expect(res.status).toBe(200);
     expect(res.body.redirectTo).toBe('/account');
@@ -15,13 +15,13 @@ describe('auth', () => {
   });
 
   it('logs an admin in by email in any case and points to the admin dashboard', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).post('/api/auth/login').send({ identifier: 'ADMIN@bettahub.test', password: 'Admin123!' });
     expect(res.body.redirectTo).toBe('/admin');
   });
 
   it('gives the same error for a wrong password and an unknown user', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const a = await request(app).post('/api/auth/login').send({ identifier: 'demo_customer', password: 'wrong-password' });
     const b = await request(app).post('/api/auth/login').send({ identifier: 'nobody', password: 'wrong-password' });
     expect(a.status).toBe(401);
@@ -29,7 +29,7 @@ describe('auth', () => {
   });
 
   it('signs up a customer, lowercases identifiers and ignores a sent role', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).post('/api/auth/signup').send({ ...signupBody, role: 'admin' });
     expect(res.status).toBe(201);
     expect(res.body.user).toMatchObject({ email: 'ana@mail.com', username: 'ana_r', role: 'customer' });
@@ -38,7 +38,7 @@ describe('auth', () => {
   });
 
   it('rejects duplicate email or username in another case', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     await request(app).post('/api/auth/signup').send(signupBody);
     const dupEmail = await request(app).post('/api/auth/signup').send({ ...signupBody, username: 'other', email: 'ANA@mail.com' });
     expect(dupEmail.status).toBe(409);
@@ -48,14 +48,14 @@ describe('auth', () => {
   });
 
   it('returns field errors for bad signup input', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const res = await request(app).post('/api/auth/signup').send({ fullName: '', username: 'a b', email: 'nope', password: 'short' });
     expect(res.status).toBe(400);
     expect(Object.keys(res.body.error.fields).sort()).toEqual(['email', 'fullName', 'password', 'username']);
   });
 
   it('returns the current user for a valid token and 401 without one', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const { body } = await request(app).post('/api/auth/login').send({ identifier: 'demo_customer', password: 'Customer123!' });
     const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${body.token}`);
     expect(me.body.user.username).toBe('demo_customer');
@@ -63,7 +63,7 @@ describe('auth', () => {
   });
 
   it('lets only the owner read their orders', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const { body } = await request(app).post('/api/auth/login').send({ identifier: 'demo_admin', password: 'Admin123!' });
     const res = await request(app).get('/api/account/orders').set('Authorization', `Bearer ${body.token}`);
     expect(res.body.items).toHaveLength(0);
@@ -73,14 +73,14 @@ describe('auth', () => {
   });
 
   it('blocks customers from admin routes', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const { body } = await request(app).post('/api/auth/login').send({ identifier: 'demo_customer', password: 'Customer123!' });
     const res = await request(app).get('/api/admin/summary').set('Authorization', `Bearer ${body.token}`);
     expect(res.status).toBe(403);
   });
 
   it('gives admins a dashboard summary', async () => {
-    const { app } = makeApp();
+    const { app } = await makeApp();
     const { body } = await request(app).post('/api/auth/login').send({ identifier: 'demo_admin', password: 'Admin123!' });
     const res = await request(app).get('/api/admin/summary').set('Authorization', `Bearer ${body.token}`);
     expect(res.body).toMatchObject({ totalCustomers: 1, totalProducts: 17, totalOrders: 2, totalSales: 2240 });
