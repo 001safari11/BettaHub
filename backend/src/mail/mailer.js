@@ -1,8 +1,17 @@
 /**
- * Brevo when BREVO_API_KEY is set; otherwise demo mode, which sends nothing and hands
+ * Brevo when BREVO_API_KEY is set. Without it: demo mode outside production, which sends nothing and hands
  * the code back so the page can show it. Neither mode ever logs the code.
  */
-export function createMailer({ brevoApiKey, mailFrom = 'BettaHub <no-reply@bettahub.test>' } = {}) {
+export function createMailer({ brevoApiKey, mailFrom = 'BettaHub <no-reply@bettahub.test>', production = false } = {}) {
+  if (!brevoApiKey && production) {
+    // Showing the code on the page would let anyone reset anyone's password on a live site.
+    return {
+      mode: 'off',
+      async sendPasswordResetOtp() {
+        throw new Error('email is not configured (set BREVO_API_KEY): no reset code was sent');
+      },
+    };
+  }
   if (!brevoApiKey) {
     return {
       mode: 'demo',

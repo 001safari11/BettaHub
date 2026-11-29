@@ -10,6 +10,15 @@
       "autoPort": false
     },
     {
+      "name": "site-one-port",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["src/server.js"],
+      "cwd": "backend",
+      "env": { "PORT": "4100", "FRONTEND_DIST": "../../frontend/dist", "APP_URL": "http://localhost:4100" },
+      "port": 4100,
+      "autoPort": false
+    },
+    {
       "name": "web",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "5173", "--strictPort"],

@@ -42,13 +42,13 @@ export async function makeApp(options = {}) {
 }
 
 /** App whose accounts, catalog, orders and payments live in `db`; the rest still comes from the mock files. */
-export async function makePgApp(db, { config, payments } = {}) {
+export async function makePgApp(db, { config, payments, mailer } = {}) {
   const store = createMockStore(MOCK_DIR);
   await loadUsers(db, store, { seedDemo: true });
   await loadStore(db, store, { seedDemo: true });
   const cfg = { ...TEST_CONFIG, ...config };
   const provider = payments ?? createDemoProvider({ appUrl: cfg.appUrl });
-  return { app: createApp({ store, db, config: cfg, payments: provider }), store, payments: provider, db };
+  return { app: createApp({ store, db, config: cfg, payments: provider, mailer }), store, payments: provider, db };
 }
 
 export async function login(app, identifier, password) {

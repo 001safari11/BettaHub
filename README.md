@@ -99,6 +99,19 @@ cd backend; npm run create-admin -- --email you@example.com --username shop_admi
 
 It asks for the password at a hidden prompt. Start the backend again and log in.
 
+## Deploying to Render
+
+The site and its API run as **one** Render web service: the backend serves the built frontend, so pages, `/api` and the login cookie share one address (two separate `onrender.com` services would break staying logged in, because browsers treat them as different sites).
+
+1. Connect Supabase first (above) so you have a `DATABASE_URL`.
+2. In Render: **New → Blueprint**, pick this GitHub repository. Render reads [render.yaml](render.yaml).
+3. Fill in the values it asks for: `DATABASE_URL`; `BREVO_API_KEY` and `MAIL_FROM` (needed for password reset emails); the Xendit keys if you have them (empty = demo payments). `JWT_SECRET` and `OTP_SECRET` are generated for you.
+4. Deploy. The build installs both apps and builds the site (`npm run build`); each start applies new migrations, then starts the server (`npm start`). Render checks `/api/health`.
+
+What production does differently: it refuses to start without `DATABASE_URL`, adds no demo accounts or sample data, uses secure cookies, and never shows password reset codes on the page (without Brevo, reset emails are simply not sent and the log says so). `APP_URL` defaults to Render's own address; set it if you add your own domain.
+
+To try the one-address setup locally: build the frontend (`cd frontend; npm run build`), then start the backend with `FRONTEND_DIST=../../frontend/dist` and open the backend's port.
+
 ## Turning on Xendit test mode
 
 1. In the Xendit Dashboard, switch to **Test mode** and create a secret API key with write access to payments. Live keys (`xnd_production_…`) are refused outside production.

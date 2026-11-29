@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -24,8 +25,19 @@ function secret(name, effect) {
 const jwtSecret = secret('JWT_SECRET', 'Logins reset when the server restarts.');
 const otpSecret = secret('OTP_SECRET', 'Password reset codes stop working when the server restarts.');
 
-const appUrl = (env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+// Render sets RENDER_EXTERNAL_URL to the service's public address.
+const appUrl = (env.APP_URL ?? env.RENDER_EXTERNAL_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const paymentConfig = loadPaymentConfig(env);
+
+/** The built frontend (npm run build in frontend/), served by this API in production. */
+function frontendDist() {
+  // In development Vite serves the site; an old build lying around must not shadow it.
+  if (!isProd && !env.FRONTEND_DIST) return undefined;
+  const dir = path.resolve(here, env.FRONTEND_DIST ?? '../../frontend/dist');
+  if (fs.existsSync(path.join(dir, 'index.html'))) return dir;
+  if (isProd) console.warn(`[web] no built frontend in ${dir}: only the API is served. Run the build first.`);
+  return undefined;
+}
 
 const config = {
   jwtSecret,
@@ -35,12 +47,15 @@ const config = {
   corsOrigins: (env.CORS_ORIGINS ?? appUrl).split(',').map((s) => s.trim()),
   paymentExpiryMinutes: Number(env.PAYMENT_EXPIRY_MINUTES ?? 60),
   xenditWebhookToken: paymentConfig.webhookToken,
+  staticDir: frontendDist(),
 };
 
 const mockDir = path.resolve(here, env.MOCK_DIR ?? '../../mock');
 const payments = createPaymentProvider(paymentConfig, { appUrl });
 const store = createMockStore(mockDir);
 const { db, label: dbLabel, local } = await openDb(env);
+// Production keeps orders and accounts: throwaway in-memory data would lose them on every restart.
+if (!db) throw new Error('DATABASE_URL must be set in production (your Supabase connection string).');
 if (db && !local) {
   // Supabase is migrated on purpose (npm run migrate), never silently at startup.
   const { rows } = await db.query(`SELECT to_regclass('public.users') AS t`);
@@ -51,14 +66,18 @@ if (db) {
   await loadUsers(db, store, { seedDemo: !isProd });
   await loadStore(db, store, { seedDemo: !isProd });
 }
-const mailer = createMailer({ brevoApiKey: env.BREVO_API_KEY, mailFrom: env.MAIL_FROM });
+const mailer = createMailer({ brevoApiKey: env.BREVO_API_KEY, mailFrom: env.MAIL_FROM, production: isProd });
 const app = createApp({ store, db, config, payments, mailer });
 const port = Number(env.PORT ?? 4000);
 
 app.listen(port, () => {
-  console.log(`BettaHub API on http://localhost:${port} (shipping, promos, appointments, refunds, reviews and messages: mock files in ${mockDir})`);
-  console.log(db ? `[data] accounts, catalog, orders and payments: ${dbLabel}` : '[data] no database: accounts are in memory and reset on restart.');
-  console.log(mailer.mode === 'brevo' ? '[mail] Brevo' : '[mail] DEMO mode: no BREVO_API_KEY, reset codes are shown on the page instead of emailed');
+  console.log(`BettaHub API on port ${port}${config.staticDir ? `, also serving the site from ${config.staticDir}` : ''}`);
+  console.log(`[data] ${dbLabel} (promo codes, FAQs and store details: mock files in ${mockDir})`);
+  console.log({
+    brevo: '[mail] Brevo',
+    demo: '[mail] DEMO mode: no BREVO_API_KEY, reset codes are shown on the page instead of emailed',
+    off: '[mail] OFF: no BREVO_API_KEY in production, so password reset emails cannot be sent. Set BREVO_API_KEY and MAIL_FROM.',
+  }[mailer.mode]);
   console.log(paymentConfig.mode === 'xendit'
     ? '[payments] Xendit test mode: Payment Sessions'
     : '[payments] DEMO mode: no XENDIT_SECRET_KEY, payments are simulated on /pay/demo');

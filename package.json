@@ -1,0 +1,10 @@
+{
+  "name": "bettahub",
+  "private": true,
+  "description": "BettaHub: one service that serves the API and the built site.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend",
+    "start": "npm run migrate --prefix backend && npm start --prefix backend"
+  }
+}

@@ -1,0 +1,31 @@
+# Render Blueprint: one web service serves both the API (/api) and the built site, so the
+# login cookie works on the same address. Values marked sync: false are asked for in the
+# Render dashboard when the Blueprint is created; they are never stored in this file.
+services:
+  - type: web
+    name: bettahub
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    # Applies new database migrations, then starts the server.
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Supabase > Connect > Session pooler connection string, with the password
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OTP_SECRET
+        generateValue: true
+      - key: BREVO_API_KEY # needed for password reset emails in production
+        sync: false
+      - key: MAIL_FROM # a sender address verified in Brevo, e.g. BettaHub <hello@yourdomain.ph>
+        sync: false
+      - key: XENDIT_SECRET_KEY # test-mode key; leave empty for demo payments
+        sync: false
+      - key: XENDIT_WEBHOOK_TOKEN
+        sync: false

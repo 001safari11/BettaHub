@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -47,6 +48,20 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     reviewsRouter(store, config, writes),
     chatRouter(store),
     contentRouter(store, writes));
+
+  // In production the API also serves the built frontend, so the site and its API share one
+  // address: the httpOnly refresh cookie (path /api/auth) then works without cross-site rules.
+  if (config.staticDir) {
+    // Built files have hashed names, so they can be cached for good; a missing one is a plain 404.
+    app.use('/assets', express.static(path.join(config.staticDir, 'assets'), { immutable: true, maxAge: '1y' }), notFound);
+    app.use(express.static(config.staticDir, { index: false }));
+    const indexHtml = path.join(config.staticDir, 'index.html');
+    // Any other page address (/shop/…, /account/…) loads the app, which routes in the browser.
+    app.get(/^(?!\/api\/).*/, (req, res, next) => {
+      if (!req.accepts('html')) return next();
+      res.set('Cache-Control', 'no-cache').sendFile(indexHtml);
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);
