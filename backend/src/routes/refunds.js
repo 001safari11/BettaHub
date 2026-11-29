@@ -42,7 +42,7 @@ function publicRefund(store, r, withCustomer = false) {
   return out;
 }
 
-export function refundsRouter(store, config) {
+export function refundsRouter(store, config, writes) {
   const router = Router();
 
   router.post('/account/orders/:number/refund-request', requireAuth(config), requireRole('customer'), (req, res) => {
@@ -115,7 +115,7 @@ export function refundsRouter(store, config) {
     res.json({ items, total: items.length });
   });
 
-  router.patch('/admin/refunds/:number', ...admin, (req, res) => {
+  router.patch('/admin/refunds/:number', ...admin, async (req, res) => {
     const refund = store.refundRequests.find((r) => r.number === req.params.number);
     if (!refund) throw new AppError(404, 'NOT_FOUND', 'No refund request with that number.');
     const body = parse(decideBody, req.body);
@@ -140,7 +140,9 @@ export function refundsRouter(store, config) {
       }
       refund.reference = body.reference;
       const total = refundedSoFar(store, order.id) + refund.approvedAmount;
-      order.paymentStatus = total >= order.total ? 'refunded' : 'partially_refunded';
+      const paymentStatus = total >= order.total ? 'refunded' : 'partially_refunded';
+      await writes.updateOrder({ ...order, paymentStatus });
+      order.paymentStatus = paymentStatus;
     }
     refund.status = body.status;
     if (body.note) refund.adminNote = body.note;

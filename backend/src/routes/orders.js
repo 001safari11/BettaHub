@@ -5,7 +5,7 @@ import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { quoteCart } from './cart.js';
-import { releaseStock } from '../payments/settle.js';
+import { cancelOrder } from '../payments/settle.js';
 import { latestRefund } from './refunds.js';
 
 const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
@@ -129,19 +129,15 @@ export function ordersRouter(store, config, writes) {
     res.json({ order: publicOrder(store, findOwn(req)) });
   });
 
-  router.post('/account/orders/:number/cancel', auth, (req, res) => {
+  router.post('/account/orders/:number/cancel', auth, async (req, res) => {
     const order = findOwn(req);
     if (!CANCELLABLE.has(order.status) || order.paymentStatus === 'paid') {
       throw new AppError(409, 'NOT_CANCELLABLE', order.status === 'cancelled'
         ? 'This order is already cancelled.'
         : 'This order can no longer be cancelled here. Request a refund instead.');
     }
-    releaseStock(store, order);
-    // Any open checkout for this order is abandoned with it.
-    for (const p of store.payments) if (p.orderId === order.id && p.status === 'pending') p.status = 'expired';
-    const now = new Date().toISOString();
-    order.status = 'cancelled';
-    order.statusHistory = [...(order.statusHistory ?? []), { status: 'cancelled', at: now }];
+    // Stock goes back on sale and any open checkout for this order is abandoned with it.
+    await cancelOrder(store, writes, order, { status: 'cancelled', at: new Date().toISOString() });
     res.json({ order: publicOrder(store, order) });
   });
 

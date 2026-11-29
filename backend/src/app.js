@@ -35,11 +35,11 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     cartRouter(store),
     authRouter(store, config, db, mailer),
     ordersRouter(store, config, writes),
-    paymentsRouter(store, config, payments),
+    paymentsRouter(store, config, payments, writes),
     accountRouter(store, config),
-    adminRouter(store, config),
+    adminRouter(store, config, writes),
     appointmentsRouter(store, config),
-    refundsRouter(store, config),
+    refundsRouter(store, config, writes),
     reviewsRouter(store, config),
     contentRouter(store));
 

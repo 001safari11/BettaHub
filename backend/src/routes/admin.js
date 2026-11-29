@@ -6,7 +6,7 @@ import { parse } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
-import { releaseStock } from '../payments/settle.js';
+import { cancelOrder } from '../payments/settle.js';
 
 // Allowed order status changes. Shipping only happens after payment
 // (an order reaches "processing" when it is paid).
@@ -104,7 +104,7 @@ const listQuery = z.object({
 const page = (items, q) => ({ items: items.slice((q.page - 1) * q.limit, q.page * q.limit), total: items.length, page: q.page, limit: q.limit });
 const has = (term, ...values) => !term || values.some((v) => v?.toString().toLowerCase().includes(term));
 
-export function adminRouter(store, config) {
+export function adminRouter(store, config, writes) {
   const router = Router();
   router.use('/admin', requireAuth(config), requireRole('admin'));
 
@@ -141,7 +141,7 @@ export function adminRouter(store, config) {
     res.json({ order: adminOrder(order), payments });
   });
 
-  router.patch('/admin/orders/:number/status', (req, res) => {
+  router.patch('/admin/orders/:number/status', async (req, res) => {
     const order = findOrder(req.params.number);
     const body = parse(statusBody, req.body);
     const allowed = NEXT_STATUS[order.status] ?? [];
@@ -155,24 +155,28 @@ export function adminRouter(store, config) {
       throw new AppError(400, 'VALIDATION', 'Say why this paid order is cancelled; the customer is owed a refund.', { note: 'Enter a reason.' });
     }
 
-    const now = new Date().toISOString();
-    if (body.trackingNumber) order.trackingNumber = body.trackingNumber;
+    const entry = { status: body.status, at: new Date().toISOString(), by: req.user.id, ...(body.note && { note: body.note }) };
+    const trackingNumber = body.trackingNumber || order.trackingNumber;
     if (body.status === 'cancelled') {
-      releaseStock(store, order);
-      for (const p of store.payments) if (p.orderId === order.id && p.status === 'pending') p.status = 'expired';
-      if (order.paymentStatus === 'paid') order.paymentStatus = 'refund_due';
+      // Stock goes back on sale, open checkouts expire; a paid order is now owed a refund.
+      await cancelOrder(store, writes, order, entry, order.paymentStatus === 'paid' ? 'refund_due' : order.paymentStatus, trackingNumber);
+    } else {
+      await writes.updateOrder({ ...order, status: body.status, trackingNumber }, entry);
+      order.status = body.status;
+      order.statusHistory = [...(order.statusHistory ?? []), entry];
     }
-    order.status = body.status;
-    order.statusHistory = [...(order.statusHistory ?? []), { status: body.status, at: now, by: req.user.id, ...(body.note && { note: body.note }) }];
+    order.trackingNumber = trackingNumber;
     res.json({ order: adminOrder(order) });
   });
 
-  router.patch('/admin/orders/:number/tracking', (req, res) => {
+  router.patch('/admin/orders/:number/tracking', async (req, res) => {
     const order = findOrder(req.params.number);
     if (!['shipped', 'out_for_delivery'].includes(order.status)) {
       throw new AppError(409, 'INVALID_TRANSITION', 'Tracking numbers can only be changed while the order is on its way.');
     }
-    order.trackingNumber = parse(trackingBody, req.body).trackingNumber;
+    const { trackingNumber } = parse(trackingBody, req.body);
+    await writes.updateOrder({ ...order, trackingNumber });
+    order.trackingNumber = trackingNumber;
     res.json({ order: adminOrder(order) });
   });
 

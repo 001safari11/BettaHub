@@ -1,13 +1,21 @@
-/** Put an order's items back on sale. */
-export function releaseStock(store, order) {
+/**
+ * Cancels an order everywhere: saved first (items back on sale, open checkouts expired,
+ * history entry), then the in-memory copy. Used by customer, admin and expiry cancels.
+ */
+export async function cancelOrder(store, writes, order, entry, paymentStatus = order.paymentStatus, trackingNumber = order.trackingNumber) {
+  const { stock } = await writes.cancelOrder(order, entry, { paymentStatus, trackingNumber });
   for (const item of order.items) {
     const product = store.products.find((p) => p.id === item.productId);
-    if (product) product.stock += item.quantity;
+    // The database's count wins when there is one: another server may have changed it.
+    if (product) product.stock = stock?.[item.productId] ?? product.stock + item.quantity;
   }
-}
-
-function addHistory(order, status, at, reason) {
-  order.statusHistory = [...(order.statusHistory ?? []), { status, at, ...(reason && { reason }) }];
+  for (const p of store.payments) {
+    if (p.orderId === order.id && p.status === 'pending') Object.assign(p, { status: 'expired', updatedAt: entry.at });
+  }
+  order.status = 'cancelled';
+  order.paymentStatus = paymentStatus;
+  order.trackingNumber = trackingNumber;
+  order.statusHistory = [...(order.statusHistory ?? []), entry];
 }
 
 /**
@@ -15,7 +23,7 @@ function addHistory(order, status, at, reason) {
  * The webhook body is never trusted: the status and amount always come from
  * the provider's API. Safe to call any number of times for the same session.
  */
-export async function settleSession(store, provider, sessionId) {
+export async function settleSession(store, provider, sessionId, writes) {
   const payment = store.payments.find((p) => p.providerSessionId === sessionId);
   if (!payment || payment.status !== 'pending') return payment ?? null;
 
@@ -28,34 +36,37 @@ export async function settleSession(store, provider, sessionId) {
 
   if (session.status === 'COMPLETED') {
     if (session.amount !== payment.amount) {
-      payment.status = 'needs_review';
-      payment.updatedAt = now;
+      await writes.updatePayment({ ...payment, status: 'needs_review', updatedAt: now });
+      Object.assign(payment, { status: 'needs_review', updatedAt: now });
       console.warn(`[payments] amount mismatch on ${payment.id}: expected ${payment.amount}, provider reported ${session.amount}`);
       return payment;
     }
-    payment.status = 'paid';
-    payment.paidAt = now;
-    payment.updatedAt = now;
-    if (order && order.paymentStatus !== 'paid') {
-      order.paymentStatus = 'paid';
-      order.paymentReference = payment.providerSessionId;
-      if (order.status === 'pending') {
-        order.status = 'processing';
-        addHistory(order, 'processing', now);
-      }
+    const paid = { ...payment, status: 'paid', paidAt: now, updatedAt: now };
+    const orderChanges = order && order.paymentStatus !== 'paid'
+      ? { paymentStatus: 'paid', paymentReference: payment.providerSessionId, ...(order.status === 'pending' && { status: 'processing' }) }
+      : null;
+    const entry = orderChanges?.status ? { status: 'processing', at: now } : undefined;
+    await writes.transaction(async (w) => {
+      await w.updatePayment(paid);
+      if (orderChanges) await w.updateOrder({ ...order, ...orderChanges }, entry);
+    });
+    Object.assign(payment, paid);
+    if (orderChanges) {
+      Object.assign(order, orderChanges);
+      if (entry) order.statusHistory = [...(order.statusHistory ?? []), entry];
     }
     return payment;
   }
 
   if (session.status === 'EXPIRED' || session.status === 'CANCELED') {
-    payment.status = 'expired';
-    payment.updatedAt = now;
     const otherOpen = store.payments.some((p) => p.orderId === payment.orderId && p.id !== payment.id && ['pending', 'paid'].includes(p.status));
     // An unpaid order whose checkout lapsed gives its fish back to the shelf.
     if (order && order.paymentStatus === 'unpaid' && order.status === 'pending' && !otherOpen) {
-      order.status = 'cancelled';
-      addHistory(order, 'cancelled', now, 'payment_expired');
-      releaseStock(store, order);
+      // cancelOrder also expires this payment, in the same transaction.
+      await cancelOrder(store, writes, order, { status: 'cancelled', at: now, reason: 'payment_expired' });
+    } else {
+      await writes.updatePayment({ ...payment, status: 'expired', updatedAt: now });
+      Object.assign(payment, { status: 'expired', updatedAt: now });
     }
   }
   return payment;
