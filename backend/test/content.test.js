@@ -7,7 +7,9 @@ describe('content and contact', () => {
     const { app } = await makeApp();
     expect((await request(app).get('/api/store-info')).body.name).toBe('BettaHub');
     expect((await request(app).get('/api/faqs')).body.items.length).toBeGreaterThan(0);
-    expect((await request(app).get('/api/testimonials')).body.items[0].sample).toBe(true);
+    const testimonials = (await request(app).get('/api/testimonials')).body;
+    expect(testimonials.sample).toBe(true);
+    expect(testimonials.items[0].sample).toBe(true);
     const ship = await request(app).get('/api/shipping-methods');
     expect(ship.body.items.map((s) => s.provider)).toEqual(['Lalamove', 'J&T Express', 'LBC']);
   });

@@ -15,7 +15,19 @@ export function contentRouter(store, writes) {
 
   router.get('/store-info', (_req, res) => res.json(store.storeInfo));
   router.get('/faqs', (_req, res) => res.json({ items: store.faqs }));
-  router.get('/testimonials', (_req, res) => res.json({ items: store.testimonials.map((t) => ({ ...t, sample: true })) }));
+  // The newest good reviews from real buyers; the sample quotes only while there are none (never mixed in with real ones).
+  router.get('/testimonials', (_req, res) => {
+    const real = store.reviews
+      .filter((r) => r.status === 'approved' && !r.sample && r.rating >= 4 && r.body?.trim().length >= 20)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 3)
+      .map((r) => {
+        const product = store.products.find((p) => p.id === r.productId);
+        return { id: r.id, quote: r.body, name: r.authorName, role: product ? `Bought ${product.name}` : 'Verified buyer', productSlug: product?.slug ?? null, rating: r.rating };
+      });
+    if (real.length) return res.json({ sample: false, items: real });
+    res.json({ sample: true, items: store.testimonials.map((t) => ({ ...t, sample: true })) });
+  });
   router.get('/shipping-methods', (_req, res) => res.json({ items: store.shippingMethods.filter((m) => m.active) }));
 
   router.post('/contact', async (req, res) => {

@@ -1,22 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ChevronLeft, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
+import { ChevronLeft, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { useApi } from '../lib/useApi.js';
 import { useCart } from '../context/CartContext.jsx';
 import { dateShort, lotNo, peso } from '../lib/format.js';
 import Jar from '../components/art/Jar.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import { specRows, StockLine } from '../components/LotTag.jsx';
-import { btn, EmptyBlock, ErrorBlock, LoadingBlock, QuantityStepper, SampleNote } from '../components/ui.jsx';
+import { btn, EmptyBlock, ErrorBlock, LoadingBlock, QuantityStepper, SampleNote, Stars } from '../components/ui.jsx';
 import ReviewForm from '../components/ReviewForm.jsx';
-
-function Stars({ value, label }) {
-  return (
-    <span className="inline-flex items-center gap-0.5" role="img" aria-label={label}>
-      {[1, 2, 3, 4, 5].map((i) => <Star key={i} aria-hidden="true" className={`size-4 ${i <= Math.round(value) ? 'fill-warn text-warn' : 'text-line'}`} />)}
-    </span>
-  );
-}
 
 export default function ProductPage() {
   const { slug } = useParams();

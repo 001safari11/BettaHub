@@ -7,7 +7,7 @@ BettaHub has no database yet. The backend loads these JSON files at startup and 
 | `categories.json` | Product categories | `categories` |
 | `products.json` | Fish and supply listings, stock, prices (₱) | `products`, `product_images`, `inventory` |
 | `reviews.json` | Product reviews (`status`: approved / hidden) | `reviews` |
-| `testimonials.json` | Homepage testimonials | content table |
+| `testimonials.json` | Homepage testimonials, shown only until a real buyer leaves a 4★+ review | (none: real reviews replace them) |
 | `shipping-methods.json` | J&T Express, Lalamove, LBC with demo fees | `shipping_methods` |
 | `promo-codes.json` | Discount codes | `promo_codes` |
 | `faqs.json` | FAQ entries | content table |

@@ -6,7 +6,7 @@ E-commerce site for live betta fish and supplies. Spec: [input/](input/README.md
 | ------ | ---- |
 | `frontend/` | React + Vite + Tailwind storefront, customer account and admin pages |
 | `backend/` | Express REST API |
-| `mock/` | Demo and starter data seeded into an empty database, and still the live source for testimonials ([mock/README.md](mock/README.md)) |
+| `mock/` | Demo and starter data seeded into an empty database, and the fallback home page testimonials, shown (labelled as samples) until a real buyer leaves a good review ([mock/README.md](mock/README.md)) |
 | `input/` | Project requirements, one file per feature |
 
 ## Run it locally
@@ -58,7 +58,7 @@ cd frontend; npm run lint; npm run build
   - **Products:** create, edit, upload one photo per product (shrunk in the browser, stored in the database; the drawing shows until there is one), deactivate/reactivate, adjust stock with a reason (logged), manage categories. Products are never deleted, so past orders keep their details
   - **Appointments:** approve, decline (with a reason the customer sees), complete or cancel requests; edit opening hours, closed dates, slot length, capacity and booking rules
   - **Refunds:** approve an amount, reject with a reason, then mark the refund sent with its Xendit reference (the order becomes Refunded or Partly refunded)
-  - **Reviews:** hide or restore reviews; **Inbox:** contact-form messages, reply by email and mark handled
+  - **Reviews:** hide or restore reviews (the newest real 4★+ reviews are featured on the home page, so hiding one also removes it there); **Inbox:** contact-form messages, reply by email and mark handled
   - **Shipping:** set each courier's fee, delivery time and coverage, turn couriers on or off (at least one stays on), and add a courier tracking link pattern so customers get a "Track with …" button on their order. Fee changes apply to new orders only
   - **Promos:** add promo codes (percent or pesos off, optional minimum subtotal) and edit or switch them off. Codes are never deleted, so past orders keep them; changes apply to new orders only
   - **Store:** edit the shop's name, tagline, email, phone, address, opening hours and Facebook / Instagram / TikTok links (footer, contact page and chat use them), and add, edit or delete FAQ answers. Starter details and answers are marked as placeholders / samples until edited

@@ -6,7 +6,7 @@ import { peso } from '../lib/format.js';
 import JarLine from '../components/JarLine.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
-import { btn, ErrorBlock, LoadingBlock, SampleNote } from '../components/ui.jsx';
+import { btn, ErrorBlock, LoadingBlock, SampleNote, Stars } from '../components/ui.jsx';
 
 const TAILS = [
   { tail: 'halfmoon', label: 'Halfmoon', note: 'Fins open to a full half circle' },
@@ -170,12 +170,15 @@ function Testimonials() {
   const { data } = useApi('/testimonials');
   if (!data) return null;
   return (
-    <Section title="From the tank side" action={<SampleNote>Sample testimonials until real reviews come in</SampleNote>}>
+    <Section title="From the tank side" action={data.sample ? <SampleNote>Sample testimonials until real reviews come in</SampleNote> : <span className="text-sm text-mute">From verified buyers' reviews</span>}>
       <div className="grid gap-10 md:grid-cols-3">
         {data.items.map((t) => (
           <figure key={t.id} className="border-t border-line pt-6">
+            {t.rating && <p className="mb-3"><Stars value={t.rating} label={`${t.rating} out of 5`} /></p>}
             <blockquote className="text-xl leading-snug text-tag">“{t.quote}”</blockquote>
-            <figcaption className="mt-4 text-sm text-mute"><span className="font-semibold text-glass">{t.role}</span> · {t.name}</figcaption>
+            <figcaption className="mt-4 text-sm text-mute">
+              {t.productSlug ? <Link to={`/shop/${t.productSlug}`} className="font-semibold text-glass hover:underline">{t.role}</Link> : <span className="font-semibold text-glass">{t.role}</span>} · {t.name}
+            </figcaption>
           </figure>
         ))}
       </div>

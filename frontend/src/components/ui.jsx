@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useId, useState } from 'react';
-import { AlertTriangle, Eye, EyeOff, LoaderCircle, Minus, PackageOpen, Plus, RotateCw } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, LoaderCircle, Minus, PackageOpen, Plus, RotateCw, Star } from 'lucide-react';
 
 const base = 'inline-flex items-center justify-center gap-2 rounded-tag font-semibold transition-[background-color,color,box-shadow,transform] duration-200 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45';
 export const btn = {
@@ -110,5 +110,13 @@ export function PageTitle({ children, sub }) {
       <h1 className="font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl">{children}</h1>
       {sub && <p className="mt-3 max-w-2xl text-lg text-mute">{sub}</p>}
     </header>
+  );
+}
+
+export function Stars({ value, label }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={label}>
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} aria-hidden="true" className={`size-4 ${i <= Math.round(value) ? 'fill-warn text-warn' : 'text-line'}`} />)}
+    </span>
   );
 }

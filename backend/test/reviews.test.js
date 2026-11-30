@@ -62,6 +62,21 @@ describe('product reviews', () => {
     expect(res.body.reviewable.map((p) => p.slug)).toEqual(['starter-tank-kit-5l']);
   });
 
+  it('home page testimonials: samples until a real good review exists, then real ones only', async () => {
+    const ctx = await setup();
+    const before = (await request(ctx.app).get('/api/testimonials')).body;
+    expect(before.sample).toBe(true);
+    await review(ctx, 'starter-tank-kit-5l', { rating: 3 }); // too low to feature
+    expect((await request(ctx.app).get('/api/testimonials')).body.sample).toBe(true);
+    const { review: good } = (await review(ctx, 'super-red-veiltail-male')).body;
+    const after = (await request(ctx.app).get('/api/testimonials')).body;
+    expect(after.sample).toBe(false);
+    expect(after.items).toEqual([expect.objectContaining({ id: good.id, name: 'Demo C.', role: 'Bought Super Red Veiltail', productSlug: 'super-red-veiltail-male' })]);
+    // Hiding it in moderation takes it off the home page too.
+    await request(ctx.app).patch(`/api/admin/reviews/${good.id}`).set(auth(ctx.admin)).send({ status: 'hidden', note: 'test' });
+    expect((await request(ctx.app).get('/api/testimonials')).body.sample).toBe(true);
+  });
+
   it('lets admins hide and restore a review', async () => {
     const ctx = await setup();
     const { review: r } = (await review(ctx, 'super-red-veiltail-male')).body;
