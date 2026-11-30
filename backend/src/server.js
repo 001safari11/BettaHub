@@ -72,7 +72,7 @@ const port = Number(env.PORT ?? 4000);
 
 app.listen(port, () => {
   console.log(`BettaHub API on port ${port}${config.staticDir ? `, also serving the site from ${config.staticDir}` : ''}`);
-  console.log(`[data] ${dbLabel} (promo codes, FAQs and store details: mock files in ${mockDir})`);
+  console.log(`[data] ${dbLabel} (testimonials: mock files in ${mockDir})`);
   console.log({
     brevo: '[mail] Brevo',
     demo: '[mail] DEMO mode: no BREVO_API_KEY, reset codes are shown on the page instead of emailed',

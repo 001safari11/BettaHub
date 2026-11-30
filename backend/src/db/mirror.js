@@ -201,6 +201,25 @@ async function seedStoreContent(db, store) {
   });
 }
 
+export const toPromo = (r) => ({
+  code: r.code, type: r.type, value: r.value, minSubtotal: r.min_subtotal, description: r.description, active: r.active,
+});
+
+export const insertPromo = (q, c) => q.query(
+  'INSERT INTO promo_codes (code, type, value, min_subtotal, description, active) VALUES ($1, $2, $3, $4, $5, $6)',
+  [c.code, c.type, c.value, c.minSubtotal, c.description, c.active !== false],
+);
+
+/** The sample codes are demo data: saved only outside production, and only into an empty table. */
+async function seedPromoCodes(db, store, seedDemo) {
+  if (!seedDemo) return;
+  await db.transaction(async (tx) => {
+    await tx.query('LOCK TABLE promo_codes IN EXCLUSIVE MODE');
+    const { rows: [{ n }] } = await tx.query('SELECT count(*)::int AS n FROM promo_codes');
+    if (n === 0) for (const c of store.promoCodes) await insertPromo(tx, c);
+  });
+}
+
 /** Couriers must always exist (checkout needs them), so the defaults are saved whenever the table is empty. */
 async function seedShipping(db, store) {
   await db.transaction(async (tx) => {
@@ -307,9 +326,10 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   await seedBookingsAndFeedback(db, store, seedDemo);
   await seedShipping(db, store);
   await seedStoreContent(db, store);
+  await seedPromoCodes(db, store, seedDemo);
 
   const [categories, products, movements, payments, addresses, settings, appointments, appointmentHistory,
-    refunds, refundItems, refundHistory, reviews, messages, shipping, storeInfo, faqs] = await Promise.all([
+    refunds, refundItems, refundHistory, reviews, messages, shipping, storeInfo, faqs, promos] = await Promise.all([
     db.query('SELECT * FROM categories ORDER BY position'),
     db.query('SELECT * FROM products ORDER BY lot'),
     db.query('SELECT * FROM stock_movements ORDER BY at, id'),
@@ -326,7 +346,9 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     db.query('SELECT * FROM shipping_methods ORDER BY position'),
     db.query('SELECT info FROM store_settings WHERE id = 1'),
     db.query('SELECT * FROM faqs ORDER BY position'),
+    db.query('SELECT * FROM promo_codes ORDER BY position'),
   ]);
+  store.promoCodes = promos.rows.map(toPromo);
   store.shippingMethods = shipping.rows.map(toShipping);
   store.storeInfo = storeInfo.rows[0].info;
   store.faqs = faqs.rows.map(toFaq);

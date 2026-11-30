@@ -11,6 +11,7 @@ const TABS = [
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/appointments', label: 'Appointments' },
   { to: '/admin/shipping', label: 'Shipping' },
+  { to: '/admin/promo-codes', label: 'Promos' },
   { to: '/admin/refunds', label: 'Refunds' },
   { to: '/admin/reviews', label: 'Reviews' },
   { to: '/admin/messages', label: 'Inbox' },

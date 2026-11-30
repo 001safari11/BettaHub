@@ -6,7 +6,7 @@ E-commerce site for live betta fish and supplies. Spec: [input/](input/README.md
 | ------ | ---- |
 | `frontend/` | React + Vite + Tailwind storefront, customer account and admin pages |
 | `backend/` | Express REST API |
-| `mock/` | Demo and starter data seeded into an empty database, and still the live source for promo codes and testimonials ([mock/README.md](mock/README.md)) |
+| `mock/` | Demo and starter data seeded into an empty database, and still the live source for testimonials ([mock/README.md](mock/README.md)) |
 | `input/` | Project requirements, one file per feature |
 
 ## Run it locally
@@ -23,7 +23,7 @@ cd frontend; npm install; npm run dev
 
 Open http://localhost:5173. The frontend sends every `/api` request to the backend on port 4000, so both must be running. Demo logins are in [mock/README.md](mock/README.md).
 
-Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, addresses, products, stock, orders, payments, appointments, booking rules, refund requests, reviews and contact messages survive restarts. Delete that folder to start over from the demo data.
+Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, addresses, products, stock, orders, payments, appointments, booking rules, refund requests, reviews, contact messages and promo codes survive restarts. Delete that folder to start over from the demo data.
 
 ## Checks
 
@@ -60,6 +60,7 @@ cd frontend; npm run lint; npm run build
   - **Refunds:** approve an amount, reject with a reason, then mark the refund sent with its Xendit reference (the order becomes Refunded or Partly refunded)
   - **Reviews:** hide or restore reviews; **Inbox:** contact-form messages, reply by email and mark handled
   - **Shipping:** set each courier's fee, delivery time and coverage, turn couriers on or off (at least one stays on), and add a courier tracking link pattern so customers get a "Track with …" button on their order. Fee changes apply to new orders only
+  - **Promos:** add promo codes (percent or pesos off, optional minimum subtotal) and edit or switch them off. Codes are never deleted, so past orders keep them; changes apply to new orders only
   - **Store:** edit the shop's name, tagline, email, phone, address, opening hours and Facebook / Instagram / TikTok links (footer, contact page and chat use them), and add, edit or delete FAQ answers. Starter details and answers are marked as placeholders / samples until edited
   - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
 - About, contact form, FAQ, policies, footer
@@ -69,7 +70,7 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, store details and FAQ, couriers and fees, categories, products, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): promo codes and testimonials. See "Connecting Supabase" below |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, store details and FAQ, promo codes, couriers and fees, categories, products, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): testimonials. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Not connected: admins set fees on the Shipping page and add tracking numbers by hand; a tracking link pattern sends customers to the courier's own tracking page |

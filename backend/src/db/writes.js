@@ -2,7 +2,7 @@ import { AppError } from '../errors.js';
 import { updateProfile } from './users.js';
 import {
   INSERT_PAYMENT, INSERT_PRODUCT, insertAppointmentRows, insertEntry, insertHistory, insertMessage, insertOrderRows,
-  insertFaq, insertRefundRows, insertReview, paymentParams, productParams, selectOrders, toAppointments,
+  insertFaq, insertPromo, insertRefundRows, insertReview, paymentParams, productParams, selectOrders, toAppointments,
 } from './mirror.js';
 
 /**
@@ -297,6 +297,19 @@ export function createWrites(db) {
       [f.id, f.topic ?? '', f.question, f.answer, Boolean(f.sample)]),
     deleteFaq: (id) => q.query('DELETE FROM faqs WHERE id = $1', [id]),
 
+    async insertPromo(c) {
+      try {
+        await insertPromo(q, c);
+      } catch (err) {
+        if (err.code === '23505') throw promoTaken(); // another admin just added the same code
+        throw err;
+      }
+    },
+    updatePromo: (c) => q.query(
+      'UPDATE promo_codes SET type = $2, value = $3, min_subtotal = $4, description = $5, active = $6, updated_at = now() WHERE code = $1',
+      [c.code, c.type, c.value, c.minSubtotal, c.description, c.active],
+    ),
+
     /** Saves a courier's details; refuses (409 LAST_COURIER) to leave no courier active. */
     async updateShippingMethod(s) {
       return inTransaction(q, async (tx) => {
@@ -363,6 +376,8 @@ export const refundChanged = () => new AppError(409, 'REFUND_CHANGED', 'This ref
 const refundOpen = () => new AppError(409, 'REFUND_OPEN', 'This order already has a refund request in progress.');
 const alreadyReviewed = () => new AppError(409, 'ALREADY_REVIEWED', "You've already reviewed this product.");
 
+export const promoTaken = () => new AppError(409, 'PROMO_TAKEN', 'That code already exists.', { code: 'Already exists.' });
+
 export const lastCourier = () => new AppError(409, 'LAST_COURIER', 'Keep at least one courier available, or customers cannot check out.');
 
 export const orderChanged = () => new AppError(409, 'ORDER_CHANGED', 'This order was just changed. Reload the page and try again.');
@@ -424,6 +439,8 @@ const nullWrites = {
   insertFaq: async () => {},
   updateFaq: async () => {},
   deleteFaq: async () => {},
+  insertPromo: async () => {},
+  updatePromo: async () => {},
   updateShippingMethod: async () => {},
   updateMessage: async () => {},
   transaction: (fn) => fn(nullWrites),

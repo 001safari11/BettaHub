@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
 import { cancelOrder } from '../payments/settle.js';
-import { lastCourier, orderChanged } from '../db/writes.js';
+import { lastCourier, orderChanged, promoTaken } from '../db/writes.js';
 
 // Allowed order status changes. Shipping only happens after payment
 // (an order reaches "processing" when it is paid).
@@ -99,6 +99,21 @@ const faqBody = z.object({
   question: z.string().trim().min(5, 'Write the question (at least 5 characters).').max(200),
   answer: z.string().trim().min(5, 'Write the answer (at least 5 characters).').max(2000),
 });
+
+const peso = (message) => z.number({ error: message }).int('Use whole pesos.');
+const promoBody = z.object({
+  // Customers type codes in any case; they are stored and matched in capitals.
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, 'Use 3–20 letters and numbers, no spaces.'),
+  type: z.enum(['percent', 'fixed'], { error: 'Choose percent off or pesos off.' }),
+  value: peso('Enter the discount.').min(1, 'The discount must be at least 1.').max(100_000),
+  minSubtotal: peso('Enter the minimum subtotal, or 0.').min(0, 'The minimum cannot be negative.').max(1_000_000).default(0),
+  description: z.string().trim().min(1, 'Describe the offer for customers.').max(120),
+  active: z.boolean().default(true),
+});
+const checkPercent = (p) => {
+  if (p.type === 'percent' && p.value > 100) throw new AppError(400, 'VALIDATION', 'Please check the highlighted fields.', { value: 'A percent discount can be at most 100.' });
+  return p;
+};
 
 const shippingBody = z.object({
   name: z.string().trim().min(1, 'Enter the service name.').max(80).optional(),
@@ -360,6 +375,27 @@ export function adminRouter(store, config, writes) {
     await writes.deleteFaq(faq.id);
     store.faqs.splice(store.faqs.indexOf(faq), 1);
     res.status(204).end();
+  });
+
+  // Promo codes. No delete: past orders name their code, and switching one off does the same job.
+  router.get('/admin/promo-codes', (_req, res) => res.json({ items: store.promoCodes }));
+
+  router.post('/admin/promo-codes', async (req, res) => {
+    const promo = checkPercent(parse(promoBody, req.body));
+    if (store.promoCodes.some((c) => c.code === promo.code)) throw promoTaken();
+    await writes.insertPromo(promo);
+    store.promoCodes.push(promo);
+    res.status(201).json({ promo });
+  });
+
+  router.patch('/admin/promo-codes/:code', async (req, res) => {
+    const promo = store.promoCodes.find((c) => c.code === req.params.code);
+    if (!promo) throw new AppError(404, 'NOT_FOUND', 'No promo code with that name.');
+    const { code: _fixed, ...changes } = parse(patchOf(promoBody), req.body);
+    const next = checkPercent({ ...promo, ...changes });
+    await writes.updatePromo(next);
+    Object.assign(promo, next);
+    res.json({ promo });
   });
 
   // Shipping: couriers, their fees and tracking pages
