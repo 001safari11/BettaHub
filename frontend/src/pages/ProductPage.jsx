@@ -17,6 +17,7 @@ export default function ProductPage() {
   const { data, loading, error, status, reload } = useApi(`/products/${slug}`);
   const { add } = useCart();
   const [qty, setQty] = useState(1);
+  const [shown, setShown] = useState(null); // the photo picked from the thumbnails; another lot's falls back to its main photo
   const name = data?.product?.name;
   const lot = data?.product?.lot;
   // The server sends this title for a direct visit (link previews); keep it right when browsing between pages.
@@ -46,8 +47,23 @@ export default function ProductPage() {
 
       <div className="mt-6 grid items-start gap-12 lg:grid-cols-[1.1fr_1fr]">
         <div className="relative rounded-tag bg-[radial-gradient(ellipse_at_50%_40%,#1a1c20,transparent_70%)] px-[12%] py-10">
-          <Jar product={p} lit />
+          <Jar product={{ ...p, photo: p.photos?.includes(shown) ? shown : p.photo }} lit />
           {!p.photo && <div className="absolute left-4 top-4"><SampleNote>Illustration · real photos coming</SampleNote></div>}
+          {p.photos?.length > 1 && (
+            <ul className="mt-6 flex justify-center gap-2" aria-label="Photos of this lot">
+              {p.photos.map((url, i) => {
+                const active = (p.photos.includes(shown) ? shown : p.photo) === url;
+                return (
+                  <li key={url}>
+                    <button type="button" onClick={() => setShown(url)} aria-pressed={active} aria-label={`Show photo ${i + 1} of ${p.photos.length}`}
+                      className={`block size-16 overflow-hidden rounded-tag border-2 transition-colors ${active ? 'border-glass' : 'border-line hover:border-glass/50'}`}>
+                      <img src={url} alt="" className="size-full object-cover" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
         <div>

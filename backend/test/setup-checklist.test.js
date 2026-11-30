@@ -26,7 +26,7 @@ describe('admin setup checklist', () => {
   it('is empty once everything is set up, and flags Xendit test mode', async () => {
     const { store } = await makeApp();
     store.storeInfo = { ...store.storeInfo, placeholder: false };
-    for (const p of store.products) store.productPhotos.set(p.id, { contentType: 'image/jpeg', data: Buffer.alloc(1), at: new Date().toISOString() });
+    for (const p of store.products) store.productPhotos.set(p.id, [{ slot: 0, contentType: 'image/jpeg', data: Buffer.alloc(1), at: new Date().toISOString() }]);
     expect(setupChecklist(store, { payments: 'live', mail: 'brevo' })).toEqual([]);
     expect(setupChecklist(store, { payments: 'test', mail: 'brevo' })[0].text).toMatch(/test mode/);
   });

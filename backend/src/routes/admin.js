@@ -6,7 +6,7 @@ import { parse, patchOf } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
-import { photoUrl } from './catalog.js';
+import { photoSlots } from './catalog.js';
 import { cancelOrder } from '../payments/settle.js';
 import { lastCourier, orderChanged, promoTaken } from '../db/writes.js';
 
@@ -254,7 +254,7 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
 
   router.get('/admin/products/:id', (req, res) => {
     const product = findProduct(req.params.id);
-    res.json({ product: { ...product, photo: photoUrl(store, product.id) }, stockMovements: store.stockMovements.filter((m) => m.productId === product.id).slice(-20).reverse() });
+    res.json({ product: { ...product, photos: photoSlots(store, product.id) }, stockMovements: store.stockMovements.filter((m) => m.productId === product.id).slice(-20).reverse() });
   });
 
   router.post('/admin/products', async (req, res) => {
@@ -304,21 +304,32 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     res.json({ product });
   });
 
-  // Product photo: the raw image bytes, already shrunk by the browser.
-  router.put('/admin/products/:id/photo', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
+  // Product photos: four slots (0 is shown first). The body is the raw image, already shrunk by the browser.
+  const photoSlot = (req) => {
+    const slot = Number(req.params.slot);
+    if (!Number.isInteger(slot) || slot < 0 || slot > 3) throw new AppError(404, 'NOT_FOUND', 'Photo slots are 0 to 3.');
+    return slot;
+  };
+
+  router.put('/admin/products/:id/photos/:slot', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
     const product = findProduct(req.params.id);
+    const slot = photoSlot(req);
     const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null; // trust the bytes, not the header
     if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload a JPEG, PNG or WebP photo.');
-    const at = await writes.savePhoto(product.id, contentType, req.body);
-    store.productPhotos.set(product.id, { contentType, data: req.body, at });
-    res.json({ photo: photoUrl(store, product.id) });
+    const at = await writes.savePhoto(product.id, slot, contentType, req.body);
+    const list = (store.productPhotos.get(product.id) ?? []).filter((p) => p.slot !== slot);
+    store.productPhotos.set(product.id, [...list, { slot, contentType, data: req.body, at }].sort((a, b) => a.slot - b.slot));
+    res.json({ photos: photoSlots(store, product.id) });
   });
 
-  router.delete('/admin/products/:id/photo', async (req, res) => {
+  router.delete('/admin/products/:id/photos/:slot', async (req, res) => {
     const product = findProduct(req.params.id);
-    await writes.deletePhoto(product.id);
-    store.productPhotos.delete(product.id);
-    res.status(204).end();
+    const slot = photoSlot(req);
+    await writes.deletePhoto(product.id, slot);
+    const list = (store.productPhotos.get(product.id) ?? []).filter((p) => p.slot !== slot);
+    if (list.length) store.productPhotos.set(product.id, list);
+    else store.productPhotos.delete(product.id); // "no entry" means no photos
+    res.json({ photos: photoSlots(store, product.id) });
   });
 
   router.post('/admin/products/:id/stock', async (req, res) => {

@@ -89,37 +89,55 @@ async function shrink(file) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
 }
 
+/** Four photo slots. The first filled slot is the main photo (shop grid, cart, link previews). */
 function PhotoPanel({ product, onChange }) {
-  const [state, setState] = useState({ busy: false, error: null });
-  const run = async (action) => {
-    setState({ busy: true, error: null });
+  const [state, setState] = useState({ busy: null, error: null }); // busy: the slot being saved
+  const slots = product.photos ?? [null, null, null, null];
+  const main = slots.findIndex(Boolean);
+  const run = async (slot, action) => {
+    setState({ busy: slot, error: null });
     try {
       await action();
-      setState({ busy: false, error: null });
+      setState({ busy: null, error: null });
       onChange();
     } catch (err) {
-      setState({ busy: false, error: err.response ? errorMessage(err) : 'That file could not be read as a photo. Try a JPEG or PNG.' });
+      setState({ busy: null, error: err.response ? errorMessage(err) : 'That file could not be read as a photo. Try a JPEG or PNG.' });
     }
   };
-  const upload = (e) => {
+  const upload = (slot) => (e) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // picking the same file again still uploads
-    if (file) run(async () => api.put(`/admin/products/${product.id}/photo`, await shrink(file), { headers: { 'Content-Type': 'image/jpeg' } }));
+    if (file) run(slot, async () => api.put(`/admin/products/${product.id}/photos/${slot}`, await shrink(file), { headers: { 'Content-Type': 'image/jpeg' } }));
   };
   return (
     <section aria-labelledby="photo-h" className="rounded-tag border border-line p-5">
-      <h2 id="photo-h" className="mb-2 font-condensed text-xl font-extrabold uppercase text-tag">Photo</h2>
-      <p className="text-sm text-mute">{product.photo ? 'Shown in the shop instead of the drawing.' : 'No photo yet: the shop shows the drawing.'} Photos are shrunk before upload.</p>
+      <h2 id="photo-h" className="mb-2 font-condensed text-xl font-extrabold uppercase text-tag">Photos</h2>
+      <p className="text-sm text-mute">
+        {main < 0 ? 'No photos yet: the shop shows the drawing.' : 'Up to four, like both sides, fins and a close-up.'} The first one is the main photo. Photos are shrunk before upload.
+      </p>
       {state.error && <p role="alert" className="mt-3 text-sm text-bid-text">{state.error}</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <label className={`${btn.ghost} cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-glass`}>
-          {state.busy ? 'Saving…' : product.photo ? 'Replace photo' : 'Upload photo'}
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={state.busy} className="sr-only" />
-        </label>
-        {product.photo && (
-          <button type="button" className={btn.ghost} disabled={state.busy} onClick={() => run(() => api.delete(`/admin/products/${product.id}/photo`))}>Remove</button>
-        )}
-      </div>
+      <ul className="mt-4 grid grid-cols-2 gap-3">
+        {slots.map((url, slot) => (
+          <li key={slot} className="space-y-1.5">
+            <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-tag border border-line bg-shelf">
+              {url ? <img src={url} alt={`Photo ${slot + 1}`} className="size-full object-cover" /> : <span className="text-sm text-mute">Photo {slot + 1}</span>}
+              {slot === main && <span className="absolute left-1.5 top-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-xs font-semibold text-tag">Main</span>}
+            </div>
+            <div className="flex flex-wrap gap-x-3 text-sm">
+              <label className="cursor-pointer font-semibold text-glass hover:underline has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-glass">
+                {state.busy === slot ? 'Saving…' : url ? 'Replace' : 'Upload'}<span className="sr-only"> photo {slot + 1}</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload(slot)} disabled={state.busy !== null} className="sr-only" />
+              </label>
+              {url && (
+                <button type="button" className="font-semibold text-glass hover:underline" disabled={state.busy !== null}
+                  onClick={() => run(slot, () => api.delete(`/admin/products/${product.id}/photos/${slot}`))}>
+                  Remove<span className="sr-only"> photo {slot + 1}</span>
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -160,7 +178,7 @@ function ProductEditor({ product, movements, categories, onSaved }) {
     }
   };
 
-  const preview = { ...f, photo: product?.photo, type: f.type, art: f.type === 'fish' ? f.art : null, fish: f.type === 'fish' ? f.fish : null, supply: f.type === 'supply' ? f.supply : null };
+  const preview = { ...f, photo: product?.photos?.find(Boolean), type: f.type, art: f.type === 'fish' ? f.art : null, fish: f.type === 'fish' ? f.fish : null, supply: f.type === 'supply' ? f.supply : null };
   const catOptions = categories.filter((c) => c.kind === f.type).map((c) => [c.id, c.name]);
 
   return (

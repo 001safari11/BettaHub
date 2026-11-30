@@ -348,9 +348,14 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     db.query('SELECT * FROM faqs ORDER BY position'),
     db.query('SELECT * FROM promo_codes ORDER BY position'),
   ]);
-  // shortcut: every photo is held in memory (~150 KB each); move them to object storage past a few hundred products.
-  const photos = await db.query('SELECT * FROM product_photos');
-  store.productPhotos = new Map(photos.rows.map((r) => [r.product_id, { contentType: r.content_type, data: Buffer.from(r.data), at: iso(r.updated_at) }]));
+  // shortcut: every photo is held in memory (~150 KB each, up to 4 per product); move them to object storage past a few hundred products.
+  const photos = await db.query('SELECT * FROM product_photos ORDER BY product_id, slot');
+  store.productPhotos = new Map();
+  for (const r of photos.rows) {
+    const list = store.productPhotos.get(r.product_id) ?? [];
+    list.push({ slot: r.slot, contentType: r.content_type, data: Buffer.from(r.data), at: iso(r.updated_at) });
+    store.productPhotos.set(r.product_id, list);
+  }
   store.promoCodes = promos.rows.map(toPromo);
   store.shippingMethods = shipping.rows.map(toShipping);
   store.storeInfo = storeInfo.rows[0].info;

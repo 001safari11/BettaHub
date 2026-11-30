@@ -24,7 +24,8 @@ const FILES = {
  * and never leak between app instances.
  */
 export function createMockStore(dir) {
-  // productPhotos: product id → { contentType, data (Buffer) }; product.photo holds its URL.
+  // productPhotos: product id → its filled photo slots, sorted: [{ slot (0–3), contentType, data (Buffer), at }].
+  // A product with no photos has no entry.
   const store = { contactMessages: [], stockMovements: [], addresses: [], productPhotos: new Map() };
   for (const [key, file] of Object.entries(FILES)) {
     // Strip a UTF-8 byte-order mark: Windows editors often add one.

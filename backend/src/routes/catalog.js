@@ -33,11 +33,19 @@ export function ratingFor(store, productId) {
   return { average: Math.round((ratings.reduce((s, r) => s + r, 0) / ratings.length) * 10) / 10, count: ratings.length };
 }
 
-/** The product's photo URL, or null. ?v= changes with each upload, so browsers may cache a URL forever. */
-export function photoUrl(store, productId) {
-  const photo = store.productPhotos.get(productId);
-  return photo ? `/api/products/${productId}/photo?v=${Date.parse(photo.at)}` : null;
+/** URLs of the product's photos, main photo first. ?v= changes with each upload, so browsers may cache a URL forever. */
+export function photoUrls(store, productId) {
+  return (store.productPhotos.get(productId) ?? []).map((p) => `/api/products/${productId}/photos/${p.slot}?v=${Date.parse(p.at)}`);
 }
+
+/** The main photo's URL (the lowest filled slot), or null. */
+export const photoUrl = (store, productId) => photoUrls(store, productId)[0] ?? null;
+
+/** Admin view: all four slots, empty ones as null, so the form can show which are free. */
+export const photoSlots = (store, productId) => [0, 1, 2, 3].map((slot) => {
+  const p = store.productPhotos.get(productId)?.find((x) => x.slot === slot);
+  return p ? `/api/products/${productId}/photos/${slot}?v=${Date.parse(p.at)}` : null;
+});
 
 function toPublic(store, p) {
   const category = store.categories.find((c) => c.id === p.categoryId);
@@ -45,7 +53,7 @@ function toPublic(store, p) {
     id: p.id, lot: p.lot, slug: p.slug, sku: p.sku, name: p.name, type: p.type,
     price: p.price, stock: p.stock, inStock: p.stock > 0,
     featured: p.featured, bestSeller: p.bestSeller, description: p.description,
-    fish: p.fish ?? null, supply: p.supply ?? null, art: p.art ?? null, photo: photoUrl(store, p.id),
+    fish: p.fish ?? null, supply: p.supply ?? null, art: p.art ?? null, photo: photoUrl(store, p.id), photos: photoUrls(store, p.id),
     category: category && { id: category.id, slug: category.slug, name: category.name },
     rating: ratingFor(store, p.id),
   };
@@ -55,9 +63,9 @@ export function catalogRouter(store) {
   const router = Router();
   const active = () => store.products.filter((p) => p.status === 'active');
 
-  router.get('/products/:id/photo', (req, res) => {
-    const photo = store.productPhotos.get(req.params.id);
-    if (!photo) throw new AppError(404, 'NOT_FOUND', 'This product has no photo.');
+  router.get('/products/:id/photos/:slot', (req, res) => {
+    const photo = store.productPhotos.get(req.params.id)?.find((p) => String(p.slot) === req.params.slot);
+    if (!photo) throw new AppError(404, 'NOT_FOUND', 'This product has no photo there.');
     res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache');
     res.type(photo.contentType).send(photo.data);
   });

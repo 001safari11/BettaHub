@@ -70,8 +70,8 @@ describe('link previews (Facebook, Messenger)', () => {
   it("uses the lot's photo as the preview image, as a full address", async () => {
     const { app: a } = await makeApp({ config: { staticDir: dist } });
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
-    const up = await request(a).put('/api/admin/products/prd-001/photo').set('Authorization', `Bearer ${await asAdmin(a)}`).set('Content-Type', 'image/jpeg').send(jpeg);
-    expect(meta(await page(a, '/shop/blue-rim-halfmoon-male'), 'og:image')).toBe(`http://localhost:5173${up.body.photo}`);
+    const up = await request(a).put('/api/admin/products/prd-001/photos/0').set('Authorization', `Bearer ${await asAdmin(a)}`).set('Content-Type', 'image/jpeg').send(jpeg);
+    expect(meta(await page(a, '/shop/blue-rim-halfmoon-male'), 'og:image')).toBe(`http://localhost:5173${up.body.photos[0]}`);
   });
 
   it('escapes what admins typed, so it cannot break out of the tag', async () => {
