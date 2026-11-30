@@ -1,0 +1,82 @@
+import { describe, it, expect, vi } from 'vitest';
+import request from 'supertest';
+import { asAdmin, asCustomer, makeApp, placeOrder } from './helpers.js';
+import { createMailer } from '../src/mail/mailer.js';
+
+const auth = (t) => ({ Authorization: `Bearer ${t}` });
+const tick = () => new Promise((r) => setTimeout(r, 0)); // emails are sent without being awaited
+
+async function setup({ failing = false } = {}) {
+  const sent = [];
+  const mailer = { mode: 'test', sendEmail: async (m) => { if (failing) throw new Error('Brevo answered 500'); sent.push(m); } };
+  const ctx = await makeApp({ mailer });
+  const token = await asCustomer(ctx.app);
+  const order = (await placeOrder(ctx.app, token)).body.order;
+  const pay = async () => {
+    const { body } = await request(ctx.app).post(`/api/account/orders/${order.number}/pay`).set(auth(token));
+    return request(ctx.app).post(`/api/payments/demo/${body.payment.providerSessionId}/simulate`).set(auth(token)).send({ outcome: 'paid' });
+  };
+  const setStatus = async (body) => request(ctx.app).patch(`/api/admin/orders/${order.number}/status`).set(auth(await asAdmin(ctx.app))).send(body);
+  return { ...ctx, sent, token, order, pay, setStatus };
+}
+
+describe('order emails', () => {
+  it('confirms a paid order once, to the customer', async () => {
+    const ctx = await setup();
+    await ctx.pay();
+    await request(ctx.app).post(`/api/account/orders/${ctx.order.number}/payment/check`).set(auth(ctx.token)); // settles again: no second email
+    await tick();
+    expect(ctx.sent).toHaveLength(1);
+    expect(ctx.sent[0]).toMatchObject({ to: 'customer@bettahub.test', subject: `BettaHub order ${ctx.order.number} is confirmed` });
+    expect(ctx.sent[0].text).toContain(`http://localhost:5173/account/orders/${ctx.order.number}`);
+    expect(ctx.sent[0].text).toContain('2 × Blue Rim Halfmoon');
+  });
+
+  it('sends the tracking number and the courier tracking link when shipped', async () => {
+    const ctx = await setup();
+    await ctx.pay();
+    const admin = await asAdmin(ctx.app);
+    await request(ctx.app).patch('/api/admin/shipping-methods/ship-jnt').set(auth(admin)).send({ trackingUrlTemplate: 'https://track.example/?no={tracking}' });
+    expect((await ctx.setStatus({ status: 'shipped', trackingNumber: 'JT123' })).status).toBe(200);
+    await tick();
+    const mail = ctx.sent.at(-1);
+    expect(mail.subject).toBe(`Your BettaHub order ${ctx.order.number} has shipped`);
+    expect(mail.text).toContain('Tracking number: JT123.');
+    expect(mail.text).toContain('https://track.example/?no=JT123');
+  });
+
+  it('tells the customer why a paid order was cancelled and that a refund is owed', async () => {
+    const ctx = await setup();
+    await ctx.pay();
+    await ctx.setStatus({ status: 'cancelled', note: 'This fish fell ill before shipping.' });
+    await tick();
+    const mail = ctx.sent.at(-1);
+    expect(mail.subject).toBe(`Your BettaHub order ${ctx.order.number} was cancelled`);
+    expect(mail.text).toContain('Reason: This fish fell ill before shipping.');
+    expect(mail.text).toContain('We owe you a refund');
+  });
+
+  it('does not email when the customer cancels their own unpaid order', async () => {
+    const ctx = await setup();
+    await request(ctx.app).post(`/api/account/orders/${ctx.order.number}/cancel`).set(auth(ctx.token));
+    await tick();
+    expect(ctx.sent).toEqual([]);
+  });
+
+  it('a failed email never fails the order change', async () => {
+    const ctx = await setup({ failing: true });
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await ctx.pay()).status).toBe(200);
+    await tick();
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('not sent: Brevo answered 500'));
+    spy.mockRestore();
+    expect(ctx.store.orders.find((o) => o.number === ctx.order.number).paymentStatus).toBe('paid');
+  });
+
+  it('demo mode logs the subject only, never the address', async () => {
+    const spy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    await createMailer({}).sendEmail({ to: 'someone@example.ph', subject: 'Hello', text: 'x' });
+    expect(spy.mock.calls.flat().join(' ')).not.toContain('someone@example.ph');
+    spy.mockRestore();
+  });
+});

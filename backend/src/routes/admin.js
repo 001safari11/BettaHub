@@ -164,7 +164,7 @@ const listQuery = z.object({
 const page = (items, q) => ({ items: items.slice((q.page - 1) * q.limit, q.page * q.limit), total: items.length, page: q.page, limit: q.limit });
 const has = (term, ...values) => !term || values.some((v) => v?.toString().toLowerCase().includes(term));
 
-export function adminRouter(store, config, writes) {
+export function adminRouter(store, config, writes, notifyOrder = () => {}) {
   const router = Router();
   router.use('/admin', requireAuth(config), requireRole('admin'));
 
@@ -226,6 +226,7 @@ export function adminRouter(store, config, writes) {
       order.statusHistory = [...(order.statusHistory ?? []), entry];
     }
     order.trackingNumber = trackingNumber;
+    if (['shipped', 'cancelled'].includes(body.status)) notifyOrder(order, body.status);
     res.json({ order: adminOrder(order) });
   });
 

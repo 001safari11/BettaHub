@@ -72,7 +72,7 @@ cd frontend; npm run lint; npm run build
 | ----------- | ------ |
 | Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, store details and FAQ, promo codes, couriers and fees, categories, products and their photos, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): testimonials. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
-| Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
+| Brevo email | Code ready, key not set: demo mode shows the reset code on the page and only logs order emails. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email: password reset codes, and order emails to the customer when an order is paid, shipped (with tracking link) or cancelled by the shop or by an expired payment |
 | Courier APIs (J&T, Lalamove, LBC) | Not connected: admins set fees on the Shipping page and add tracking numbers by hand; a tracking link pattern sends customers to the courier's own tracking page |
 | Live chat | Demo assistant built in (answers from the shop's FAQ and details; `POST /api/chat`). No live agent or hosted chatbot connected: one can replace `backend/src/chat/assistant.js` behind the same reply shape |
 | Business details, photos | Contact details and FAQ start as placeholders: replace them on the admin Store page. Fish are drawn illustrations (photo upload needs Supabase Storage) |
@@ -107,7 +107,7 @@ The site and its API run as **one** Render web service: the backend serves the b
 
 1. Connect Supabase first (above) so you have a `DATABASE_URL`.
 2. In Render: **New → Blueprint**, pick this GitHub repository. Render reads [render.yaml](render.yaml).
-3. Fill in the values it asks for: `DATABASE_URL`; `BREVO_API_KEY` and `MAIL_FROM` (needed for password reset emails); the Xendit keys if you have them (empty = demo payments). `JWT_SECRET` and `OTP_SECRET` are generated for you.
+3. Fill in the values it asks for: `DATABASE_URL`; `BREVO_API_KEY` and `MAIL_FROM` (needed for password reset and order emails); the Xendit keys if you have them (empty = demo payments). `JWT_SECRET` and `OTP_SECRET` are generated for you.
 4. Deploy. The build installs both apps and builds the site (`npm run build`); each start applies new migrations, then starts the server (`npm start`). Render checks `/api/health`.
 
 What production does differently: it refuses to start without `DATABASE_URL`, adds no demo accounts or sample data, uses secure cookies, and never shows password reset codes on the page (without Brevo, reset emails are simply not sent and the log says so). `APP_URL` defaults to Render's own address; set it if you add your own domain.

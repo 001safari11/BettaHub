@@ -75,8 +75,8 @@ app.listen(port, () => {
   console.log(`[data] ${dbLabel} (testimonials: mock files in ${mockDir})`);
   console.log({
     brevo: '[mail] Brevo',
-    demo: '[mail] DEMO mode: no BREVO_API_KEY, reset codes are shown on the page instead of emailed',
-    off: '[mail] OFF: no BREVO_API_KEY in production, so password reset emails cannot be sent. Set BREVO_API_KEY and MAIL_FROM.',
+    demo: '[mail] DEMO mode: no BREVO_API_KEY, reset codes are shown on the page and order emails are only logged',
+    off: '[mail] OFF: no BREVO_API_KEY in production, so password reset and order emails cannot be sent. Set BREVO_API_KEY and MAIL_FROM.',
   }[mailer.mode]);
   console.log(paymentConfig.mode === 'xendit'
     ? '[payments] Xendit test mode: Payment Sessions'

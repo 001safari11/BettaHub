@@ -23,7 +23,7 @@ export async function cancelOrder(store, writes, order, entry, paymentStatus = o
  * The webhook body is never trusted: the status and amount always come from
  * the provider's API. Safe to call any number of times for the same session.
  */
-export async function settleSession(store, provider, sessionId, writes) {
+export async function settleSession(store, provider, sessionId, writes, notifyOrder = () => {}) {
   const payment = store.payments.find((p) => p.providerSessionId === sessionId);
   if (!payment || payment.status !== 'pending') return payment ?? null;
 
@@ -55,6 +55,7 @@ export async function settleSession(store, provider, sessionId, writes) {
     if (orderSaved) {
       Object.assign(order, orderChanges);
       if (entry) order.statusHistory = [...(order.statusHistory ?? []), entry];
+      notifyOrder(order, 'paid'); // once: a second settle of this payment returns early above
     }
     return payment;
   }
@@ -65,6 +66,7 @@ export async function settleSession(store, provider, sessionId, writes) {
     if (order && order.paymentStatus === 'unpaid' && order.status === 'pending' && !otherOpen) {
       // cancelOrder also expires this payment, in the same transaction.
       await cancelOrder(store, writes, order, { status: 'cancelled', at: now, reason: 'payment_expired' });
+      notifyOrder(order, 'cancelled');
     } else {
       await writes.updatePayment({ ...payment, status: 'expired', updatedAt: now });
       Object.assign(payment, { status: 'expired', updatedAt: now });

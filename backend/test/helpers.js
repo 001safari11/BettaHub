@@ -38,7 +38,7 @@ export async function makeApp(options = {}) {
   const store = createMockStore(MOCK_DIR);
   const cfg = { ...TEST_CONFIG, ...options.config };
   const provider = options.payments ?? createDemoProvider({ appUrl: cfg.appUrl });
-  return { app: createApp({ store, config: cfg, payments: provider }), store, payments: provider };
+  return { app: createApp({ store, config: cfg, payments: provider, mailer: options.mailer }), store, payments: provider };
 }
 
 /** App whose accounts, catalog, orders and payments live in `db`; the rest still comes from the mock files. */
