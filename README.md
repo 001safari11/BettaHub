@@ -64,7 +64,7 @@ cd frontend; npm run lint; npm run build
   - **Store:** edit the shop's name, tagline, email, phone, address, opening hours and Facebook / Instagram / TikTok links (footer, contact page and chat use them), and add, edit or delete FAQ answers. Starter details and answers are marked as placeholders / samples until edited
   - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
 - Link previews: a shared lot link (Facebook, Messenger) shows that lot's name, price, tail, sex, description and photo; the server writes these tags into the page, since previews never run the app
-- Search engines: `/sitemap.xml` lists the public pages and every lot on sale (kept up to date as lots are added or hidden), and `/robots.txt` keeps crawlers out of accounts, checkout and admin. After deploying, add the sitemap in Google Search Console
+- Search engines: each lot page carries schema.org Product data (price, in stock or sold out, and a star rating from real buyers' reviews only) so Google can show them in results; `/sitemap.xml` lists the public pages and every lot on sale (kept up to date as lots are added or hidden), and `/robots.txt` keeps crawlers out of accounts, checkout and admin. After deploying, add the sitemap in Google Search Console
 - About, contact form, FAQ, policies, footer
 - Chat on every shop page (and "Start chat" on the Contact page): a demo assistant answers from the FAQ, opening hours, contact details and delivery fees, links to orders, bookings and refunds, and offers to pass anything else to the team as a contact message
 

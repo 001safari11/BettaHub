@@ -15,12 +15,14 @@ export function pageMeta(store, pagePath, appUrl) {
   let title = `${shop} — Live bettas, lot by lot`;
   let description = store.storeInfo?.tagline || 'Live bettas and the supplies to keep them, shipped across the Philippines.';
   let image = null;
+  let product = null;
   if (p) {
     const facts = [`₱${p.price.toLocaleString('en-PH')}`, p.fish && cap(p.fish.tail), p.fish && cap(p.fish.sex), p.stock > 0 ? null : 'Sold out'].filter(Boolean);
     title = `${p.name} · Lot ${String(p.lot).padStart(3, '0')} · ${shop}`;
     description = clip(`${facts.join(' · ')}. ${p.description}`, 200);
     const photo = photoUrl(store, p.id);
     image = photo && `${appUrl}${photo}`;
+    product = productData(store, p, appUrl + pagePath, image);
   }
   const tags = [
     `<title>${esc(title)}</title>`,
@@ -31,8 +33,33 @@ export function pageMeta(store, pagePath, appUrl) {
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${esc(appUrl + pagePath)}" />`,
     ...(image ? [`<meta property="og:image" content="${esc(image)}" />`, '<meta name="twitter:card" content="summary_large_image" />'] : []),
+    // "<" is escaped so nothing typed into a product can close the script tag.
+    ...(product ? [`<script type="application/ld+json">${JSON.stringify(product).replace(/</g, '\\u003c')}</script>`] : []),
   ];
   return tags.join('\n    ');
+}
+
+/**
+ * schema.org Product data, so search results can show the price and whether the lot is in stock.
+ * Ratings count real buyers' reviews only: Google's rules forbid sample or made-up reviews here.
+ */
+function productData(store, p, url, image) {
+  const ratings = store.reviews.filter((r) => r.productId === p.id && r.status === 'approved' && !r.sample).map((r) => r.rating);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name,
+    description: p.description,
+    sku: p.sku,
+    ...(image && { image }),
+    offers: {
+      '@type': 'Offer', url, price: p.price, priceCurrency: 'PHP',
+      availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+    ...(ratings.length && {
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: Math.round((ratings.reduce((s, r) => s + r, 0) / ratings.length) * 10) / 10, reviewCount: ratings.length },
+    }),
+  };
 }
 
 const PUBLIC_PAGES = ['/', '/shop', '/about', '/contact', '/appointments', '/policies/shipping', '/policies/returns', '/policies/privacy', '/policies/terms'];

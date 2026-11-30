@@ -114,3 +114,33 @@ describe('search engines', () => {
     expect(res.text).not.toMatch(/Disallow: \/shop/);
   });
 });
+
+describe('search results (structured product data)', () => {
+  const data = (html) => {
+    const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    return m && JSON.parse(m[1]);
+  };
+  const page = async (a, url) => (await request(a).get(url).set('Accept', 'text/html')).text;
+
+  it('gives each lot its price and stock, with ratings from real reviews only', async () => {
+    const { app: a, store } = await makeApp({ config: { staticDir: dist } });
+    const d = data(await page(a, '/shop/blue-rim-halfmoon-male'));
+    expect(d).toMatchObject({ '@type': 'Product', name: 'Blue Rim Halfmoon', sku: 'BH-F-001', offers: { price: 450, priceCurrency: 'PHP', availability: 'https://schema.org/InStock' } });
+    expect(d.aggregateRating).toBeUndefined(); // its reviews are samples
+
+    store.reviews.push({ id: 'rev-real', productId: 'prd-001', rating: 4, status: 'approved', sample: false, body: 'Good fish.', createdAt: new Date().toISOString() });
+    store.products.find((p) => p.id === 'prd-001').stock = 0;
+    const after = data(await page(a, '/shop/blue-rim-halfmoon-male'));
+    expect(after.aggregateRating).toEqual({ '@type': 'AggregateRating', ratingValue: 4, reviewCount: 1 });
+    expect(after.offers.availability).toBe('https://schema.org/OutOfStock');
+  });
+
+  it('cannot be broken out of by product text, and is only on lot pages', async () => {
+    const { app: a, store } = await makeApp({ config: { staticDir: dist } });
+    store.products[0].description = 'Nice </script><script>alert(1)</script>';
+    const html = await page(a, `/shop/${store.products[0].slug}`);
+    expect(html).not.toContain('<script>alert(1)');
+    expect(data(html).description).toBe('Nice </script><script>alert(1)</script>'); // still reads back correctly
+    expect(data(await page(a, '/shop'))).toBeNull();
+  });
+});
