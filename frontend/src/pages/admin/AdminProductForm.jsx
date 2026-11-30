@@ -80,6 +80,50 @@ function StockAdjust({ product, onChange }) {
   );
 }
 
+/** Shrinks a photo to at most 1200 px on its long side, as a JPEG well under the server's 1 MB limit. */
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+}
+
+function PhotoPanel({ product, onChange }) {
+  const [state, setState] = useState({ busy: false, error: null });
+  const run = async (action) => {
+    setState({ busy: true, error: null });
+    try {
+      await action();
+      setState({ busy: false, error: null });
+      onChange();
+    } catch (err) {
+      setState({ busy: false, error: err.response ? errorMessage(err) : 'That file could not be read as a photo. Try a JPEG or PNG.' });
+    }
+  };
+  const upload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // picking the same file again still uploads
+    if (file) run(async () => api.put(`/admin/products/${product.id}/photo`, await shrink(file), { headers: { 'Content-Type': 'image/jpeg' } }));
+  };
+  return (
+    <section aria-labelledby="photo-h" className="rounded-tag border border-line p-5">
+      <h2 id="photo-h" className="mb-2 font-condensed text-xl font-extrabold uppercase text-tag">Photo</h2>
+      <p className="text-sm text-mute">{product.photo ? 'Shown in the shop instead of the drawing.' : 'No photo yet: the shop shows the drawing.'} Photos are shrunk before upload.</p>
+      {state.error && <p role="alert" className="mt-3 text-sm text-bid-text">{state.error}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <label className={`${btn.ghost} cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-glass`}>
+          {state.busy ? 'Saving…' : product.photo ? 'Replace photo' : 'Upload photo'}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={state.busy} className="sr-only" />
+        </label>
+        {product.photo && (
+          <button type="button" className={btn.ghost} disabled={state.busy} onClick={() => run(() => api.delete(`/admin/products/${product.id}/photo`))}>Remove</button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function ProductEditor({ product, movements, categories, onSaved }) {
   const isNew = !product;
   const navigate = useNavigate();
@@ -116,7 +160,7 @@ function ProductEditor({ product, movements, categories, onSaved }) {
     }
   };
 
-  const preview = { ...f, type: f.type, art: f.type === 'fish' ? f.art : null, fish: f.type === 'fish' ? f.fish : null, supply: f.type === 'supply' ? f.supply : null };
+  const preview = { ...f, photo: product?.photo, type: f.type, art: f.type === 'fish' ? f.art : null, fish: f.type === 'fish' ? f.fish : null, supply: f.type === 'supply' ? f.supply : null };
   const catOptions = categories.filter((c) => c.kind === f.type).map((c) => [c.id, c.name]);
 
   return (
@@ -179,8 +223,10 @@ function ProductEditor({ product, movements, categories, onSaved }) {
           <p className="mb-2 text-sm text-mute">Preview</p>
           <div className="mx-auto w-40"><Jar product={preview} lit /></div>
         </div>
+        {isNew && <p className="text-sm text-mute">You can add a photo once the product is created.</p>}
         {!isNew && (
           <>
+            <PhotoPanel product={product} onChange={onSaved} />
             <section aria-labelledby="stock-h" className="rounded-tag border border-line p-5">
               <h2 id="stock-h" className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Stock</h2>
               <StockAdjust product={product} onChange={onSaved} />

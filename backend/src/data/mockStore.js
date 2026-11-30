@@ -24,7 +24,8 @@ const FILES = {
  * and never leak between app instances.
  */
 export function createMockStore(dir) {
-  const store = { contactMessages: [], stockMovements: [], addresses: [] };
+  // productPhotos: product id → { contentType, data (Buffer) }; product.photo holds its URL.
+  const store = { contactMessages: [], stockMovements: [], addresses: [], productPhotos: new Map() };
   for (const [key, file] of Object.entries(FILES)) {
     // Strip a UTF-8 byte-order mark: Windows editors often add one.
     let text = fs.readFileSync(path.join(dir, file), 'utf8');

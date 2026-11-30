@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { parse } from '../validate.js';
+import { photoUrl } from './catalog.js';
 
 const quoteBody = z.object({
   items: z.array(z.object({
@@ -25,7 +26,7 @@ export function quoteCart(store, input) {
     }
     if (p.stock === 0) issues.push({ productId, code: 'OUT_OF_STOCK', message: `${p.name} is sold out.`, available: 0 });
     else if (quantity > p.stock) issues.push({ productId, code: 'INSUFFICIENT_STOCK', message: `Only ${p.stock} left of ${p.name}.`, available: p.stock });
-    lines.push({ productId, slug: p.slug, name: p.name, sku: p.sku, type: p.type, art: p.art ?? null, supply: p.supply ?? null, unitPrice: p.price, quantity, lineTotal: p.price * quantity, stock: p.stock });
+    lines.push({ productId, slug: p.slug, name: p.name, sku: p.sku, type: p.type, art: p.art ?? null, supply: p.supply ?? null, photo: photoUrl(store, p.id), unitPrice: p.price, quantity, lineTotal: p.price * quantity, stock: p.stock });
   }
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
 

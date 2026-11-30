@@ -23,7 +23,7 @@ cd frontend; npm install; npm run dev
 
 Open http://localhost:5173. The frontend sends every `/api` request to the backend on port 4000, so both must be running. Demo logins are in [mock/README.md](mock/README.md).
 
-Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, addresses, products, stock, orders, payments, appointments, booking rules, refund requests, reviews, contact messages and promo codes survive restarts. Delete that folder to start over from the demo data.
+Without `DATABASE_URL`, the backend uses a local Postgres engine (PGlite) in `backend/.data/`: accounts, addresses, products, stock, orders, payments, appointments, booking rules, refund requests, reviews, contact messages, promo codes and product photos survive restarts. Delete that folder to start over from the demo data.
 
 ## Checks
 
@@ -55,7 +55,7 @@ cd frontend; npm run lint; npm run build
 - Appointments (`/appointments`): customers book **order pickup** (for a paid order that has not shipped) or a **care consultation**, pick a day and time in Manila time, and cancel or reschedule up to 12 hours before. Slots respect opening hours, closed dates, a 2-hour minimum notice and per-slot capacity; a full slot cannot be double-booked
 - Admin (`/admin`, log in as the demo admin):
   - **Orders:** search and filter, then move orders Processing → Shipped (tracking number required) → Out for delivery → Delivered. Only valid next steps are offered. Cancelling releases stock; cancelling a paid order needs a reason and marks it "Refund due"
-  - **Products:** create, edit, deactivate/reactivate, adjust stock with a reason (logged), manage categories. Products are never deleted, so past orders keep their details
+  - **Products:** create, edit, upload one photo per product (shrunk in the browser, stored in the database; the drawing shows until there is one), deactivate/reactivate, adjust stock with a reason (logged), manage categories. Products are never deleted, so past orders keep their details
   - **Appointments:** approve, decline (with a reason the customer sees), complete or cancel requests; edit opening hours, closed dates, slot length, capacity and booking rules
   - **Refunds:** approve an amount, reject with a reason, then mark the refund sent with its Xendit reference (the order becomes Refunded or Partly refunded)
   - **Reviews:** hide or restore reviews; **Inbox:** contact-form messages, reply by email and mark handled
@@ -70,7 +70,7 @@ cd frontend; npm run lint; npm run build
 
 | Integration | Status |
 | ----------- | ------ |
-| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, store details and FAQ, promo codes, couriers and fees, categories, products, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): testimonials. See "Connecting Supabase" below |
+| Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, store details and FAQ, promo codes, couriers and fees, categories, products and their photos, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): testimonials. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
 | Brevo OTP email | Code ready, key not set: demo mode shows the reset code on the page. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email |
 | Courier APIs (J&T, Lalamove, LBC) | Not connected: admins set fees on the Shipping page and add tracking numbers by hand; a tracking link pattern sends customers to the courier's own tracking page |

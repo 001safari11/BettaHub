@@ -55,8 +55,8 @@ export default function CartPage() {
                 const issue = issueFor(l.productId);
                 return (
                   <li key={l.productId} className="flex gap-5 py-5">
-                    <Link to={`/shop/${l.slug}`} className="flex size-24 shrink-0 items-center justify-center rounded-tag border border-line bg-shelf p-2" tabIndex={-1} aria-hidden="true">
-                      {l.art ? <BettaArt art={l.art} /> : <SupplyArt icon={l.supply?.icon} className="text-glass/80" />}
+                    <Link to={`/shop/${l.slug}`} className={`flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-tag border border-line bg-shelf ${l.photo ? '' : 'p-2'}`} tabIndex={-1} aria-hidden="true">
+                      {l.photo ? <img src={l.photo} alt="" className="size-full object-cover" /> : l.art ? <BettaArt art={l.art} /> : <SupplyArt icon={l.supply?.icon} className="text-glass/80" />}
                     </Link>
                     <div className="flex flex-1 flex-col gap-2">
                       <div className="flex flex-wrap justify-between gap-2">

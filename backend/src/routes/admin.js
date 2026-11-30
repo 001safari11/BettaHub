@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
@@ -6,6 +6,7 @@ import { parse, patchOf } from '../validate.js';
 import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
+import { photoUrl } from './catalog.js';
 import { cancelOrder } from '../payments/settle.js';
 import { lastCourier, orderChanged, promoTaken } from '../db/writes.js';
 
@@ -99,6 +100,14 @@ const faqBody = z.object({
   question: z.string().trim().min(5, 'Write the question (at least 5 characters).').max(200),
   answer: z.string().trim().min(5, 'Write the answer (at least 5 characters).').max(2000),
 });
+
+/** The image type from the file's first bytes, or null if it is not a JPEG, PNG or WebP. */
+export function imageType(b) {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
 
 const peso = (message) => z.number({ error: message }).int('Use whole pesos.');
 const promoBody = z.object({
@@ -244,7 +253,7 @@ export function adminRouter(store, config, writes) {
 
   router.get('/admin/products/:id', (req, res) => {
     const product = findProduct(req.params.id);
-    res.json({ product, stockMovements: store.stockMovements.filter((m) => m.productId === product.id).slice(-20).reverse() });
+    res.json({ product: { ...product, photo: photoUrl(store, product.id) }, stockMovements: store.stockMovements.filter((m) => m.productId === product.id).slice(-20).reverse() });
   });
 
   router.post('/admin/products', async (req, res) => {
@@ -292,6 +301,23 @@ export function adminRouter(store, config, writes) {
     Object.assign(product, next);
     if (movement) store.stockMovements.push(movement);
     res.json({ product });
+  });
+
+  // Product photo: the raw image bytes, already shrunk by the browser.
+  router.put('/admin/products/:id/photo', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
+    const product = findProduct(req.params.id);
+    const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null; // trust the bytes, not the header
+    if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload a JPEG, PNG or WebP photo.');
+    const at = await writes.savePhoto(product.id, contentType, req.body);
+    store.productPhotos.set(product.id, { contentType, data: req.body, at });
+    res.json({ photo: photoUrl(store, product.id) });
+  });
+
+  router.delete('/admin/products/:id/photo', async (req, res) => {
+    const product = findProduct(req.params.id);
+    await writes.deletePhoto(product.id);
+    store.productPhotos.delete(product.id);
+    res.status(204).end();
   });
 
   router.post('/admin/products/:id/stock', async (req, res) => {

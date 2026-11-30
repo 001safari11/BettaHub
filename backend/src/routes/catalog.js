@@ -33,13 +33,19 @@ export function ratingFor(store, productId) {
   return { average: Math.round((ratings.reduce((s, r) => s + r, 0) / ratings.length) * 10) / 10, count: ratings.length };
 }
 
+/** The product's photo URL, or null. ?v= changes with each upload, so browsers may cache a URL forever. */
+export function photoUrl(store, productId) {
+  const photo = store.productPhotos.get(productId);
+  return photo ? `/api/products/${productId}/photo?v=${Date.parse(photo.at)}` : null;
+}
+
 function toPublic(store, p) {
   const category = store.categories.find((c) => c.id === p.categoryId);
   return {
     id: p.id, lot: p.lot, slug: p.slug, sku: p.sku, name: p.name, type: p.type,
     price: p.price, stock: p.stock, inStock: p.stock > 0,
     featured: p.featured, bestSeller: p.bestSeller, description: p.description,
-    fish: p.fish ?? null, supply: p.supply ?? null, art: p.art ?? null,
+    fish: p.fish ?? null, supply: p.supply ?? null, art: p.art ?? null, photo: photoUrl(store, p.id),
     category: category && { id: category.id, slug: category.slug, name: category.name },
     rating: ratingFor(store, p.id),
   };
@@ -48,6 +54,13 @@ function toPublic(store, p) {
 export function catalogRouter(store) {
   const router = Router();
   const active = () => store.products.filter((p) => p.status === 'active');
+
+  router.get('/products/:id/photo', (req, res) => {
+    const photo = store.productPhotos.get(req.params.id);
+    if (!photo) throw new AppError(404, 'NOT_FOUND', 'This product has no photo.');
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache');
+    res.type(photo.contentType).send(photo.data);
+  });
 
   router.get('/categories', (_req, res) => {
     const items = store.categories.map((c) => ({

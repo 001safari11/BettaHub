@@ -45,7 +45,7 @@ export default function ProductPage() {
       <div className="mt-6 grid items-start gap-12 lg:grid-cols-[1.1fr_1fr]">
         <div className="relative rounded-tag bg-[radial-gradient(ellipse_at_50%_40%,#1a1c20,transparent_70%)] px-[12%] py-10">
           <Jar product={p} lit />
-          <div className="absolute left-4 top-4"><SampleNote>Illustration · real photos coming</SampleNote></div>
+          {!p.photo && <div className="absolute left-4 top-4"><SampleNote>Illustration · real photos coming</SampleNote></div>}
         </div>
 
         <div>

@@ -297,6 +297,17 @@ export function createWrites(db) {
       [f.id, f.topic ?? '', f.question, f.answer, Boolean(f.sample)]),
     deleteFaq: (id) => q.query('DELETE FROM faqs WHERE id = $1', [id]),
 
+    /** Saves or replaces a product's photo; returns when it was saved. */
+    async savePhoto(productId, contentType, data) {
+      const { rows: [row] } = await q.query(
+        `INSERT INTO product_photos (product_id, content_type, data) VALUES ($1, $2, $3)
+         ON CONFLICT (product_id) DO UPDATE SET content_type = $2, data = $3, updated_at = now() RETURNING updated_at`,
+        [productId, contentType, data],
+      );
+      return new Date(row.updated_at).toISOString();
+    },
+    deletePhoto: (productId) => q.query('DELETE FROM product_photos WHERE product_id = $1', [productId]),
+
     async insertPromo(c) {
       try {
         await insertPromo(q, c);
@@ -440,6 +451,8 @@ const nullWrites = {
   updateFaq: async () => {},
   deleteFaq: async () => {},
   insertPromo: async () => {},
+  savePhoto: async () => new Date().toISOString(),
+  deletePhoto: async () => {},
   updatePromo: async () => {},
   updateShippingMethod: async () => {},
   updateMessage: async () => {},
