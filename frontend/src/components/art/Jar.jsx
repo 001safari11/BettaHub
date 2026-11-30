@@ -37,27 +37,28 @@ export default function Jar({ product, lit = false, className = '' }) {
         // Fish sit in a rounded frame that tilts toward the pointer (3D); the whole photo shows, centred and never cropped.
         <div onPointerMove={tilt} onPointerLeave={untilt}
           className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border-2 bg-black shadow-[0_28px_40px_-14px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.04)] transition-[transform,border-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-glass/70' : 'border-glass/40'}`}>
-          {/* The fish wanders (swim) while beating its tail (fin-beat); each lot starts at a different point so a shelf never moves in step. */}
-          <div className="swim flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: swimDelay }}>
-            <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 0.37) % 1.7}s` }}>
-              {product.photo ? (
-                <>
-                  {/* The photo faces right; its mirror image fades in while the fish swims left. Photos are
-                      cut-outs: behind the fish a soft, glowing copy billows (silky, full fins), and the
-                      shading and water light are masked to the fish's own outline. */}
-                  {['face-r', 'face-l -scale-x-100'].map((side) => (
-                    <div key={side} className={`${side} absolute inset-0 isolate`} style={{ animationDelay: swimDelay }}>
-                      <img src={product.photo} alt="" aria-hidden="true" className="fin-billow absolute inset-0 size-full object-contain object-center"
-                        style={{ animationDelay: `-${((product.lot ?? 0) * 1.3) % 3.4}s` }} />
-                      <img src={product.photo} alt="" className="alive-photo relative size-full object-contain object-center" />
-                      <div aria-hidden="true" className="fish-shade absolute inset-0" style={fishMask} />
-                      <div aria-hidden="true" className="fish-caustics absolute inset-0" style={fishMask} />
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className={`w-[92%] ${dim}`} />
-              )}
+          {/* The fish swims (swim), swings round at the walls (fish-turn) and beats its tail (fin-beat); each lot starts at a different point so a shelf never moves in step. */}
+          <div className="swim flex size-full items-center justify-center [perspective:1400px]" style={{ animationDelay: swimDelay }}>
+            <div className="fish-turn flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: swimDelay }}>
+              <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 0.37) % 1.7}s` }}>
+                {product.photo ? (
+                  <>
+                    {/* The photo faces right; its mirror image takes over mid-turn while the fish swims left. Photos are
+                        cut-outs: behind the fish a soft, glowing copy billows (silky, full fins), and the
+                        shading is masked to the fish's own outline. */}
+                    {['face-r', 'face-l -scale-x-100'].map((side) => (
+                      <div key={side} className={`${side} absolute inset-0 isolate`} style={{ animationDelay: swimDelay }}>
+                        <img src={product.photo} alt="" aria-hidden="true" className="fin-billow absolute inset-0 size-full object-contain object-center"
+                          style={{ animationDelay: `-${((product.lot ?? 0) * 1.3) % 3.4}s` }} />
+                        <img src={product.photo} alt="" className="alive-photo relative size-full object-contain object-center" />
+                        <div aria-hidden="true" className="fish-shade absolute inset-0" style={fishMask} />
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className={`w-[92%] ${dim}`} />
+                )}
+              </div>
             </div>
           </div>
           {/* Glass glare across the frame. */}
