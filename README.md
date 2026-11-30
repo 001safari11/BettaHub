@@ -63,6 +63,7 @@ cd frontend; npm run lint; npm run build
   - **Promos:** add promo codes (percent or pesos off, optional minimum subtotal) and edit or switch them off. Codes are never deleted, so past orders keep them; changes apply to new orders only
   - **Store:** edit the shop's name, tagline, email, phone, address, opening hours and Facebook / Instagram / TikTok links (footer, contact page and chat use them), and add, edit or delete FAQ answers. Starter details and answers are marked as placeholders / samples until edited
   - **Customers** with order counts and paid totals; **Payments** across all orders, including any held as "Needs review"
+- Link previews: a shared lot link (Facebook, Messenger) shows that lot's name, price, tail, sex, description and photo; the server writes these tags into the page, since previews never run the app
 - About, contact form, FAQ, policies, footer
 - Chat on every shop page (and "Start chat" on the Contact page): a demo assistant answers from the FAQ, opening hours, contact details and delivery fees, links to orders, bookings and refunds, and offers to pass anything else to the team as a contact message
 

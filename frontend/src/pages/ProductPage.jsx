@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { useApi } from '../lib/useApi.js';
@@ -10,11 +10,21 @@ import { specRows, StockLine } from '../components/LotTag.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, QuantityStepper, SampleNote, Stars } from '../components/ui.jsx';
 import ReviewForm from '../components/ReviewForm.jsx';
 
+const DEFAULT_TITLE = 'BettaHub — Live bettas, lot by lot'; // as in index.html
+
 export default function ProductPage() {
   const { slug } = useParams();
   const { data, loading, error, status, reload } = useApi(`/products/${slug}`);
   const { add } = useCart();
   const [qty, setQty] = useState(1);
+  const name = data?.product?.name;
+  const lot = data?.product?.lot;
+  // The server sends this title for a direct visit (link previews); keep it right when browsing between pages.
+  useEffect(() => {
+    if (!name) return undefined;
+    document.title = `${name} · Lot ${String(lot).padStart(3, '0')} · BettaHub`;
+    return () => { document.title = DEFAULT_TITLE; };
+  }, [name, lot]);
 
   if (loading && !data) return <LoadingBlock label="Lighting the jar" />;
   if (status === 404) {

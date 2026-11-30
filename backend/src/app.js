@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
@@ -7,6 +8,7 @@ import { errorHandler, notFound } from './errors.js';
 import { createMailer } from './mail/mailer.js';
 import { createOrderNotifier } from './mail/orderEmails.js';
 import { createWrites } from './db/writes.js';
+import { pageMeta, withPageMeta } from './pageMeta.js';
 import { catalogRouter } from './routes/catalog.js';
 import { cartRouter } from './routes/cart.js';
 import { authRouter } from './routes/auth.js';
@@ -57,11 +59,13 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     // Built files have hashed names, so they can be cached for good; a missing one is a plain 404.
     app.use('/assets', express.static(path.join(config.staticDir, 'assets'), { immutable: true, maxAge: '1y' }), notFound);
     app.use(express.static(config.staticDir, { index: false }));
-    const indexHtml = path.join(config.staticDir, 'index.html');
-    // Any other page address (/shop/…, /account/…) loads the app, which routes in the browser.
+    let indexHtml; // read once: it only changes with a new deploy, which restarts the server
+    // Any other page address (/shop/…, /account/…) loads the app, which routes in the browser,
+    // with that page's own title and link-preview tags for Facebook and Messenger.
     app.get(/^(?!\/api\/).*/, (req, res, next) => {
       if (!req.accepts('html')) return next();
-      res.set('Cache-Control', 'no-cache').sendFile(indexHtml);
+      indexHtml ??= fs.readFileSync(path.join(config.staticDir, 'index.html'), 'utf8');
+      res.set('Cache-Control', 'no-cache').type('html').send(withPageMeta(indexHtml, pageMeta(store, req.path, config.appUrl)));
     });
   }
 

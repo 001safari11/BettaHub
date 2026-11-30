@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
-import { makeApp } from './helpers.js';
+import { asAdmin, makeApp } from './helpers.js';
 
 // A stand-in for frontend/dist: the real build is not needed to test how it is served.
 let dist;
 beforeAll(() => {
   dist = fs.mkdtempSync(path.join(os.tmpdir(), 'bettahub-dist-'));
   fs.mkdirSync(path.join(dist, 'assets'));
-  fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>BettaHub</title><div id="root"></div>');
+  fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><html><head>\n<meta name="description" content="Generic" />\n<title>BettaHub</title>\n</head><body><div id="root"></div></body></html>');
   fs.writeFileSync(path.join(dist, 'assets', 'app-abc123.js'), 'console.log(1)');
 });
 
@@ -48,5 +48,45 @@ describe('serving the built frontend from the API', () => {
   it('keeps the API working alongside', async () => {
     const res = await request(await app()).get('/api/health');
     expect(res.body.status).toBe('ok');
+  });
+});
+
+describe('link previews (Facebook, Messenger)', () => {
+  const head = (html) => html.slice(0, html.indexOf('</head>'));
+  const meta = (html, prop) => head(html).match(new RegExp(`property="${prop}" content="([^"]*)"`))?.[1];
+  const page = async (a, url) => (await request(a).get(url).set('Accept', 'text/html')).text;
+
+  it("gives a shared lot its own title, price and description, with one title and description in the page", async () => {
+    const html = await page(await app(), '/shop/blue-rim-halfmoon-male');
+    expect(meta(html, 'og:title')).toBe('Blue Rim Halfmoon · Lot 001 · BettaHub');
+    expect(meta(html, 'og:description')).toMatch(/^₱450 · Halfmoon · Male\. A steady, full-finned halfmoon/);
+    expect(meta(html, 'og:url')).toBe('http://localhost:5173/shop/blue-rim-halfmoon-male');
+    expect(meta(html, 'og:image')).toBeUndefined(); // no photo yet
+    expect(head(html).match(/<title>/g)).toHaveLength(1);
+    expect(head(html).match(/name="description"/g)).toHaveLength(1);
+    expect(html).toContain('<div id="root">');
+  });
+
+  it("uses the lot's photo as the preview image, as a full address", async () => {
+    const { app: a } = await makeApp({ config: { staticDir: dist } });
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
+    const up = await request(a).put('/api/admin/products/prd-001/photo').set('Authorization', `Bearer ${await asAdmin(a)}`).set('Content-Type', 'image/jpeg').send(jpeg);
+    expect(meta(await page(a, '/shop/blue-rim-halfmoon-male'), 'og:image')).toBe(`http://localhost:5173${up.body.photo}`);
+  });
+
+  it('escapes what admins typed, so it cannot break out of the tag', async () => {
+    const { app: a, store } = await makeApp({ config: { staticDir: dist } });
+    store.products[0].name = 'Fish "x" <script>alert(1)</script>';
+    const html = await page(a, `/shop/${store.products[0].slug}`);
+    expect(head(html)).not.toContain('<script>');
+    expect(meta(html, 'og:title')).toContain('Fish &quot;x&quot; &lt;script&gt;');
+  });
+
+  it('falls back to the shop itself for other pages and unknown or hidden lots', async () => {
+    const { app: a, store } = await makeApp({ config: { staticDir: dist } });
+    store.products.find((p) => p.slug === 'black-samurai-plakat-male').status = 'inactive';
+    for (const url of ['/', '/shop/no-such-fish', '/shop/black-samurai-plakat-male']) {
+      expect(meta(await page(a, url), 'og:title'), url).toBe('BettaHub — Live bettas, lot by lot');
+    }
   });
 });
