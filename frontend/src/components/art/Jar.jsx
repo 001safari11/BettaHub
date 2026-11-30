@@ -38,13 +38,18 @@ export default function Jar({ product, lit = false, className = '' }) {
           className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border-2 bg-black shadow-[0_28px_40px_-14px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.04)] transition-[transform,border-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-glass/70' : 'border-glass/40'}`}>
           {/* The fish wanders (swim) while beating its tail (fin-beat); each lot starts at a different point so a shelf never moves in step. */}
           <div className="swim flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: swimDelay }}>
-            <div className="fin-beat relative isolate flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 0.37) % 1.7}s` }}>
+            <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 0.37) % 1.7}s` }}>
               {product.photo ? (
                 <>
-                  {/* The photo faces right; its mirror image fades in while the fish swims left. */}
-                  <img src={product.photo} alt="" className="face-r alive-photo absolute inset-0 size-full object-contain object-center" style={{ animationDelay: swimDelay }} />
-                  <img src={product.photo} alt="" className="face-l alive-photo absolute inset-0 size-full -scale-x-100 object-contain object-center" style={{ animationDelay: swimDelay }} />
-                  <div aria-hidden="true" className="fish-shade absolute inset-0" />
+                  {/* The photo faces right; its mirror image fades in while the fish swims left. Photos are
+                      cut-outs, so the shading is masked to the fish's own outline. */}
+                  {['face-r', 'face-l -scale-x-100'].map((side) => (
+                    <div key={side} className={`${side} absolute inset-0 isolate`} style={{ animationDelay: swimDelay }}>
+                      <img src={product.photo} alt="" className="alive-photo size-full object-contain object-center" />
+                      <div aria-hidden="true" className="fish-shade absolute inset-0"
+                        style={{ maskImage: `url("${product.photo}")`, maskSize: 'contain', maskPosition: 'center', maskRepeat: 'no-repeat' }} />
+                    </div>
+                  ))}
                 </>
               ) : (
                 <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className={`w-[92%] ${dim}`} />
