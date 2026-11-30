@@ -18,9 +18,9 @@ export default function SlotPicker({ type, value, onChange }) {
 
   return (
     <div className="space-y-5">
-      <fieldset>
+      <fieldset className="min-w-0">{/* a fieldset otherwise widens to its content, so the day row could not scroll */}
         <legend className="mb-2 text-sm font-semibold text-tag">Day</legend>
-        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        <div className="relative flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">{/* relative: keeps the screen-reader labels inside the scroll area */}
           {days.data.days.map((d) => {
             const { weekday, day, month } = shopDay(d.date);
             const bookable = d.available > 0;
