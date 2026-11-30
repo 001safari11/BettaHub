@@ -36,7 +36,7 @@ export default function Jar({ product, lit = false, className = '' }) {
         <div onPointerMove={tilt} onPointerLeave={untilt}
           className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl [perspective:700px] border-2 bg-black shadow-[0_28px_40px_-14px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.04)] transition-[transform,border-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-glass/70' : 'border-glass/40'}`}>
           {/* The fish swims; each lot starts at a different point so a shelf never moves in step. */}
-          <div className="swim flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 1.7) % 7}s` }}>
+          <div className="swim flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 3.7) % 16}s` }}>
             {product.photo ? (
               <img src={product.photo} alt="" className="size-full object-contain object-center" />
             ) : (

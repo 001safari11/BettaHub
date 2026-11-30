@@ -78,17 +78,22 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A fish drifting in its frame: sways side to side, rises and sinks, and turns slightly in 3D.
-   Scaled a little so the drift never pushes the photo past the frame edge. */
+/* A fish swimming laps of its frame: top-left, top-right, bottom-right, bottom-left, with a
+   slight 3D turn and tilt on each leg. At 64% size, a 17% move reaches each corner without
+   leaving the frame (translate % is of the frame, since the swimmer fills it before scaling). */
 @keyframes swim {
-  0%, 100% { transform: translate(-3%, 1%) rotate(-1.5deg) rotateY(-10deg) scale(0.92); }
-  25% { transform: translate(0, -2.5%) rotate(0deg) rotateY(0deg) scale(0.94); }
-  50% { transform: translate(3%, 0.5%) rotate(1.5deg) rotateY(10deg) scale(0.92); }
-  75% { transform: translate(0, 2.5%) rotate(0deg) rotateY(0deg) scale(0.93); }
+  0%, 100% { transform: translate(-17%, -14.5%) rotateY(-14deg) rotate(-3deg) scale(0.64); }
+  12% { transform: translate(0%, -15%) rotateY(0deg) rotate(1deg) scale(0.66); }
+  25% { transform: translate(17%, -14.5%) rotateY(14deg) rotate(3deg) scale(0.64); }
+  37% { transform: translate(15%, 0%) rotateY(8deg) rotate(4deg) scale(0.65); }
+  50% { transform: translate(17%, 14.5%) rotateY(14deg) rotate(2deg) scale(0.64); }
+  62% { transform: translate(0%, 15%) rotateY(0deg) rotate(-1deg) scale(0.66); }
+  75% { transform: translate(-17%, 14.5%) rotateY(-14deg) rotate(-3deg) scale(0.64); }
+  87% { transform: translate(-15%, 0%) rotateY(-8deg) rotate(-4deg) scale(0.65); }
 }
 
 @utility swim {
-  animation: swim 7s ease-in-out infinite;
+  animation: swim 16s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
