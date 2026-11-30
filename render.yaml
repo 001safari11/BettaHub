@@ -6,6 +6,7 @@ services:
     name: bettahub
     runtime: node
     plan: free
+    region: singapore # nearest Render region to the Philippines and to the Supabase database (Mumbai)
     buildCommand: npm run build
     # Applies new database migrations, then starts the server.
     startCommand: npm start
