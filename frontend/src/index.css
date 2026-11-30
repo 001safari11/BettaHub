@@ -85,6 +85,7 @@
      cross-fade from the right-facing photo to its mirror image, on the same 26-second clock;
    - fin-beat: a quick tail-beat and breath: the body bends, swells and flexes slightly in 3D;
    - fish-shade: light along the back and shadow on the belly, so the body reads as rounded;
+   - fin-billow and fish-caustics: soft, glowing fins that swell and settle, and drifting water light;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
    Every photo is stored facing right. At 60% size the fish stays inside the frame. */
 @keyframes swim {
@@ -149,12 +150,39 @@
   pointer-events: none;
 }
 
+/* Silky, full fins: a blurred, brighter copy behind the fish swells and settles like fins filling with water. */
+@keyframes fin-billow {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.04, 1.06); opacity: 0.5; }
+}
+
+@utility fin-billow {
+  animation: fin-billow 3.4s ease-in-out infinite;
+  filter: blur(6px) saturate(1.5) brightness(1.3);
+  pointer-events: none;
+}
+
+/* Water light: faint bands of light drifting across the fish, as through an aquarium's surface. */
+@keyframes caustics {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 230px 0, -160px 120px; }
+}
+
+@utility fish-caustics {
+  background-image:
+    repeating-linear-gradient(112deg, transparent 0 18px, rgb(255 255 255 / 0.2) 23px, transparent 30px),
+    repeating-linear-gradient(28deg, transparent 0 26px, rgb(255 255 255 / 0.12) 31px, transparent 38px);
+  mix-blend-mode: overlay;
+  animation: caustics 11s linear infinite;
+  pointer-events: none;
+}
+
 @utility alive-photo {
   filter: url(#alive);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .swim, .fin-beat, .face-r, .face-l { animation: none !important; }
+  .swim, .fin-beat, .face-r, .face-l, .fin-billow, .fish-caustics { animation: none !important; }
   .alive-photo { filter: url(#deep-black); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

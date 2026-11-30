@@ -21,7 +21,8 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
  */
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
-  const swimDelay = `-${((product.lot ?? 0) * 5.3) % 26}s`; // each lot starts at a different point so a shelf never moves in step
+  const fishMask = product.photo && { maskImage: `url("${product.photo}")`, maskSize: 'contain', maskPosition: 'center', maskRepeat: 'no-repeat' };
+  const swimDelay =`-${((product.lot ?? 0) * 5.3) % 26}s`; // each lot starts at a different point so a shelf never moves in step
   const dim = `transition-[filter,opacity] duration-700 ${lit ? 'opacity-100 brightness-110' : 'opacity-70 brightness-[0.6]'}`;
   return (
     <div className={`relative aspect-[4/5] ${className}`}>
@@ -42,12 +43,15 @@ export default function Jar({ product, lit = false, className = '' }) {
               {product.photo ? (
                 <>
                   {/* The photo faces right; its mirror image fades in while the fish swims left. Photos are
-                      cut-outs, so the shading is masked to the fish's own outline. */}
+                      cut-outs: behind the fish a soft, glowing copy billows (silky, full fins), and the
+                      shading and water light are masked to the fish's own outline. */}
                   {['face-r', 'face-l -scale-x-100'].map((side) => (
                     <div key={side} className={`${side} absolute inset-0 isolate`} style={{ animationDelay: swimDelay }}>
-                      <img src={product.photo} alt="" className="alive-photo size-full object-contain object-center" />
-                      <div aria-hidden="true" className="fish-shade absolute inset-0"
-                        style={{ maskImage: `url("${product.photo}")`, maskSize: 'contain', maskPosition: 'center', maskRepeat: 'no-repeat' }} />
+                      <img src={product.photo} alt="" aria-hidden="true" className="fin-billow absolute inset-0 size-full object-contain object-center"
+                        style={{ animationDelay: `-${((product.lot ?? 0) * 1.3) % 3.4}s` }} />
+                      <img src={product.photo} alt="" className="alive-photo relative size-full object-contain object-center" />
+                      <div aria-hidden="true" className="fish-shade absolute inset-0" style={fishMask} />
+                      <div aria-hidden="true" className="fish-caustics absolute inset-0" style={fishMask} />
                     </div>
                   ))}
                 </>
