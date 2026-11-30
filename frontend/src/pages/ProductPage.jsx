@@ -94,7 +94,7 @@ export default function ProductPage() {
             {!p.inStock && <p className="mt-5 font-semibold">Sold out. New spawns are listed as new lots in the shop.</p>}
           </div>
 
-          <p className="mt-6 max-w-prose text-lg leading-relaxed text-glass">{p.description}</p>
+          <Description text={p.description} />
           <ul className="mt-6 space-y-3 text-mute">
             <li className="flex gap-3"><Truck className="size-5 shrink-0" aria-hidden="true" />Choose Lalamove, J&T Express or LBC at checkout. Fees are shown before you pay.</li>
             {p.type === 'fish' && <li className="flex gap-3"><ShieldCheck className="size-5 shrink-0 text-ok" aria-hidden="true" /><span>Live arrival guarantee. <Link to="/policies/returns" className={btn.link}>How it works</Link></span></li>}
@@ -130,6 +130,35 @@ export default function ProductPage() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/**
+ * The product description: paragraphs split on blank lines, and lines written "Label: value"
+ * (a fish profile such as "Tail shape: halfmoon") shown as a list of facts.
+ */
+function Description({ text }) {
+  if (!text) return null;
+  return (
+    <div className="mt-6 max-w-prose space-y-4">
+      {text.split(/\n\s*\n/).map((block, i) => {
+        const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+        const facts = lines.map((l) => l.match(/^([^:]{2,30}):\s+(.+)$/));
+        if (facts.every(Boolean)) {
+          return (
+            <dl key={i} className="divide-y divide-line rounded-tag border border-line">
+              {facts.map(([, label, value]) => (
+                <div key={label} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-4">
+                  <dt className="text-sm font-semibold uppercase tracking-wide text-mute">{label}</dt>
+                  <dd className="text-glass">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          );
+        }
+        return <p key={i} className="text-lg leading-relaxed text-glass">{lines.join(' ')}</p>;
+      })}
     </div>
   );
 }

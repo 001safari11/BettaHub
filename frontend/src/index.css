@@ -78,20 +78,33 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A live fish, built from three layers that move at different speeds so it never looks mechanical:
-   - swim: a slow wander round the frame, gliding, rising and sinking, nose tipping as it climbs or dives;
+/* A live fish, built from three layers moving at different speeds so it never looks mechanical:
+   - swim: head first across the frame at different depths, slowing and turning round at each wall
+     (every photo is stored facing right, so scaleX -1 faces it left), pausing to hover now and then,
+     the nose tipping up when it climbs and down when it dives;
    - fin-beat: a quick tail-beat and breath (a slight bend and swell of the body);
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
-   No 3D spin: a flat photo turned edge-on looks like paper. At about two-thirds size it stays inside the frame, tail-beat included. */
+   At 60% size it stays inside the frame. A turn shows the fish nose-on (narrow) for a moment, as a real one does. */
 @keyframes swim {
-  0%, 100% { transform: translate(-7%, -10%) rotate(-3deg) scale(0.66); }
-  14% { transform: translate(3%, -13%) rotate(2deg) scale(0.67); }
-  27% { transform: translate(9%, -4%) rotate(4deg) scale(0.65); }
-  40% { transform: translate(5%, 7%) rotate(1deg) scale(0.66); }
-  50% { transform: translate(-1%, 12%) rotate(-2deg) scale(0.67); }
-  62% { transform: translate(-8%, 9%) rotate(-4deg) scale(0.65); }
-  76% { transform: translate(-10%, 0%) rotate(-2deg) scale(0.66); }
-  88% { transform: translate(-6%, -6%) rotate(1deg) scale(0.67); }
+  0% { transform: translate(-14%, -8%) rotate(-2deg) scale(0.600, 0.6); }
+  9% { transform: translate(-1%, -5%) rotate(3deg) scale(0.600, 0.6); }
+  19% { transform: translate(13%, -10%) rotate(-4deg) scale(0.600, 0.6); }
+  21.5% { transform: translate(15%, -7%) rotate(0deg) scale(0.090, 0.63); }
+  24% { transform: translate(13%, -4%) rotate(-2deg) scale(-0.600, 0.6); }
+  33% { transform: translate(3%, 3%) rotate(-4deg) scale(-0.600, 0.6); }
+  45% { transform: translate(-13%, 9%) rotate(-3deg) scale(-0.600, 0.6); }
+  49% { transform: translate(-14%, 10%) rotate(0deg) scale(-0.600, 0.6); }
+  53% { transform: translate(-14%, 8%) rotate(2deg) scale(-0.600, 0.6); }
+  55.5% { transform: translate(-15%, 10%) rotate(0deg) scale(-0.090, 0.63); }
+  58% { transform: translate(-13%, 12%) rotate(0deg) scale(0.600, 0.6); }
+  67% { transform: translate(0%, 13%) rotate(2deg) scale(0.600, 0.6); }
+  77% { transform: translate(13%, 6%) rotate(-5deg) scale(0.600, 0.6); }
+  79.5% { transform: translate(15%, 4%) rotate(0deg) scale(0.090, 0.63); }
+  82% { transform: translate(13%, 2%) rotate(0deg) scale(-0.600, 0.6); }
+  91% { transform: translate(-4%, -6%) rotate(4deg) scale(-0.600, 0.6); }
+  96% { transform: translate(-13%, -9%) rotate(2deg) scale(-0.600, 0.6); }
+  98% { transform: translate(-15%, -9%) rotate(0deg) scale(-0.090, 0.63); }
+  100% { transform: translate(-14%, -8%) rotate(-2deg) scale(0.600, 0.6); }
 }
 
 @keyframes fin-beat {
@@ -100,7 +113,7 @@
 }
 
 @utility swim {
-  animation: swim 24s ease-in-out infinite;
+  animation: swim 26s ease-in-out infinite;
 }
 
 @utility fin-beat {
