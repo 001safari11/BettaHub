@@ -16,7 +16,9 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      - key: DATABASE_URL # Supabase > Connect > Session pooler connection string, with the password
+      - key: DATABASE_URL # Supabase > Connect > Session pooler string, without ":[YOUR-PASSWORD]"
+        sync: false
+      - key: PGPASSWORD # the Supabase database password alone; the pg driver adds it to DATABASE_URL
         sync: false
       - key: JWT_SECRET
         generateValue: true
