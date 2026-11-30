@@ -78,7 +78,21 @@
   to { opacity: 1; filter: none; }
 }
 
+/* A fish drifting in its frame: sways side to side, rises and sinks, and turns slightly in 3D.
+   Scaled a little so the drift never pushes the photo past the frame edge. */
+@keyframes swim {
+  0%, 100% { transform: translate(-3%, 1%) rotate(-1.5deg) rotateY(-10deg) scale(0.92); }
+  25% { transform: translate(0, -2.5%) rotate(0deg) rotateY(0deg) scale(0.94); }
+  50% { transform: translate(3%, 0.5%) rotate(1.5deg) rotateY(10deg) scale(0.92); }
+  75% { transform: translate(0, 2.5%) rotate(0deg) rotateY(0deg) scale(0.93); }
+}
+
+@utility swim {
+  animation: swim 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .swim { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
