@@ -29,6 +29,13 @@ describe('pg transaction failures', () => {
     await expect(db.transaction(async () => { throw new Error('nope'); })).rejects.toThrow('nope');
     expect(client.released).toBe(true);
   });
+
+  it('rejects a bad DATABASE_URL without printing it (it may be the bare password)', () => {
+    let err;
+    try { createPgDb('s3cret-Pa55'); } catch (e) { err = e; }
+    expect(err.message).toMatch(/not a valid connection string/);
+    expect(JSON.stringify({ ...err, message: err.message })).not.toContain('s3cret-Pa55');
+  });
 });
 
 describe('line totals', () => {

@@ -5,6 +5,10 @@ import pg from 'pg';
  * Production uses a pg Pool; tests use PGlite through the same interface.
  */
 export function createPgDb(connectionString, { pool: given } = {}) {
+  // Checked here because URL's own error repeats the input, which would print the password in the logs.
+  if (!URL.canParse(connectionString)) {
+    throw new Error('DATABASE_URL is not a valid connection string. It should look like postgresql://USER:PASSWORD@HOST:5432/postgres');
+  }
   const host = new URL(connectionString).hostname;
   // Supabase's pooler presents a certificate chain Node does not trust by default.
   const ssl = /supabase\.(co|com)$/.test(host) ? { rejectUnauthorized: false } : undefined;
