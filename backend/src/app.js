@@ -8,7 +8,7 @@ import { errorHandler, notFound } from './errors.js';
 import { createMailer } from './mail/mailer.js';
 import { createOrderNotifier } from './mail/orderEmails.js';
 import { createWrites } from './db/writes.js';
-import { pageMeta, withPageMeta } from './pageMeta.js';
+import { pageMeta, robotsTxt, sitemapXml, withPageMeta } from './pageMeta.js';
 import { catalogRouter } from './routes/catalog.js';
 import { cartRouter } from './routes/cart.js';
 import { authRouter } from './routes/auth.js';
@@ -59,6 +59,8 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     // Built files have hashed names, so they can be cached for good; a missing one is a plain 404.
     app.use('/assets', express.static(path.join(config.staticDir, 'assets'), { immutable: true, maxAge: '1y' }), notFound);
     app.use(express.static(config.staticDir, { index: false }));
+    app.get('/robots.txt', (_req, res) => res.type('text/plain').send(robotsTxt(config.appUrl)));
+    app.get('/sitemap.xml', (_req, res) => res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(sitemapXml(store, config.appUrl)));
     let indexHtml; // read once: it only changes with a new deploy, which restarts the server
     // Any other page address (/shop/…, /account/…) loads the app, which routes in the browser,
     // with that page's own title and link-preview tags for Facebook and Messenger.

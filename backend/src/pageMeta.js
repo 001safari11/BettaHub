@@ -35,6 +35,18 @@ export function pageMeta(store, pagePath, appUrl) {
   return tags.join('\n    ');
 }
 
+const PUBLIC_PAGES = ['/', '/shop', '/about', '/contact', '/appointments', '/policies/shipping', '/policies/returns', '/policies/privacy', '/policies/terms'];
+
+/** Every public page and every lot on sale, so search engines can find lots nobody has linked to yet. */
+export function sitemapXml(store, appUrl) {
+  const lots = store.products.filter((p) => p.status === 'active').sort((a, b) => a.lot - b.lot).map((p) => `/shop/${p.slug}`);
+  const urls = [...PUBLIC_PAGES, ...lots].map((u) => `  <url><loc>${esc(appUrl + u)}</loc></url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+/** Keeps crawlers out of accounts, checkout, payment and admin pages, and points them at the sitemap. */
+export const robotsTxt = (appUrl) => ['User-agent: *', ...['/api/', '/admin', '/account', '/cart', '/checkout', '/pay/', '/login', '/signup', '/forgot-password'].map((p) => `Disallow: ${p}`), '', `Sitemap: ${appUrl}/sitemap.xml`, ''].join('\n');
+
 /** index.html with its <title> and description replaced by the page's own tags. */
 export function withPageMeta(html, meta) {
   return html

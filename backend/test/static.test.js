@@ -90,3 +90,27 @@ describe('link previews (Facebook, Messenger)', () => {
     }
   });
 });
+
+describe('search engines', () => {
+  it('lists every public page and every lot on sale in the sitemap, and nothing private', async () => {
+    const { app: a, store } = await makeApp({ config: { staticDir: dist } });
+    store.products.find((p) => p.slug === 'black-samurai-plakat-male').status = 'inactive';
+    const res = await request(a).get('/sitemap.xml');
+    expect(res.headers['content-type']).toMatch(/application\/xml/);
+    const locs = [...res.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toContain('http://localhost:5173/shop/blue-rim-halfmoon-male');
+    expect(locs).toContain('http://localhost:5173/policies/returns');
+    expect(locs).not.toContain('http://localhost:5173/shop/black-samurai-plakat-male'); // hidden
+    expect(locs.filter((u) => u.includes('/shop/'))).toHaveLength(store.products.filter((p) => p.status === 'active').length);
+    expect(locs.some((u) => /admin|account|checkout/.test(u))).toBe(false);
+  });
+
+  it('keeps crawlers out of private pages and points them at the sitemap', async () => {
+    const res = await request(await app()).get('/robots.txt');
+    expect(res.headers['content-type']).toMatch(/text\/plain/);
+    expect(res.text).toContain('Disallow: /admin');
+    expect(res.text).toContain('Disallow: /account');
+    expect(res.text).toContain('Sitemap: http://localhost:5173/sitemap.xml');
+    expect(res.text).not.toMatch(/Disallow: \/shop/);
+  });
+});
