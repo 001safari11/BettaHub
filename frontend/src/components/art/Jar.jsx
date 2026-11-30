@@ -22,7 +22,7 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
   const fishMask = product.photo && { maskImage: `url("${product.photo}")`, maskSize: 'contain', maskPosition: 'center', maskRepeat: 'no-repeat' };
-  const swimDelay =`-${((product.lot ?? 0) * 7.7) % 48}s`; // each lot starts at a different point so a shelf never moves in step
+  const swimDelay =`-${((product.lot ?? 0) * 7.7) % 40}s`; // each lot starts at a different point so a shelf never moves in step
   const dim = `transition-[filter,opacity] duration-700 ${lit ? 'opacity-100 brightness-110' : 'opacity-70 brightness-[0.6]'}`;
   return (
     <div className={`relative aspect-[4/5] ${className}`}>
@@ -50,7 +50,10 @@ export default function Jar({ product, lit = false, className = '' }) {
                       <div key={side} className={`${side} absolute inset-0 isolate`} style={{ animationDelay: swimDelay }}>
                         <img src={product.photo} alt="" aria-hidden="true" className="fin-billow absolute inset-0 size-full object-contain object-center"
                           style={{ animationDelay: `-${((product.lot ?? 0) * 1.7) % 4.6}s` }} />
-                        <img src={product.photo} alt="" className="alive-photo relative size-full object-contain object-center" />
+                        {/* The fish in two halves blended at the body joint: the tail half swings, the head leads. */}
+                        <img src={product.photo} alt="" aria-hidden="true" className="tail-wag alive-photo absolute inset-0 size-full object-contain object-center"
+                          style={{ animationDelay: `-${((product.lot ?? 0) * 0.61) % 1.8}s` }} />
+                        <img src={product.photo} alt="" className="fish-front alive-photo relative size-full object-contain object-center" />
                         <div aria-hidden="true" className="fish-shade absolute inset-0" style={fishMask} />
                       </div>
                     ))}
