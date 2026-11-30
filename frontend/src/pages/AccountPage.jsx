@@ -6,6 +6,7 @@ import { dateShort, peso, REFUND_STATUS } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import AccountDetails from '../components/AccountDetails.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
+import { useDemo } from '../lib/useDemo.js';
 
 function RefundsAndReviews() {
   const refunds = useApi('/account/refunds');
@@ -90,6 +91,7 @@ function Payments() {
 }
 
 export default function AccountPage() {
+  const demo = useDemo();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { data, loading, error, reload } = useApi('/account/orders');
@@ -126,7 +128,7 @@ export default function AccountPage() {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm text-mute">BH-1001 and BH-1002 are sample orders.</p>
+          {demo && <p className="mt-3 text-sm text-mute">BH-1001 and BH-1002 are sample orders.</p>}
         </div>
       </section>
 

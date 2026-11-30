@@ -5,6 +5,7 @@ import { useApi } from '../lib/useApi.js';
 import { SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import ProductLot from '../components/ProductLot.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle, SampleNote } from '../components/ui.jsx';
+import { useDemo } from '../lib/useDemo.js';
 
 const SORTS = [
   ['lot', 'Lot number'],
@@ -26,6 +27,7 @@ function Radio({ name, value, current, onChange, children }) {
 }
 
 export default function ShopPage() {
+  const demo = useDemo();
   const [params, setParams] = useSearchParams();
   const [term, setTerm] = useState(params.get('search') ?? '');
   const [showFilters, setShowFilters] = useState(false);
@@ -113,7 +115,7 @@ export default function ShopPage() {
               </button>
             ))}
             {active.length > 1 && <button type="button" onClick={clearAll} className={`${btn.link} text-sm`}>Clear all</button>}
-            <span className="ml-auto"><SampleNote>Sample listings</SampleNote></span>
+            {demo && <span className="ml-auto"><SampleNote>Sample listings</SampleNote></span>}
           </div>
 
           {loading && <LoadingBlock label="Loading lots" />}

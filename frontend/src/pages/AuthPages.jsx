@@ -4,6 +4,7 @@ import { Info } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { btn, ErrorBlock, Field, PasswordField } from '../components/ui.jsx';
+import { useDemo } from '../lib/useDemo.js';
 
 function AuthShell({ title, sub, children, footer }) {
   return (
@@ -17,6 +18,7 @@ function AuthShell({ title, sub, children, footer }) {
 }
 
 export function LoginPage() {
+  const demo = useDemo();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -55,7 +57,7 @@ export function LoginPage() {
           <Link to="/forgot-password" className={`${btn.link} text-sm`}>Forgot password?</Link>
         </div>
       </form>
-      <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>
+      {demo && <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>}
     </AuthShell>
   );
 }

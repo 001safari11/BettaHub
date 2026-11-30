@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
 import { useApi } from '../lib/useApi.js';
+import { useDemo } from '../lib/useDemo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { peso } from '../lib/format.js';
 import JarLine from '../components/JarLine.jsx';
@@ -33,7 +34,10 @@ function Section({ title, sub, action, children, id }) {
 }
 
 function Hero() {
-  const { data, loading, error, reload } = useApi('/products', { featured: 'true', type: 'fish', limit: 7 });
+  const featured = useApi('/products', { featured: 'true', type: 'fish', limit: 7 });
+  // No fish marked featured yet: the shelf shows the newest fish instead of standing empty.
+  const newest = useApi(featured.data?.items.length === 0 ? '/products' : null, { type: 'fish', sort: 'newest', limit: 7 });
+  const { data, loading, error, reload } = featured.data?.items.length === 0 ? newest : featured;
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
@@ -63,6 +67,7 @@ function Hero() {
 
 function BestSellers() {
   const { data, loading, error, reload } = useApi('/products', { bestSeller: 'true', sort: 'best-selling', limit: 4 });
+  if (data?.items.length === 0) return null; // nothing marked best seller yet: no empty heading
   return (
     <Section title="Moving fastest" sub="The lots and supplies people reorder most." action={<Link to="/shop?sort=best-selling" className={btn.link}>See all best sellers</Link>}>
       {loading && <LoadingBlock />}
@@ -96,14 +101,16 @@ function ShopByTail() {
 
 function Beginners() {
   const kit = useApi('/products/starter-tank-kit-5l');
+  const demo = useDemo();
+  const hasKit = Boolean(kit.data); // the kit is a demo lot; the shop may not sell one
   const needs = [
     { icon: HomeIcon, title: 'A 5-litre home', body: 'Bowls are for holding. A filtered tank of 5 L or more keeps water stable.' },
     { icon: Droplets, title: 'Treated water', body: 'One drop of conditioner per litre removes chlorine from tap water.' },
     { icon: Fish, title: 'Small meals', body: 'Two or three pellets, twice a day. Uneaten food fouls the water.' },
   ];
   return (
-    <Section id="beginners" title="New to bettas?" sub="A first betta needs three things. The starter kit lot covers all of them.">
-      <div className="grid items-start gap-12 lg:grid-cols-[1.4fr_1fr]">
+    <Section id="beginners" title="New to bettas?" sub={`A first betta needs three things.${hasKit ? ' The starter kit lot covers all of them.' : ''}`}>
+      <div className={`grid items-start gap-12 ${hasKit ? 'lg:grid-cols-[1.4fr_1fr]' : 'max-w-3xl'}`}>
         <div>
           <ul className="divide-y divide-line border-y border-line">
             {needs.map((s) => (
@@ -116,16 +123,15 @@ function Beginners() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-mute">
-            First order? Use code <strong className="font-condensed text-xl tracking-wide text-tag">WELCOME10</strong> in your cart for 10% off orders of {peso(500)} or more.{' '}
-            <SampleNote>Sample promo</SampleNote>
-          </p>
+          {demo && ( // WELCOME10 exists only in the demo data
+            <p className="mt-6 text-mute">
+              First order? Use code <strong className="font-condensed text-xl tracking-wide text-tag">WELCOME10</strong> in your cart for 10% off orders of {peso(500)} or more.{' '}
+              <SampleNote>Sample promo</SampleNote>
+            </p>
+          )}
           <p className="mt-3 text-mute">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
         </div>
-        <div className="mx-auto w-full max-w-xs">
-          {kit.loading && <LoadingBlock />}
-          {kit.data && <ProductLot product={kit.data.product} />}
-        </div>
+        {hasKit && <div className="mx-auto w-full max-w-xs"><ProductLot product={kit.data.product} /></div>}
       </div>
     </Section>
   );
@@ -134,8 +140,7 @@ function Beginners() {
 function Shipping() {
   const { data } = useApi('/shipping-methods');
   return (
-    <Section id="shipping" title="How live fish travel" sub="Each betta ships in its own oxygenated bag inside an insulated box."
-      action={<SampleNote>Sample fees and terms until couriers are connected</SampleNote>}>
+    <Section id="shipping" title="How live fish travel" sub="Each betta ships in its own oxygenated bag inside an insulated box.">
       <div className="overflow-x-auto rounded-tag border border-line">
         <table className="w-full text-left">
           <caption className="sr-only">Courier options</caption>
