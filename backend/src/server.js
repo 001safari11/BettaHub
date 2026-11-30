@@ -46,6 +46,8 @@ const config = {
   appUrl,
   corsOrigins: (env.CORS_ORIGINS ?? appUrl).split(',').map((s) => s.trim()),
   paymentExpiryMinutes: Number(env.PAYMENT_EXPIRY_MINUTES ?? 60),
+  // Orders still unpaid this long are cancelled and their fish go back on sale (0 turns it off).
+  unpaidOrderHours: Number(env.UNPAID_ORDER_HOURS ?? 24),
   xenditWebhookToken: paymentConfig.webhookToken,
   staticDir: frontendDist(),
 };
@@ -78,7 +80,9 @@ app.listen(port, () => {
     demo: '[mail] DEMO mode: no BREVO_API_KEY, reset codes are shown on the page and order emails are only logged',
     off: '[mail] OFF: no BREVO_API_KEY in production, so password reset and order emails cannot be sent. Set BREVO_API_KEY and MAIL_FROM.',
   }[mailer.mode]);
-  console.log(paymentConfig.mode === 'xendit'
-    ? '[payments] Xendit test mode: Payment Sessions'
-    : '[payments] DEMO mode: no XENDIT_SECRET_KEY, payments are simulated on /pay/demo');
+  console.log({
+    xendit: '[payments] Xendit test mode: Payment Sessions',
+    demo: '[payments] DEMO mode: no XENDIT_SECRET_KEY, payments are simulated on /pay/demo',
+    unavailable: `[payments] OFF: ${paymentConfig.reason} Orders are still taken; Pay explains that online payment is not available yet.`,
+  }[paymentConfig.mode]);
 });

@@ -14,7 +14,8 @@ export function setupChecklist(store, { payments = 'demo', mail = 'demo' } = {})
   if (store.storeInfo?.placeholder) items.push({ key: 'store', text: 'Your contact details are still placeholders.', to: '/admin/store' });
   if (!active.length) items.push({ key: 'products', text: 'No products are on sale yet.', to: '/admin/products/new' });
   else if (withoutPhoto) items.push({ key: 'photos', text: `${withoutPhoto} of ${active.length} products on sale have no photo.`, to: '/admin/products' });
-  if (payments === 'demo') items.push({ key: 'payments', text: 'Payments are simulated: no Xendit key is set.', to: null });
+  if (payments === 'unavailable') items.push({ key: 'payments', text: 'Online payment is off: XENDIT_SECRET_KEY in Render is not a Xendit secret key (it should start with xnd_development_).', to: null });
+  else if (payments === 'demo') items.push({ key: 'payments', text: 'Payments are simulated: no Xendit key is set.', to: null });
   else if (payments === 'test') items.push({ key: 'payments', text: 'Xendit is in test mode: customers cannot pay real money yet.', to: null });
   if (mail !== 'brevo') items.push({ key: 'mail', text: 'Email is off: no password reset or order emails are sent (set BREVO_API_KEY).', to: null });
   return items;

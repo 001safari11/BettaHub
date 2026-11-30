@@ -19,6 +19,28 @@ export async function cancelOrder(store, writes, order, entry, paymentStatus = o
 }
 
 /**
+ * Cancels orders still unpaid `maxAgeMs` after they were placed, so a buyer who never pays
+ * (or cannot, while payments are down) does not keep a one-of-a-kind fish off the shelf.
+ * The buyer gets the "payment not completed in time" email. Returns how many were cancelled.
+ */
+export async function expireUnpaidOrders(store, writes, notifyOrder, { maxAgeMs, now = new Date() }) {
+  const cutoff = now.getTime() - maxAgeMs;
+  const stale = store.orders.filter((o) => o.status === 'pending' && o.paymentStatus === 'unpaid' && Date.parse(o.createdAt) <= cutoff);
+  let cancelled = 0;
+  for (const order of stale) {
+    try {
+      await cancelOrder(store, writes, order, { status: 'cancelled', at: now.toISOString(), reason: 'payment_expired' });
+      notifyOrder(order, 'cancelled');
+      cancelled++;
+    } catch (err) {
+      // Another server (or the buyer, or a payment) changed it first: nothing to undo.
+      if (err.code !== 'ORDER_CHANGED') console.error(`[orders] could not expire ${order.number}: ${err.message}`);
+    }
+  }
+  return cancelled;
+}
+
+/**
  * Apply the provider's view of a payment session to our records.
  * The webhook body is never trusted: the status and amount always come from
  * the provider's API. Safe to call any number of times for the same session.

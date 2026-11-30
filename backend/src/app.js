@@ -17,6 +17,7 @@ import { profileRouter } from './routes/profile.js';
 import { contentRouter } from './routes/content.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
+import { expireUnpaidOrders } from './payments/settle.js';
 import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { refundsRouter } from './routes/refunds.js';
@@ -26,6 +27,14 @@ import { chatRouter } from './routes/chat.js';
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
 export function createApp({ store, db, config, payments, mailer = createMailer(), writes = createWrites(db) }) {
   const notifyOrder = createOrderNotifier(store, mailer, config.appUrl);
+  if (config.unpaidOrderHours > 0) {
+    // Hourly sweep; unref() so it never keeps the process alive on its own.
+    const sweep = () => expireUnpaidOrders(store, writes, notifyOrder, { maxAgeMs: config.unpaidOrderHours * 3600_000 })
+      .then((n) => n && console.log(`[orders] cancelled ${n} order(s) unpaid after ${config.unpaidOrderHours} h; their items are back on sale`))
+      .catch((err) => console.error(`[orders] unpaid-order sweep failed: ${err.message}`));
+    setInterval(sweep, 3600_000).unref();
+    setTimeout(sweep, 60_000).unref(); // soon after a start too, since free hosting restarts often
+  }
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -44,7 +53,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     authRouter(store, config, db, mailer),
     ordersRouter(store, config, writes),
     paymentsRouter(store, config, payments, writes, notifyOrder),
-    accountRouter(store, config, { payments: payments.mode === 'xendit' ? (payments.live ? 'live' : 'test') : 'demo', mail: mailer.mode }),
+    accountRouter(store, config, { payments: payments.mode === 'xendit' ? (payments.live ? 'live' : 'test') : payments.mode, mail: mailer.mode }),
     profileRouter(store, config, writes),
     adminRouter(store, config, writes, notifyOrder),
     appointmentsRouter(store, config, writes),

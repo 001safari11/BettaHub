@@ -1,5 +1,8 @@
+import { AppError } from '../errors.js';
 import { createDemoProvider } from './demoProvider.js';
 import { createXenditProvider } from './xendit.js';
+
+const NOT_A_KEY = 'XENDIT_SECRET_KEY is not a Xendit secret key. It should start with xnd_development_ (test mode) or xnd_production_ (live).';
 
 /** Decide the payment mode from environment variables, refusing unsafe combinations. */
 export function loadPaymentConfig(env) {
@@ -9,10 +12,9 @@ export function loadPaymentConfig(env) {
     if (isProd) throw new Error('XENDIT_SECRET_KEY must be set in production; demo payments are for development only.');
     return { mode: 'demo' };
   }
-  // Fail the start, not a customer's checkout, when something else was pasted here. The message never echoes the value.
-  if (!/^xnd_(development|production)_\S+$/.test(key)) {
-    throw new Error('XENDIT_SECRET_KEY is not a Xendit secret key. It should start with xnd_development_ (test mode) or xnd_production_ (live).');
-  }
+  // Something else was pasted here (a password, the public key). The shop still starts, so it can keep
+  // selling and taking orders, but online payment is off until the key is fixed. The value is never echoed.
+  if (!/^xnd_(development|production)_\S+$/.test(key)) return { mode: 'unavailable', reason: NOT_A_KEY };
   if (key.startsWith('xnd_production_') && !isProd) {
     throw new Error('Refusing a live Xendit key outside production. Use a test-mode key for development.');
   }
@@ -22,7 +24,14 @@ export function loadPaymentConfig(env) {
   return { mode: 'xendit', secretKey: key, webhookToken: env.XENDIT_WEBHOOK_TOKEN.trim() };
 }
 
+/** Online payment switched off: Pay explains that instead of failing as if the provider were down. */
+export function createUnavailableProvider() {
+  const off = () => { throw new AppError(503, 'PAYMENTS_UNAVAILABLE', "Online payment isn't available yet. Your order is safe; please contact the shop to arrange payment."); };
+  return { mode: 'unavailable', createSession: async () => off(), getSession: async () => off() };
+}
+
 export function createPaymentProvider(paymentConfig, { appUrl }) {
+  if (paymentConfig.mode === 'unavailable') return createUnavailableProvider();
   return paymentConfig.mode === 'xendit'
     ? createXenditProvider({ secretKey: paymentConfig.secretKey })
     : createDemoProvider({ appUrl });

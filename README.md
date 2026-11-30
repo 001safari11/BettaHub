@@ -43,7 +43,7 @@ cd frontend; npm run lint; npm run build
 - Cart with server-side pricing, stock checks, promo codes and courier fees
 - Checkout places a real order (customers must log in): the server re-checks stock and, in one database transaction, takes the stock, numbers the order and saves a copy of each item's name and price. Two servers can never sell the same last fish, and a double submit (even to two servers) creates one order
 - Order page with progress, delivery details and cancel (unpaid orders only; stock goes back on sale)
-- Online payment through Xendit Payment Sessions: Pay opens checkout, and the order is marked paid only after the server confirms with Xendit. Expired checkouts cancel the order and release stock. Payment history is on the account page
+- Online payment through Xendit Payment Sessions: Pay opens checkout, and the order is marked paid only after the server confirms with Xendit. Expired checkouts cancel the order and release stock, and any order still unpaid 24 hours after it was placed is cancelled the same way (hourly check; `UNPAID_ORDER_HOURS` changes the limit, `0` turns it off). Payment history is on the account page
 - Without Xendit keys the backend runs **demo payments**: the Pay button opens `/pay/demo/...`, where you can simulate a successful or expired payment
 - One login page for customers and admins, signup, role-based redirect. Accounts are stored in Postgres (Supabase, or local PGlite in development)
 - Logins last 7 days through an httpOnly refresh cookie; access tokens last 15 minutes and renew on their own. Log out ends the session on the server

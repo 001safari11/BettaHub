@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createXenditProvider } from '../src/payments/xendit.js';
-import { loadPaymentConfig } from '../src/payments/index.js';
+import request from 'supertest';
+import { createPaymentProvider, loadPaymentConfig } from '../src/payments/index.js';
+import { setupChecklist } from '../src/routes/account.js';
+import { makeApp, asCustomer, placeOrder } from './helpers.js';
 
 function recordingFetch(response, status = 200) {
   const calls = [];
@@ -70,11 +73,21 @@ describe('payment configuration', () => {
     expect(() => loadPaymentConfig({ XENDIT_SECRET_KEY: 'xnd_production_abc', XENDIT_WEBHOOK_TOKEN: 't' })).toThrow(/live/);
   });
 
-  it('refuses something that is not a Xendit key (a password pasted into the wrong row) without echoing it', () => {
-    let err;
-    try { loadPaymentConfig({ NODE_ENV: 'production', XENDIT_SECRET_KEY: 'MyDbPassw0rd!', XENDIT_WEBHOOK_TOKEN: 't' }); } catch (e) { err = e; }
-    expect(err.message).toMatch(/not a Xendit secret key/);
-    expect(err.message).not.toContain('MyDbPassw0rd!');
+  it('switches online payment off when the key is not a Xendit key (a password pasted into the wrong row), without echoing it', () => {
+    const cfg = loadPaymentConfig({ NODE_ENV: 'production', XENDIT_SECRET_KEY: 'MyDbPassw0rd!', XENDIT_WEBHOOK_TOKEN: 't' });
+    expect(cfg.mode).toBe('unavailable');
+    expect(cfg.reason).toMatch(/not a Xendit secret key/);
+    expect(JSON.stringify(cfg)).not.toContain('MyDbPassw0rd!');
+  });
+
+  it('tells the buyer online payment is not available yet, and the admin checklist says why', async () => {
+    const { app } = await makeApp({ payments: createPaymentProvider({ mode: 'unavailable' }, { appUrl: 'http://x' }) });
+    const token = await asCustomer(app);
+    const order = (await placeOrder(app, token)).body.order;
+    const res = await request(app).post(`/api/account/orders/${order.number}/pay`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('PAYMENTS_UNAVAILABLE');
+    expect(setupChecklist({ products: [], productPhotos: new Map() }, { payments: 'unavailable' }).map((i) => i.text).join(' ')).toMatch(/Online payment is off/);
   });
 
   it('requires a webhook token whenever Xendit is used', () => {

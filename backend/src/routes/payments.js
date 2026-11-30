@@ -69,6 +69,7 @@ export function paymentsRouter(store, config, provider, writes, notifyOrder = ()
         cancelUrl: back,
       });
     } catch (err) {
+      if (err.code === 'PAYMENTS_UNAVAILABLE') throw err; // switched off on purpose: say so, don't blame the provider
       console.error(`[payments] createSession failed for ${order.number}: ${err.message}`);
       throw providerDown();
     }
