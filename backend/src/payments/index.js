@@ -9,6 +9,10 @@ export function loadPaymentConfig(env) {
     if (isProd) throw new Error('XENDIT_SECRET_KEY must be set in production; demo payments are for development only.');
     return { mode: 'demo' };
   }
+  // Fail the start, not a customer's checkout, when something else was pasted here. The message never echoes the value.
+  if (!/^xnd_(development|production)_\S+$/.test(key)) {
+    throw new Error('XENDIT_SECRET_KEY is not a Xendit secret key. It should start with xnd_development_ (test mode) or xnd_production_ (live).');
+  }
   if (key.startsWith('xnd_production_') && !isProd) {
     throw new Error('Refusing a live Xendit key outside production. Use a test-mode key for development.');
   }

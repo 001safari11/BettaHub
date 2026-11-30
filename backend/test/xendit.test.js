@@ -70,6 +70,13 @@ describe('payment configuration', () => {
     expect(() => loadPaymentConfig({ XENDIT_SECRET_KEY: 'xnd_production_abc', XENDIT_WEBHOOK_TOKEN: 't' })).toThrow(/live/);
   });
 
+  it('refuses something that is not a Xendit key (a password pasted into the wrong row) without echoing it', () => {
+    let err;
+    try { loadPaymentConfig({ NODE_ENV: 'production', XENDIT_SECRET_KEY: 'MyDbPassw0rd!', XENDIT_WEBHOOK_TOKEN: 't' }); } catch (e) { err = e; }
+    expect(err.message).toMatch(/not a Xendit secret key/);
+    expect(err.message).not.toContain('MyDbPassw0rd!');
+  });
+
   it('requires a webhook token whenever Xendit is used', () => {
     expect(() => loadPaymentConfig({ XENDIT_SECRET_KEY: 'xnd_development_abc' })).toThrow(/XENDIT_WEBHOOK_TOKEN/);
     expect(loadPaymentConfig({ XENDIT_SECRET_KEY: 'xnd_development_abc', XENDIT_WEBHOOK_TOKEN: 't' }).mode).toBe('xendit');
