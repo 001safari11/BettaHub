@@ -78,38 +78,51 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A live fish, built from three layers moving at different speeds so it never looks mechanical:
-   - swim: head first across the frame at different depths, slowing and turning round at each wall
-     (every photo is stored facing right, so scaleX -1 faces it left), pausing to hover now and then,
-     the nose tipping up when it climbs and down when it dives;
-   - fin-beat: a quick tail-beat and breath (a slight bend and swell of the body);
+/* A live fish, built from layers moving at different speeds so it never looks mechanical:
+   - swim: head first across the frame at different depths, slowing and turning round at each wall,
+     pausing to hover now and then, the nose tipping up when it climbs and down when it dives.
+     At a turn the body narrows to about two-thirds (turning, never paper-thin) while face-r / face-l
+     cross-fade from the right-facing photo to its mirror image, on the same 26-second clock;
+   - fin-beat: a quick tail-beat and breath: the body bends, swells and flexes slightly in 3D;
+   - fish-shade: light along the back and shadow on the belly, so the body reads as rounded;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
-   At 60% size it stays inside the frame. A turn shows the fish nose-on (narrow) for a moment, as a real one does. */
+   Every photo is stored facing right. At 60% size the fish stays inside the frame. */
 @keyframes swim {
-  0% { transform: translate(-14%, -8%) rotate(-2deg) scale(0.600, 0.6); }
-  9% { transform: translate(-1%, -5%) rotate(3deg) scale(0.600, 0.6); }
-  19% { transform: translate(13%, -10%) rotate(-4deg) scale(0.600, 0.6); }
-  21.5% { transform: translate(15%, -7%) rotate(0deg) scale(0.090, 0.63); }
-  24% { transform: translate(13%, -4%) rotate(-2deg) scale(-0.600, 0.6); }
-  33% { transform: translate(3%, 3%) rotate(-4deg) scale(-0.600, 0.6); }
-  45% { transform: translate(-13%, 9%) rotate(-3deg) scale(-0.600, 0.6); }
-  49% { transform: translate(-14%, 10%) rotate(0deg) scale(-0.600, 0.6); }
-  53% { transform: translate(-14%, 8%) rotate(2deg) scale(-0.600, 0.6); }
-  55.5% { transform: translate(-15%, 10%) rotate(0deg) scale(-0.090, 0.63); }
-  58% { transform: translate(-13%, 12%) rotate(0deg) scale(0.600, 0.6); }
-  67% { transform: translate(0%, 13%) rotate(2deg) scale(0.600, 0.6); }
-  77% { transform: translate(13%, 6%) rotate(-5deg) scale(0.600, 0.6); }
-  79.5% { transform: translate(15%, 4%) rotate(0deg) scale(0.090, 0.63); }
-  82% { transform: translate(13%, 2%) rotate(0deg) scale(-0.600, 0.6); }
-  91% { transform: translate(-4%, -6%) rotate(4deg) scale(-0.600, 0.6); }
-  96% { transform: translate(-13%, -9%) rotate(2deg) scale(-0.600, 0.6); }
-  98% { transform: translate(-15%, -9%) rotate(0deg) scale(-0.090, 0.63); }
-  100% { transform: translate(-14%, -8%) rotate(-2deg) scale(0.600, 0.6); }
+  0% { transform: translate(-14%, -8%) rotate(-2deg) scale(0.6); }
+  9% { transform: translate(-1%, -5%) rotate(3deg) scale(0.6); }
+  19% { transform: translate(13%, -10%) rotate(-4deg) scale(0.6); }
+  21.5% { transform: translate(15%, -7%) rotate(0deg) scale(0.42, 0.62); }
+  24% { transform: translate(13%, -4%) rotate(-2deg) scale(0.6); }
+  33% { transform: translate(3%, 3%) rotate(-4deg) scale(0.6); }
+  45% { transform: translate(-13%, 9%) rotate(-3deg) scale(0.6); }
+  49% { transform: translate(-14%, 10%) rotate(0deg) scale(0.6); }
+  53% { transform: translate(-14%, 8%) rotate(2deg) scale(0.6); }
+  55.5% { transform: translate(-15%, 10%) rotate(0deg) scale(0.42, 0.62); }
+  58% { transform: translate(-13%, 12%) rotate(0deg) scale(0.6); }
+  67% { transform: translate(0%, 13%) rotate(2deg) scale(0.6); }
+  77% { transform: translate(13%, 6%) rotate(-5deg) scale(0.6); }
+  79.5% { transform: translate(15%, 4%) rotate(0deg) scale(0.42, 0.62); }
+  82% { transform: translate(13%, 2%) rotate(0deg) scale(0.6); }
+  91% { transform: translate(-4%, -6%) rotate(4deg) scale(0.6); }
+  96% { transform: translate(-13%, -9%) rotate(2deg) scale(0.6); }
+  98% { transform: translate(-15%, -9%) rotate(0deg) scale(0.42, 0.62); }
+  100% { transform: translate(-14%, -8%) rotate(-2deg) scale(0.6); }
+}
+
+/* Which way the fish faces: the turns are at 21.5%, 55.5%, 79.5% and 98% of the swim. */
+@keyframes face-r {
+  0%, 20%, 57%, 78%, 99.5%, 100% { opacity: 1; }
+  23%, 54%, 81%, 96.5% { opacity: 0; }
+}
+
+@keyframes face-l {
+  0%, 20%, 57%, 78%, 99.5%, 100% { opacity: 0; }
+  23%, 54%, 81%, 96.5% { opacity: 1; }
 }
 
 @keyframes fin-beat {
-  0%, 100% { transform: skewY(-1.4deg) scale(1, 1); }
-  50% { transform: skewY(1.4deg) scale(0.985, 1.015); }
+  0%, 100% { transform: skewY(-1.4deg) rotateY(-9deg) scale(1, 1); }
+  50% { transform: skewY(1.4deg) rotateY(9deg) scale(0.985, 1.025); }
 }
 
 @utility swim {
@@ -120,12 +133,28 @@
   animation: fin-beat 1.7s ease-in-out infinite;
 }
 
+@utility face-r {
+  animation: face-r 26s linear infinite;
+}
+
+@utility face-l {
+  animation: face-l 26s linear infinite;
+  opacity: 0;
+}
+
+/* Soft-light on a black background leaves the black untouched, so only the fish is shaded. */
+@utility fish-shade {
+  background: radial-gradient(ellipse 55% 38% at 50% 38%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12) 55%, rgb(0 0 0 / 0.55) 100%);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
 @utility alive-photo {
   filter: url(#alive);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .swim, .fin-beat { animation: none !important; }
+  .swim, .fin-beat, .face-r, .face-l { animation: none !important; }
   .alive-photo { filter: url(#deep-black); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
