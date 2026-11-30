@@ -42,9 +42,9 @@ export function orderEmail(store, order, kind, appUrl) {
   }
   if (kind === 'cancelled') {
     const last = o.statusHistory?.at(-1) ?? {};
-    const why = last.reason === 'payment_expired' ? 'The payment was not completed in time, so the items went back on sale.' : last.note ? `Reason: ${last.note}` : '';
+    const why = last.reason === 'payment_expired' ? 'The payment was not completed in time, so the items went back on sale.' : `We've cancelled this order.${last.note ? ` Reason: ${last.note}` : ''}`;
     const refund = o.paymentStatus === 'refund_due' ? `\n\nYou paid ${peso(o.total)}. We owe you a refund and will email you once it's sent.` : '';
-    return { subject: `Your BettaHub order ${o.number} was cancelled`, body: `${why}${refund}`.trim(), link };
+    return { subject: `Your BettaHub order ${o.number} was cancelled`, body: `${why}${refund}`, link };
   }
   return null;
 }

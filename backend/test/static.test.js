@@ -144,3 +144,11 @@ describe('search results (structured product data)', () => {
     expect(data(await page(a, '/shop'))).toBeNull();
   });
 });
+
+it("keeps $' and $& in product text literal (they are special in string replace)", async () => {
+  const { app: a, store } = await makeApp({ config: { staticDir: dist } });
+  store.products[0].description = "Was $' now $& only";
+  const html = (await request(a).get(`/shop/${store.products[0].slug}`).set('Accept', 'text/html')).text;
+  expect(html).toContain("Was $' now $&amp; only");
+  expect(html.match(/<div id="root">/g)).toHaveLength(1); // the page was not pasted into itself
+});

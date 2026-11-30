@@ -22,7 +22,7 @@ export function contentRouter(store, writes) {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 3)
       .map((r) => {
-        const product = store.products.find((p) => p.id === r.productId);
+        const product = store.products.find((p) => p.id === r.productId && p.status === 'active'); // no link to a hidden lot
         return { id: r.id, quote: r.body, name: r.authorName, role: product ? `Bought ${product.name}` : 'Verified buyer', productSlug: product?.slug ?? null, rating: r.rating };
       });
     if (real.length) return res.json({ sample: false, items: real });

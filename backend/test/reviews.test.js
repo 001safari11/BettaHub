@@ -62,6 +62,14 @@ describe('product reviews', () => {
     expect(res.body.reviewable.map((p) => p.slug)).toEqual(['starter-tank-kit-5l']);
   });
 
+  it('home page testimonials do not link to a hidden lot', async () => {
+    const ctx = await setup();
+    await review(ctx, 'super-red-veiltail-male');
+    await request(ctx.app).patch('/api/admin/products/prd-006').set(auth(ctx.admin)).send({ status: 'inactive' });
+    const [t] = (await request(ctx.app).get('/api/testimonials')).body.items;
+    expect(t).toMatchObject({ role: 'Verified buyer', productSlug: null });
+  });
+
   it('home page testimonials: samples until a real good review exists, then real ones only', async () => {
     const ctx = await setup();
     const before = (await request(ctx.app).get('/api/testimonials')).body;

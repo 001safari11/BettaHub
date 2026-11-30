@@ -79,5 +79,5 @@ export function withPageMeta(html, meta) {
   return html
     .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
     .replace(/<meta name="description"[^>]*>\s*/i, '')
-    .replace('</head>', `    ${meta}\n  </head>`);
+    .replace('</head>', () => `    ${meta}\n  </head>`); // a function: "$'" or "$&" in product text must stay literal
 }

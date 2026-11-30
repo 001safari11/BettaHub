@@ -95,3 +95,10 @@ describe('order emails', () => {
     spy.mockRestore();
   });
 });
+
+it('says plainly that the order was cancelled when the shop gives no reason', async () => {
+  const ctx = await setup();
+  await ctx.setStatus({ status: 'cancelled' }); // unpaid: no note needed
+  await tick();
+  expect(ctx.sent.at(-1).text).toContain("We've cancelled this order.");
+});
