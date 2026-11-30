@@ -109,8 +109,16 @@ The site and its API run as **one** Render web service: the backend serves the b
 
 1. Connect Supabase first (above) so you have a `DATABASE_URL`.
 2. In Render: **New → Blueprint**, pick this GitHub repository. Render reads [render.yaml](render.yaml).
-3. Fill in the values it asks for: `DATABASE_URL`; `BREVO_API_KEY` and `MAIL_FROM` (needed for password reset and order emails); the Xendit keys if you have them (empty = demo payments). `JWT_SECRET` and `OTP_SECRET` are generated for you.
+3. Fill in the values it asks for: `DATABASE_URL`; `BREVO_API_KEY` and `MAIL_FROM` (needed for password reset and order emails); `XENDIT_SECRET_KEY` and `XENDIT_WEBHOOK_TOKEN` (**required**: production refuses to start with demo payments, since anyone could mark an order paid. A test-mode key charges no real money, so use one until you are ready to take payments; see "Turning on Xendit test mode"). `JWT_SECRET` and `OTP_SECRET` are generated for you.
 4. Deploy. The build installs both apps and builds the site (`npm run build`); each start applies new migrations, then starts the server (`npm start`). Render checks `/api/health`.
+
+After the first deploy, the live site has no accounts and no products. Create your admin on the Supabase database from your own computer, for this PowerShell window only (your `backend/.env` and local development stay as they are):
+
+```powershell
+cd backend; $env:DATABASE_URL = '<your Supabase session pooler string>'; npm run create-admin -- --email you@example.com --username shop_admin --name "Your Name"
+```
+
+It asks for the password at a hidden prompt, then prints which database it wrote to (check it says Postgres, not the local PGlite). The server loads accounts when it starts, so **restart the service in Render** (the service's **Manual Deploy → Restart service**) before logging in. Then log in on the live site and fill in **Store** (your real contact details), **Shipping** (courier fees), **Products** (with photos) and, if you want, **Promos**.
 
 What production does differently: it refuses to start without `DATABASE_URL`, adds no demo accounts or sample data, uses secure cookies, and never shows password reset codes on the page (without Brevo, reset emails are simply not sent and the log says so). `APP_URL` defaults to Render's own address; set it if you add your own domain.
 
