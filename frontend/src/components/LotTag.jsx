@@ -25,9 +25,9 @@ export function specRows(p) {
 
 /**
  * The white paper tag that hangs under a jar: lot number, name, specs, price,
- * stock and the buy action. `size="lg"` is the lit hero tag.
+ * stock and the buy action. `size="lg"` is the lit hero tag; `sample` marks it as demo data.
  */
-export default function LotTag({ product, size = 'md', headingLevel = 3 }) {
+export default function LotTag({ product, size = 'md', headingLevel = 3, sample = false }) {
   const { add } = useCart();
   const H = `h${headingLevel}`;
   const lg = size === 'lg';
@@ -37,7 +37,7 @@ export default function LotTag({ product, size = 'md', headingLevel = 3 }) {
       <div className="flex items-baseline justify-between gap-3">
         <span className={`font-condensed font-extrabold tracking-wide tabular ${lg ? 'text-2xl' : 'text-lg'}`}>{lotNo(product.lot)}</span>
         <span className="text-xs font-semibold uppercase tracking-wider text-tag-mute">
-          {lg && <span className="mr-2 rounded-full border border-[#8a5a00]/50 px-2 py-0.5 normal-case tracking-normal text-[#8a5a00]">Sample listing</span>}
+          {lg && sample && <span className="mr-2 rounded-full border border-[#8a5a00]/50 px-2 py-0.5 normal-case tracking-normal text-[#8a5a00]">Sample listing</span>}
           {product.sku}
         </span>
       </div>

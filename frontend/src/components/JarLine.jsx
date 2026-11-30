@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Jar from './art/Jar.jsx';
 import LotTag from './LotTag.jsx';
 import { lotNo } from '../lib/format.js';
+import { useDemo } from '../lib/useDemo.js';
 
 /**
  * The signature interaction: a shelf of jars. Choosing one switches the
@@ -10,6 +11,7 @@ import { lotNo } from '../lib/format.js';
  * light (a cross-fade), not by things sliding around. Arrow keys move along the line.
  */
 export default function JarLine({ products }) {
+  const demo = useDemo();
   const [index, setIndex] = useState(Math.floor(products.length / 2));
   const refs = useRef([]);
   const shelf = useRef(null);
@@ -68,7 +70,7 @@ export default function JarLine({ products }) {
       <div className="relative mt-3 sm:mt-5 lg:h-[19rem]">
         <div className="mx-auto w-full max-w-sm lg:absolute lg:top-0 lg:w-[27rem] lg:max-w-none lg:-translate-x-1/2" style={{ left: tagLeft }}>
           <div key={current.id} aria-live="polite" className="animate-[tag-in_600ms_var(--ease-out-expo)_both]">
-            <LotTag product={current} size="lg" headingLevel={2} />
+            <LotTag product={current} size="lg" headingLevel={2} sample={demo} />
           </div>
         </div>
         <div className="mt-4 flex justify-center gap-2 lg:absolute lg:right-0 lg:top-0 lg:mt-0">
