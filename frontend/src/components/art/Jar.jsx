@@ -38,7 +38,7 @@ export default function Jar({ product, lit = false, className = '' }) {
           {/* The fish swims; each lot starts at a different point so a shelf never moves in step. */}
           <div className="swim flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 3.7) % 16}s` }}>
             {product.photo ? (
-              <img src={product.photo} alt="" className="size-full object-contain object-center" />
+              <img src={product.photo} alt="" className="size-full object-contain object-center [filter:url(#deep-black)]" />
             ) : (
               <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className={`w-[92%] ${dim}`} />
             )}

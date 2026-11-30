@@ -9,6 +9,16 @@
     <title>BettaHub — Live bettas, lot by lot</title>
   </head>
   <body>
+    <!-- Turns near-black photo backgrounds (up to 24/255) into true black so every photo blends into its black frame. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="deep-black" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncR type="linear" slope="1.104" intercept="-0.104" />
+          <feFuncG type="linear" slope="1.104" intercept="-0.104" />
+          <feFuncB type="linear" slope="1.104" intercept="-0.104" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

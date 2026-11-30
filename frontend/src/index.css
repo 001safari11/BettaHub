@@ -78,22 +78,39 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A fish swimming laps of its frame: top-left, top-right, bottom-right, bottom-left, with a
-   slight 3D turn and tilt on each leg. At 64% size, a 17% move reaches each corner without
-   leaving the frame (translate % is of the frame, since the swimmer fills it before scaling). */
+/* A fish swimming a full 360-degree circle round its frame, turning once all the way round in 3D
+   on each lap. At 64% size the circle stays inside the frame (translate % is of the frame, since
+   the swimmer fills it before scaling). Generated as 24 points so the circle is smooth. */
 @keyframes swim {
-  0%, 100% { transform: translate(-17%, -14.5%) rotateY(-14deg) rotate(-3deg) scale(0.64); }
-  12% { transform: translate(0%, -15%) rotateY(0deg) rotate(1deg) scale(0.66); }
-  25% { transform: translate(17%, -14.5%) rotateY(14deg) rotate(3deg) scale(0.64); }
-  37% { transform: translate(15%, 0%) rotateY(8deg) rotate(4deg) scale(0.65); }
-  50% { transform: translate(17%, 14.5%) rotateY(14deg) rotate(2deg) scale(0.64); }
-  62% { transform: translate(0%, 15%) rotateY(0deg) rotate(-1deg) scale(0.66); }
-  75% { transform: translate(-17%, 14.5%) rotateY(-14deg) rotate(-3deg) scale(0.64); }
-  87% { transform: translate(-15%, 0%) rotateY(-8deg) rotate(-4deg) scale(0.65); }
+  0% { transform: translate(0.00%, -14.50%) rotateY(0.0deg) scale(0.64); }
+  4.17% { transform: translate(4.14%, -14.01%) rotateY(15.0deg) scale(0.64); }
+  8.33% { transform: translate(8.00%, -12.56%) rotateY(30.0deg) scale(0.64); }
+  12.5% { transform: translate(11.31%, -10.25%) rotateY(45.0deg) scale(0.64); }
+  16.67% { transform: translate(13.86%, -7.25%) rotateY(60.0deg) scale(0.64); }
+  20.83% { transform: translate(15.45%, -3.75%) rotateY(75.0deg) scale(0.64); }
+  25% { transform: translate(16.00%, 0.00%) rotateY(90.0deg) scale(0.64); }
+  29.17% { transform: translate(15.45%, 3.75%) rotateY(105.0deg) scale(0.64); }
+  33.33% { transform: translate(13.86%, 7.25%) rotateY(120.0deg) scale(0.64); }
+  37.5% { transform: translate(11.31%, 10.25%) rotateY(135.0deg) scale(0.64); }
+  41.67% { transform: translate(8.00%, 12.56%) rotateY(150.0deg) scale(0.64); }
+  45.83% { transform: translate(4.14%, 14.01%) rotateY(165.0deg) scale(0.64); }
+  50% { transform: translate(0.00%, 14.50%) rotateY(180.0deg) scale(0.64); }
+  54.17% { transform: translate(-4.14%, 14.01%) rotateY(195.0deg) scale(0.64); }
+  58.33% { transform: translate(-8.00%, 12.56%) rotateY(210.0deg) scale(0.64); }
+  62.5% { transform: translate(-11.31%, 10.25%) rotateY(225.0deg) scale(0.64); }
+  66.67% { transform: translate(-13.86%, 7.25%) rotateY(240.0deg) scale(0.64); }
+  70.83% { transform: translate(-15.45%, 3.75%) rotateY(255.0deg) scale(0.64); }
+  75% { transform: translate(-16.00%, 0.00%) rotateY(270.0deg) scale(0.64); }
+  79.17% { transform: translate(-15.45%, -3.75%) rotateY(285.0deg) scale(0.64); }
+  83.33% { transform: translate(-13.86%, -7.25%) rotateY(300.0deg) scale(0.64); }
+  87.5% { transform: translate(-11.31%, -10.25%) rotateY(315.0deg) scale(0.64); }
+  91.67% { transform: translate(-8.00%, -12.56%) rotateY(330.0deg) scale(0.64); }
+  95.83% { transform: translate(-4.14%, -14.01%) rotateY(345.0deg) scale(0.64); }
+  100% { transform: translate(-0.00%, -14.50%) rotateY(360.0deg) scale(0.64); }
 }
 
 @utility swim {
-  animation: swim 16s ease-in-out infinite;
+  animation: swim 16s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
