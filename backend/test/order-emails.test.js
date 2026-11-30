@@ -45,6 +45,21 @@ describe('order emails', () => {
     expect(mail.text).toContain('https://track.example/?no=JT123');
   });
 
+  it('says when it is out for delivery, then asks for a review of each item once delivered', async () => {
+    const ctx = await setup();
+    await ctx.pay();
+    await ctx.setStatus({ status: 'shipped', trackingNumber: 'JT9' });
+    await ctx.setStatus({ status: 'out_for_delivery' });
+    await ctx.setStatus({ status: 'delivered' });
+    await tick();
+    const [out, delivered] = ctx.sent.slice(-2);
+    expect(out.subject).toBe(`Your BettaHub order ${ctx.order.number} arrives today`);
+    expect(out.text).toContain('(tracking JT9)');
+    expect(delivered.subject).toBe(`Your BettaHub order ${ctx.order.number} was delivered`);
+    expect(delivered.text).toContain('Blue Rim Halfmoon: http://localhost:5173/shop/blue-rim-halfmoon-male#reviews-title');
+    expect(ctx.sent.map((m) => m.subject.split(' ').at(-1))).toEqual(['confirmed', 'shipped', 'today', 'delivered']);
+  });
+
   it('tells the customer why a paid order was cancelled and that a refund is owed', async () => {
     const ctx = await setup();
     await ctx.pay();

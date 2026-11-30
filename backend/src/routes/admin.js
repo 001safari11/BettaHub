@@ -226,7 +226,7 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
       order.statusHistory = [...(order.statusHistory ?? []), entry];
     }
     order.trackingNumber = trackingNumber;
-    if (['shipped', 'cancelled'].includes(body.status)) notifyOrder(order, body.status);
+    if (['shipped', 'out_for_delivery', 'delivered', 'cancelled'].includes(body.status)) notifyOrder(order, body.status);
     res.json({ order: adminOrder(order) });
   });
 

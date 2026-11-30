@@ -22,6 +22,24 @@ export function orderEmail(store, order, kind, appUrl) {
       link,
     };
   }
+  if (kind === 'out_for_delivery') {
+    return {
+      subject: `Your BettaHub order ${o.number} arrives today`,
+      body: `Your order is out for delivery with ${o.shippingMethod?.provider ?? 'the courier'}${o.trackingNumber ? ` (tracking ${o.trackingNumber})` : ''}.\n\nPlease be home to receive it: live fish should go into their tank soon after they arrive.`,
+      link,
+    };
+  }
+  if (kind === 'delivered') {
+    const reviewLinks = o.items
+      .map((i) => ({ name: i.name, slug: store.products.find((p) => p.id === i.productId)?.slug }))
+      .filter((i) => i.slug)
+      .map((i) => `  ${i.name}: ${appUrl}/shop/${i.slug}#reviews-title`).join('\n');
+    return {
+      subject: `Your BettaHub order ${o.number} was delivered`,
+      body: `We hope your new arrivals are settling in. If anything is wrong, for example a fish arrived dead or not as described, you can request a refund from your order page.${reviewLinks ? `\n\nA short review helps other keepers choose:\n${reviewLinks}` : ''}`,
+      link,
+    };
+  }
   if (kind === 'cancelled') {
     const last = o.statusHistory?.at(-1) ?? {};
     const why = last.reason === 'payment_expired' ? 'The payment was not completed in time, so the items went back on sale.' : last.note ? `Reason: ${last.note}` : '';
