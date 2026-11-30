@@ -27,6 +27,7 @@ export function createXenditProvider({ secretKey, fetchImpl = fetch }) {
 
   return {
     mode: 'xendit',
+    live: secretKey.startsWith('xnd_production_'), // false: test mode, no real money moves
 
     async createSession({ referenceId, amount, currency, description, customer, expiresAt, successUrl, cancelUrl }) {
       const body = {

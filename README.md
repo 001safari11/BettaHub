@@ -53,7 +53,7 @@ cd frontend; npm run lint; npm run build
 - Refund requests from a delivered order (pick items and quantities) or from a paid order the shop cancelled; the status shows on the order
 - Product reviews from customers who received the product, once per product, shown as "Verified buyer"; seeded reviews are marked "Sample"
 - Appointments (`/appointments`): customers book **order pickup** (for a paid order that has not shipped) or a **care consultation**, pick a day and time in Manila time, and cancel or reschedule up to 12 hours before. Slots respect opening hours, closed dates, a 2-hour minimum notice and per-slot capacity; a full slot cannot be double-booked
-- Admin (`/admin`, log in as the demo admin):
+- Admin (`/admin`, log in as the demo admin). The overview starts with a **Before you open the shop** checklist (placeholder contact details, no products, products without photos, simulated or test-mode payments, email off) that disappears once everything is set:
   - **Orders:** search and filter, then move orders Processing → Shipped (tracking number required) → Out for delivery → Delivered. Only valid next steps are offered. Cancelling releases stock; cancelling a paid order needs a reason and marks it "Refund due"
   - **Products:** create, edit, upload one photo per product (shrunk in the browser, stored in the database; the drawing shows until there is one), deactivate/reactivate, adjust stock with a reason (logged), manage categories. Products are never deleted, so past orders keep their details
   - **Appointments:** approve, decline (with a reason the customer sees), complete or cancel requests; edit opening hours, closed dates, slot length, capacity and booking rules

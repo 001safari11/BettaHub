@@ -25,6 +25,22 @@ export default function AdminOverview() {
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
         <>
+          {data.setup?.length > 0 && (
+            <section aria-labelledby="setup-title" className="mb-10 rounded-tag border border-warn/40 p-5">
+              <h2 id="setup-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Before you open the shop</h2>
+              <ul className="mt-3 space-y-2">
+                {data.setup.map((item) => (
+                  <li key={item.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-warn" aria-hidden="true">●</span>
+                    <span className="text-tag">{item.text}</span>
+                    {item.to
+                      ? <Link to={item.to} className="text-sm font-semibold text-glass hover:underline">Fix it<span className="sr-only">: {item.text}</span></Link>
+                      : <span className="text-sm text-mute">Set in Render's environment settings (see the README).</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line md:grid-cols-4">
             {figures.map(([k, v]) => (
               <div key={k} className="bg-ink p-5">

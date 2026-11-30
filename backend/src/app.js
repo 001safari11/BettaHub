@@ -44,7 +44,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     authRouter(store, config, db, mailer),
     ordersRouter(store, config, writes),
     paymentsRouter(store, config, payments, writes, notifyOrder),
-    accountRouter(store, config),
+    accountRouter(store, config, { payments: payments.mode === 'xendit' ? (payments.live ? 'live' : 'test') : 'demo', mail: mailer.mode }),
     profileRouter(store, config, writes),
     adminRouter(store, config, writes, notifyOrder),
     appointmentsRouter(store, config, writes),
