@@ -14,7 +14,7 @@ export function paymentChoices(storeInfo, paymentsMode) {
   const pm = storeInfo?.payment ?? {};
   const banks = bankList(pm);
   return [
-    pm.qrphUrl && ['qrph', 'QR Ph', 'Scan our QR with GCash, Maya or any bank app.', '/payments/qrph.png'],
+    pm.qrs?.length > 0 && ['qrph', 'Scan QR', `${pm.qrs.map((q) => q.label).join(', ')}. Scan with GCash, Maya or any bank app.`, '/payments/qrph.png'],
     pm.gcashNumber && ['gcash', 'GCash', 'Send to our GCash number, then send us the reference number.', '/payments/gcash.png'],
     banks.length > 0 && ['bank', 'Bank transfer', `${banks.map((b) => b.bankName).join(', ')}. Send us the reference number after.`, '/payments/bank-transfer.png'],
     pm.cod && ['cod', 'Cash on delivery', 'Pay the courier in cash when your order arrives.', Banknote],

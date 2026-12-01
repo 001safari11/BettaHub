@@ -37,7 +37,7 @@ describe('store details', () => {
 
     const payment = { gcashName: 'G. B.', gcashNumber: '0935 003 7057', bankName: '', bankAccountName: '', bankAccountNumber: '', cod: true };
     await request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin)).send({ ...DETAILS, payment });
-    expect((await request(ctx.app).get('/api/store-info')).body.payment).toEqual({ ...payment, banks: [] });
+    expect((await request(ctx.app).get('/api/store-info')).body.payment).toEqual({ ...payment, banks: [], qrs: [] });
 
     const res = await cod();
     expect(res.body.order).toMatchObject({ status: 'processing', paymentStatus: 'unpaid' });
@@ -130,24 +130,31 @@ describe('store content on Postgres', () => {
     expect(ids).toContain(created.id);
     expect(ids).not.toContain('faq-001');
   });
-  it('keeps the QR Ph code after a restart, and saving store details does not drop it', async () => {
+  it('keeps several labelled QR codes after a restart; saving store details does not touch them', async () => {
     const db = await createTestDb();
     const a = await makePgApp(db);
     const admin = await asAdmin(a.app);
     const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 7)]);
-    const upload = (body) => request(a.app).put('/api/admin/store-images/qrph').set(auth(admin)).set('Content-Type', 'application/octet-stream').send(body);
-    expect((await upload(Buffer.from('not an image'))).status).toBe(400);
-    expect((await upload(png)).body.info.payment.qrphUrl).toMatch(/^\/api\/store-images\/qrph\?v=\d+$/);
-    await request(a.app).put('/api/admin/store-info').set(auth(admin)).send({ ...DETAILS, payment: { gcashNumber: '0917 000 0000', qrphUrl: 'https://evil.example/x.png' } });
+    const upload = (slot, label, body) => request(a.app).put(`/api/admin/qr-codes/${slot}?label=${encodeURIComponent(label)}`)
+      .set(auth(admin)).set('Content-Type', 'application/octet-stream').send(body);
+    expect((await upload(0, 'QR Ph', Buffer.from('not an image'))).status).toBe(400);
+    expect((await upload(0, ' ', png)).body.error.fields).toHaveProperty('label');
+    expect((await upload(6, 'Too far', png)).status).toBe(404);
+    await upload(0, 'QR Ph', png);
+    const res = await upload(2, 'MariBank', png);
+    expect(res.body.info.payment.qrs.map((q) => [q.slot, q.label])).toEqual([[0, 'QR Ph'], [2, 'MariBank']]);
+    await request(a.app).patch('/api/admin/qr-codes/2').set(auth(admin)).send({ label: 'BPI' });
+    await request(a.app).put('/api/admin/store-info').set(auth(admin)).send({ ...DETAILS, payment: { gcashNumber: '0917 000 0000', qrs: [{ slot: 0, label: 'x', url: 'https://evil.example/x.png' }] } });
 
     const b = await makePgApp(db);
-    const url = (await request(b.app).get('/api/store-info')).body.payment.qrphUrl;
-    expect(url).toMatch(/^\/api\/store-images\/qrph\?v=/); // the server's own address, never one sent in
-    const img = await request(b.app).get(url);
+    const qrs = (await request(b.app).get('/api/store-info')).body.payment.qrs;
+    expect(qrs.map((q) => q.label)).toEqual(['QR Ph', 'BPI']);
+    expect(qrs[0].url).toMatch(/^\/api\/store-images\/qr0\?v=\d+$/); // the server's own address, never one sent in
+    const img = await request(b.app).get(qrs[1].url);
     expect(img.type).toBe('image/png');
     expect(Buffer.compare(img.body, png)).toBe(0);
-    await request(b.app).delete('/api/admin/store-images/qrph').set(auth(await asAdmin(b.app)));
-    expect((await request(b.app).get('/api/store-info')).body.payment.qrphUrl).toBeUndefined();
+    await request(b.app).delete('/api/admin/qr-codes/0').set(auth(await asAdmin(b.app)));
+    expect((await request(b.app).get('/api/store-info')).body.payment.qrs.map((q) => q.label)).toEqual(['BPI']);
   });
 
   function faq() { return { topic: 'Care', question: 'How warm should the water be?', answer: 'Keep it between 25 and 28 °C.' }; }

@@ -63,7 +63,7 @@ function DetailsForm({ info, onSaved }) {
       ))}
       <div className="mt-6 sm:col-span-2">
         <h2 className={h2}>Payment choices</h2>
-        <p className="mt-1 text-mute">Shown to buyers at checkout and on their order page. Leave a method blank to hide it. The QR Ph code is uploaded below.</p>
+        <p className="mt-1 text-mute">Shown to buyers at checkout and on their order page. Leave a method blank to hide it. QR codes are uploaded below.</p>
       </div>
       <Field label="GCash account name" value={form.payment.gcashName} onChange={setPay('gcashName')} error={f['payment.gcashName']} />
       <Field label="GCash number" type="tel" value={form.payment.gcashNumber} onChange={setPay('gcashNumber')} error={f['payment.gcashNumber']} />
@@ -102,34 +102,71 @@ function DetailsForm({ info, onSaved }) {
   );
 }
 
-function QrPh({ url, onSaved }) {
+const QR_SLOTS = 6;
+const QR_LABELS = ['QR Ph', 'GCash', 'Maya', 'BPI', 'BDO', 'MariBank', 'UnionBank', 'GoTyme'];
+
+/** Picks an image file and checks its size; returns null (and reports) when it can't be sent. */
+function pickImage(e, report) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (file && file.size > 1024 * 1024) { report('That image is over 1 MB. Take a screenshot of the QR and upload that instead.'); return null; }
+  return file ?? null;
+}
+
+// Sent as is, never shrunk: a blurred QR code may not scan.
+const sendQr = (slot, label, file) => api.put(`/admin/qr-codes/${slot}?label=${encodeURIComponent(label)}`, file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } });
+
+function QrCodes({ qrs, onSaved }) {
   const [state, setState] = useState({ busy: false, error: null });
+  const [labels, setLabels] = useState(() => Object.fromEntries(qrs.map((q) => [q.slot, q.label])));
+  const [newLabel, setNewLabel] = useState('');
   const run = async (fn) => {
     setState({ busy: true, error: null });
-    try { await fn(); setState({ busy: false, error: null }); onSaved(); } catch (err) { setState({ busy: false, error: errorMessage(err) }); }
+    try { await fn(); setState({ busy: false, error: null }); onSaved(); } catch (err) { setState({ busy: false, error: fieldErrors(err).label ?? errorMessage(err) }); }
   };
-  const upload = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > 1024 * 1024) { setState({ busy: false, error: 'That image is over 1 MB. Take a screenshot of the QR and upload that instead.' }); return; }
-    // Sent as is, never shrunk: a blurred QR code may not scan.
-    run(() => api.put('/admin/store-images/qrph', file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } }));
-  };
+  const report = (error) => setState({ busy: false, error });
+  const free = Array.from({ length: QR_SLOTS }, (_, i) => i).find((i) => !qrs.some((q) => q.slot === i));
+  const fileButton = (text, onFile) => (
+    <label className={`${btn.ghost} cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-glass`}>
+      {text}
+      <input type="file" accept="image/png,image/jpeg,image/webp" disabled={state.busy} className="sr-only"
+        onChange={(e) => { const f = pickImage(e, report); if (f) onFile(f); }} />
+    </label>
+  );
+
   return (
     <section aria-labelledby="qr-title" className="mt-12">
-      <h2 id="qr-title" className={h2}>QR Ph code</h2>
-      <p className="mt-1 max-w-prose text-mute">Buyers scan it with GCash, Maya or any bank app. In GCash or your bank app, open <b className="text-tag">Receive money → QR</b>, save or screenshot your QR Ph code, then upload it here.</p>
-      <div className="mt-4 flex flex-wrap items-end gap-5">
-        {url && <img src={url} alt="Your QR Ph code" className="size-40 rounded-tag bg-white object-contain p-2" />}
-        <div className="flex flex-wrap gap-3">
-          <label className={`${btn.tag} cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-glass`}>
-            {state.busy ? 'Uploading…' : url ? 'Replace QR code' : 'Upload QR code'}
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} disabled={state.busy} className="sr-only" />
-          </label>
-          {url && <button type="button" className={btn.ghost} disabled={state.busy} onClick={() => window.confirm('Remove the QR Ph code? Buyers will no longer see it.') && run(() => api.delete('/admin/store-images/qrph'))}><Trash2 className="size-4" aria-hidden="true" />Remove</button>}
+      <h2 id="qr-title" className={h2}>QR codes</h2>
+      <p className="mt-1 max-w-prose text-mute">Buyers see the first one, with a button for the others. In GCash or your bank app, open <b className="text-tag">Receive money → QR</b> and screenshot it without editing: buyers' apps show the account's real name when they scan.</p>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        {qrs.map((q) => (
+          <li key={q.slot} className="flex gap-4 rounded-tag border border-line p-4">
+            <img src={q.url} alt={`${q.label} QR code`} className="size-28 shrink-0 rounded-tag bg-white object-contain p-1" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Field label="Name" list="qr-labels" value={labels[q.slot] ?? q.label} maxLength={40}
+                onChange={(e) => setLabels({ ...labels, [q.slot]: e.target.value })}
+                onBlur={() => labels[q.slot] && labels[q.slot] !== q.label && run(() => api.patch(`/admin/qr-codes/${q.slot}`, { label: labels[q.slot] }))} />
+              <div className="flex flex-wrap gap-2">
+                {fileButton('Replace', (f) => run(() => sendQr(q.slot, labels[q.slot] || q.label, f)))}
+                <button type="button" className={btn.ghost} disabled={state.busy}
+                  onClick={() => window.confirm(`Remove the ${q.label} QR code? Buyers will no longer see it.`) && run(() => api.delete(`/admin/qr-codes/${q.slot}`))}>
+                  <Trash2 className="size-4" aria-hidden="true" />Remove<span className="sr-only">: {q.label}</span>
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <datalist id="qr-labels">{QR_LABELS.map((n) => <option key={n} value={n} />)}</datalist>
+      {free !== undefined && (
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <Field label="New QR code name" list="qr-labels" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} hint="Like QR Ph, BPI or MariBank." maxLength={40} />
+          {fileButton(state.busy ? 'Uploading…' : 'Upload QR code', (f) => {
+            if (!newLabel.trim()) { report('Name the QR code first, like BPI or QR Ph.'); return; }
+            run(async () => { await sendQr(free, newLabel.trim(), f); setNewLabel(''); });
+          })}
         </div>
-      </div>
+      )}
       {state.error && <div className="mt-3"><ErrorBlock message={state.error} /></div>}
     </section>
   );
@@ -219,7 +256,7 @@ export default function AdminStore() {
         {error && <ErrorBlock message={error} onRetry={reload} />}
         {data && <DetailsForm key={JSON.stringify(data.info)} info={data.info} onSaved={reload} />}
       </div>
-      {data && <QrPh url={data.info.payment?.qrphUrl} onSaved={reload} />}
+      {data && <QrCodes qrs={data.info.payment?.qrs ?? []} onSaved={reload} />}
       <Faqs />
     </div>
   );

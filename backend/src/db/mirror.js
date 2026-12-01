@@ -357,7 +357,7 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     store.productPhotos.set(r.product_id, list);
   }
   const images = await db.query('SELECT * FROM store_images');
-  store.storeImages = new Map(images.rows.map((r) => [r.key, { contentType: r.content_type, data: Buffer.from(r.data), at: iso(r.updated_at) }]));
+  store.storeImages = new Map(images.rows.map((r) => [r.key, { label: r.label, contentType: r.content_type, data: Buffer.from(r.data), at: iso(r.updated_at) }]));
   store.promoCodes = promos.rows.map(toPromo);
   store.shippingMethods = shipping.rows.map(toShipping);
   store.storeInfo = storeInfo.rows[0].info;

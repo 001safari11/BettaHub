@@ -308,15 +308,16 @@ export function createWrites(db) {
     },
     deletePhoto: (productId, slot) => q.query('DELETE FROM product_photos WHERE product_id = $1 AND slot = $2', [productId, slot]),
 
-    /** Saves or replaces a shop-wide image (the QR Ph code); returns when it was saved. */
-    async saveStoreImage(key, contentType, data) {
+    /** Saves or replaces a QR code slot (qr0–qr5) with its label; returns when it was saved. */
+    async saveStoreImage(key, label, contentType, data) {
       const { rows: [row] } = await q.query(
-        `INSERT INTO store_images (key, content_type, data) VALUES ($1, $2, $3)
-         ON CONFLICT (key) DO UPDATE SET content_type = $2, data = $3, updated_at = now() RETURNING updated_at`,
-        [key, contentType, data],
+        `INSERT INTO store_images (key, label, content_type, data) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (key) DO UPDATE SET label = $2, content_type = $3, data = $4, updated_at = now() RETURNING updated_at`,
+        [key, label, contentType, data],
       );
       return new Date(row.updated_at).toISOString();
     },
+    relabelStoreImage: (key, label) => q.query('UPDATE store_images SET label = $2 WHERE key = $1', [key, label]),
     deleteStoreImage: (key) => q.query('DELETE FROM store_images WHERE key = $1', [key]),
 
     async insertPromo(c) {
@@ -465,6 +466,7 @@ const nullWrites = {
   savePhoto: async () => new Date().toISOString(),
   deletePhoto: async () => {},
   saveStoreImage: async () => new Date().toISOString(),
+  relabelStoreImage: async () => {},
   deleteStoreImage: async () => {},
   updatePromo: async () => {},
   updateShippingMethod: async () => {},

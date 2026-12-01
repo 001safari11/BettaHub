@@ -11,11 +11,19 @@ const contactBody = z.object({
   message: z.string().trim().min(5, 'Write at least a few words.').max(2000),
 });
 
-/** Store info plus the QR Ph code's address; ?v= changes with each upload, so it may be cached for good. */
+export const QR_SLOTS = 6;
+
+/** The shop's QR codes in slot order: [{ slot, label, url }]; ?v= changes with each upload, so a URL may be cached for good. */
+export function qrCodes(store) {
+  return Array.from({ length: QR_SLOTS }, (_, slot) => {
+    const qr = store.storeImages?.get(`qr${slot}`);
+    return qr && { slot, label: qr.label, url: `/api/store-images/qr${slot}?v=${Date.parse(qr.at)}` };
+  }).filter(Boolean);
+}
+
+/** Store info plus the QR codes buyers can scan. */
 export function publicStoreInfo(store) {
-  const qr = store.storeImages?.get('qrph');
-  if (!qr) return store.storeInfo;
-  return { ...store.storeInfo, payment: { ...store.storeInfo.payment, qrphUrl: `/api/store-images/qrph?v=${Date.parse(qr.at)}` } };
+  return { ...store.storeInfo, payment: { ...store.storeInfo.payment, qrs: qrCodes(store) } };
 }
 
 export function contentRouter(store, writes) {

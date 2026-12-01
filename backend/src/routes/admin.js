@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
 import { photoSlots } from './catalog.js';
-import { publicStoreInfo } from './content.js';
+import { publicStoreInfo, QR_SLOTS } from './content.js';
 import { cancelOrder } from '../payments/settle.js';
 import { lastCourier, orderChanged, promoTaken } from '../db/writes.js';
 
@@ -158,6 +158,7 @@ const statusBody = z.object({
   trackingNumber: z.string().trim().max(40).optional(),
   note: z.string().trim().max(500).optional(),
 });
+const qrLabelBody = z.object({ label: z.string({ error: 'Name this QR code, like BPI or QR Ph.' }).trim().min(1, 'Name this QR code, like BPI or QR Ph.').max(40) });
 const paidBody = z.object({ reference: z.string().trim().min(3, 'Enter the GCash or bank reference number.').max(60) });
 const trackingBody = z.object({ trackingNumber: z.string().trim().min(3, 'Enter the tracking number.').max(40) });
 const stockBody = z.object({
@@ -408,18 +409,37 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
   // Store details (shown in the footer, contact page and chat) and the FAQ
   router.get('/admin/store-info', (_req, res) => res.json({ info: publicStoreInfo(store) }));
 
-  // The QR Ph code buyers scan. The body is the raw image; it is not shrunk, so the code stays sharp.
-  router.put('/admin/store-images/qrph', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
+  // QR codes buyers scan (QR Ph, BPI, MariBank…), slots 0–5. The body is the raw image, never shrunk, so it stays scannable.
+  const qrKey = (req) => {
+    const slot = Number(req.params.slot);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= QR_SLOTS) throw new AppError(404, 'NOT_FOUND', `QR slots are 0 to ${QR_SLOTS - 1}.`);
+    return `qr${slot}`;
+  };
+
+  router.put('/admin/qr-codes/:slot', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
+    const key = qrKey(req);
+    const { label } = parse(qrLabelBody, { label: req.query.label });
     const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null;
     if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload the QR code as a JPEG, PNG or WebP image under 1 MB.');
-    const at = await writes.saveStoreImage('qrph', contentType, req.body);
-    store.storeImages.set('qrph', { contentType, data: req.body, at });
+    const at = await writes.saveStoreImage(key, label, contentType, req.body);
+    store.storeImages.set(key, { label, contentType, data: req.body, at });
     res.json({ info: publicStoreInfo(store) });
   });
 
-  router.delete('/admin/store-images/qrph', async (_req, res) => {
-    await writes.deleteStoreImage('qrph');
-    store.storeImages.delete('qrph');
+  router.patch('/admin/qr-codes/:slot', async (req, res) => {
+    const key = qrKey(req);
+    const image = store.storeImages.get(key);
+    if (!image) throw new AppError(404, 'NOT_FOUND', 'There is no QR code there.');
+    const { label } = parse(qrLabelBody, req.body);
+    await writes.relabelStoreImage(key, label);
+    image.label = label;
+    res.json({ info: publicStoreInfo(store) });
+  });
+
+  router.delete('/admin/qr-codes/:slot', async (req, res) => {
+    const key = qrKey(req);
+    await writes.deleteStoreImage(key);
+    store.storeImages.delete(key);
     res.json({ info: publicStoreInfo(store) });
   });
 
