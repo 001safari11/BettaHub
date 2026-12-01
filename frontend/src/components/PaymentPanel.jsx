@@ -4,7 +4,7 @@ import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, peso } from '../lib/format.js';
 import { btn, Spinner } from './ui.jsx';
-import { bankList, paymentChoices } from '../lib/payment.js';
+import { bankList, gcashQr, paymentChoices } from '../lib/payment.js';
 import PaymentIcon from './PaymentIcon.jsx';
 
 const POLL_MS = 3000;
@@ -122,16 +122,18 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(null); }
   };
 
+  const qrFigure = (q) => (
+    <figure key={q.slot} className="mt-3">
+      <figcaption className="text-center font-semibold">{q.label}</figcaption>
+      <img src={q.url} alt={`BettaHub ${q.label} QR code`} className="mx-auto mt-1 w-full max-w-64 rounded-tag bg-white p-2" />
+      <p className="mt-1 text-center text-sm"><a href={q.url} download={`BettaHub-${q.label}-${order.number}`} className="font-semibold underline">Save this QR code</a> to scan it from your gallery.</p>
+    </figure>
+  );
+
   if (picked === 'qrph') {
     return shell(<>{picker}
       <p className="mt-3 text-sm">Scan with GCash, Maya or any bank app and pay exactly <span className="font-semibold tabular">{peso(order.total)}</span>.</p>
-      {pm.qrs.filter((_, i) => i === 0 || showQrs).map((q) => (
-        <figure key={q.slot} className="mt-3">
-          <figcaption className="text-center font-semibold">{q.label}</figcaption>
-          <img src={q.url} alt={`BettaHub ${q.label} QR code`} className="mx-auto mt-1 w-full max-w-64 rounded-tag bg-white p-2" />
-          <p className="mt-1 text-center text-sm"><a href={q.url} download={`BettaHub-${q.label}-${order.number}`} className="font-semibold underline">Save this QR code</a> to scan it from your gallery.</p>
-        </figure>
-      ))}
+      {pm.qrs.filter((_, i) => i === 0 || showQrs).map(qrFigure)}
       {pm.qrs.length > 1 && (
         <button type="button" onClick={() => setShowQrs(!showQrs)} aria-expanded={showQrs}
           className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tag border border-tag-ink/25 py-2.5 text-sm font-semibold hover:bg-tag-2">
@@ -142,10 +144,14 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
       {sendProof}</>);
   }
   if (picked === 'gcash') {
+    const qr = gcashQr(pm);
     return shell(<>{picker}
-      <p className="mt-3 text-sm">Send <span className="font-semibold tabular">{peso(order.total)}</span> by GCash to:</p>
-      <p className="mt-1 text-lg font-bold tabular">{pm.gcashNumber}</p>
-      {pm.gcashName && <p className="text-sm">{pm.gcashName}</p>}
+      {qr && <><p className="mt-3 text-sm">Open GCash, tap <b>Pay QR</b>, scan this and send exactly <span className="font-semibold tabular">{peso(order.total)}</span>.</p>{qrFigure(qr)}</>}
+      {pm.gcashNumber && <>
+        <p className="mt-3 text-sm">{qr ? 'Or send it to our GCash number:' : <>Send <span className="font-semibold tabular">{peso(order.total)}</span> by GCash to:</>}</p>
+        <p className="mt-1 text-lg font-bold tabular">{pm.gcashNumber}</p>
+        {pm.gcashName && <p className="text-sm">{pm.gcashName}</p>}
+      </>}
       {sendProof}</>);
   }
   if (picked === 'bank') {
