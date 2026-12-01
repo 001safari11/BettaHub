@@ -19,6 +19,7 @@ export default function PaymentPanel({ order, onOrder, returning }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [checkedAt, setCheckedAt] = useState(null);
+  const [choice, setChoice] = useState(null);
   const tries = useRef(0);
 
   const check = useCallback(async () => {
@@ -64,30 +65,96 @@ export default function PaymentPanel({ order, onOrder, returning }) {
   }
   if (order.status === 'cancelled') return null;
 
-  if (health.data?.payments === 'unavailable') {
-    const contact = info.data;
-    return (
-      <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
-        <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
-        <p className="mt-2 text-sm">Pay {peso(order.total)} by GCash or bank transfer. Message us with your order number <span className="font-semibold tabular">{order.number}</span> and we'll send the payment details. We confirm your order once the money arrives.</p>
-        {contact && (
-          <ul className="mt-3 space-y-1 text-sm font-semibold">
-            {contact.social?.map((s) => <li key={s.url}><a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}
-            {contact.email && <li><a className="underline" href={`mailto:${contact.email}?subject=${encodeURIComponent(`Payment for ${order.number}`)}`}>{contact.email}</a></li>}
-            {contact.phone && <li className="tabular">{contact.phone}</li>}
-          </ul>
-        )}
-        <p className="mt-3 text-xs text-tag-mute">Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p>
-      </section>
-    );
+  const contact = info.data;
+  const pm = contact?.payment ?? {};
+  const contacts = contact && (
+    <ul className="mt-3 space-y-1 text-sm font-semibold">
+      {contact.social?.map((s) => <li key={s.url}><a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}
+      {contact.email && <li><a className="underline" href={`mailto:${contact.email}?subject=${encodeURIComponent(`Payment for ${order.number}`)}`}>{contact.email}</a></li>}
+      {contact.phone && <li className="tabular">{contact.phone}</li>}
+    </ul>
+  );
+  const shell = (children) => (
+    <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
+      <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b3261e]">{error}</p>}
+      {children}
+    </section>
+  );
+
+  // Only cash on delivery moves an order past pending while unpaid.
+  if (order.status !== 'pending') {
+    return shell(<p className="mt-2 text-sm">Cash on delivery: please prepare <span className="font-semibold tabular">{peso(order.total)}</span> for the courier when your order arrives.</p>);
+  }
+
+  const online = health.data && health.data.payments !== 'unavailable';
+  const choices = [
+    pm.gcashNumber && ['gcash', 'GCash'],
+    pm.bankAccountNumber && ['bank', 'Bank transfer'],
+    pm.cod && ['cod', 'Cash on delivery'],
+    online && ['online', 'Pay online'],
+  ].filter(Boolean);
+  const picked = choices.some(([k]) => k === choice) ? choice : (returning && online ? 'online' : choices[0]?.[0]);
+  const picker = choices.length > 1 && (
+    <fieldset className="mt-3">
+      <legend className="sr-only">How do you want to pay?</legend>
+      <div className="flex flex-wrap gap-2">
+        {choices.map(([k, label]) => (
+          <label key={k} className="cursor-pointer rounded-tag border border-tag-ink/25 px-3 py-2 text-sm font-semibold has-[:checked]:border-tag-ink has-[:checked]:bg-tag-2">
+            <input type="radio" name="pay-method" value={k} checked={picked === k} onChange={() => setChoice(k)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+  const sendProof = (
+    <>
+      <p className="mt-3 text-sm">Then send us a screenshot or the reference number with your order number <span className="font-semibold tabular">{order.number}</span>:</p>
+      {contacts}
+      <p className="mt-3 text-xs text-tag-mute">We confirm your order once the money arrives. Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p>
+    </>
+  );
+  const chooseCod = async () => {
+    setBusy('cod'); setError(null);
+    try {
+      const { data } = await api.post(`/account/orders/${order.number}/cod`);
+      onOrder(data.order);
+    } catch (err) { setError(errorMessage(err)); } finally { setBusy(null); }
+  };
+
+  if (picked === 'gcash') {
+    return shell(<>{picker}
+      <p className="mt-3 text-sm">Send <span className="font-semibold tabular">{peso(order.total)}</span> by GCash to:</p>
+      <p className="mt-1 text-lg font-bold tabular">{pm.gcashNumber}</p>
+      {pm.gcashName && <p className="text-sm">{pm.gcashName}</p>}
+      {sendProof}</>);
+  }
+  if (picked === 'bank') {
+    return shell(<>{picker}
+      <p className="mt-3 text-sm">Transfer <span className="font-semibold tabular">{peso(order.total)}</span> to:</p>
+      {pm.bankName && <p className="mt-1 font-semibold">{pm.bankName}</p>}
+      <p className="text-lg font-bold tabular">{pm.bankAccountNumber}</p>
+      {pm.bankAccountName && <p className="text-sm">{pm.bankAccountName}</p>}
+      {sendProof}</>);
+  }
+  if (picked === 'cod') {
+    return shell(<>{picker}
+      <p className="mt-3 text-sm">Pay <span className="font-semibold tabular">{peso(order.total)}</span> in cash to the courier when your order arrives.</p>
+      <button type="button" onClick={chooseCod} disabled={Boolean(busy)} className={`${btn.bid} mt-3 w-full`}>{busy === 'cod' ? 'Saving…' : 'Choose cash on delivery'}</button></>);
+  }
+  if (picked !== 'online') {
+    return shell(<>
+      <p className="mt-2 text-sm">Pay {peso(order.total)} by GCash or bank transfer. Message us with your order number <span className="font-semibold tabular">{order.number}</span> and we'll send the payment details.</p>
+      {contacts}
+      <p className="mt-3 text-xs text-tag-mute">Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p></>);
   }
 
   const open = order.payment?.status === 'pending';
   const waiting = returning && tries.current < POLL_TRIES;
 
-  return (
-    <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
-      <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
+  return shell(<>
+      {picker}
 
       {returning && open ? (
         <p role="status" className="mt-2 text-sm">
@@ -97,8 +164,6 @@ export default function PaymentPanel({ order, onOrder, returning }) {
       ) : (
         <p className="mt-2 text-sm">Pay {peso(order.total)} by card, e-wallet or bank transfer on Xendit's secure checkout.</p>
       )}
-
-      {error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b3261e]">{error}</p>}
 
       <button type="button" onClick={pay} disabled={Boolean(busy)} className={`${btn.bid} mt-3 w-full`}>
         {busy === 'pay' ? 'Opening checkout…' : open ? 'Continue to payment' : `Pay ${peso(order.total)}`}
@@ -112,6 +177,5 @@ export default function PaymentPanel({ order, onOrder, returning }) {
       <p className="mt-2 text-xs text-tag-mute">
         {demo ? 'Demo mode: Xendit keys are not set, so checkout is simulated and no money moves.' : 'Xendit test mode: use Xendit test cards; no real money moves.'}
       </p>
-    </section>
-  );
+    </>);
 }

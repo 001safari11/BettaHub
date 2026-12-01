@@ -93,6 +93,15 @@ const storeInfoBody = z.object({
     platform: z.enum(Object.keys(SOCIAL_LABELS), { error: 'Choose Facebook, Instagram or TikTok.' }),
     url: z.string().trim().max(300).regex(/^https:\/\/\S+$/, 'Use the full https:// link to the page.'),
   })).max(3).default([]),
+  // How buyers can pay outside online checkout; empty fields are not offered.
+  payment: z.object({
+    gcashName: z.string().trim().max(60).default(''),
+    gcashNumber: z.string().trim().max(20).default(''),
+    bankName: z.string().trim().max(60).default(''),
+    bankAccountName: z.string().trim().max(60).default(''),
+    bankAccountNumber: z.string().trim().max(40).default(''),
+    cod: z.boolean().default(false),
+  }).default({}),
 });
 
 const faqBody = z.object({
@@ -245,12 +254,14 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
   // Paid outside the site (GCash, bank transfer) while online payment is off or as a fallback.
   router.patch('/admin/orders/:number/paid', async (req, res) => {
     const order = findOrder(req.params.number);
-    if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') {
-      throw new AppError(409, 'NOT_PAYABLE', order.paymentStatus === 'paid' ? 'This order is already paid.' : 'Only a pending, unpaid order can be marked paid.');
+    // Cash on delivery orders are already past pending and get marked paid once the courier remits.
+    if (order.status === 'cancelled' || order.paymentStatus !== 'unpaid') {
+      throw new AppError(409, 'NOT_PAYABLE', order.paymentStatus === 'paid' ? 'This order is already paid.' : 'Only an unpaid, open order can be marked paid.');
     }
     const { reference } = parse(paidBody, req.body);
-    const changes = { status: 'processing', paymentStatus: 'paid', paymentReference: reference };
-    const entry = { status: 'processing', at: new Date().toISOString(), by: req.user.id, note: `Paid outside the site, reference ${reference}` };
+    const status = order.status === 'pending' ? 'processing' : order.status;
+    const changes = { status, paymentStatus: 'paid', paymentReference: reference };
+    const entry = { status, at: new Date().toISOString(), by: req.user.id, note: `Paid outside the site, reference ${reference}` };
     if (!(await writes.updateOrder({ ...order, ...changes }, entry, order))) throw orderChanged();
     Object.assign(order, changes);
     order.statusHistory = [...(order.statusHistory ?? []), entry];

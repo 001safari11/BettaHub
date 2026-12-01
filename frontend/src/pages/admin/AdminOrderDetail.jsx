@@ -104,7 +104,8 @@ function TrackingFix({ order, onChange }) {
 function MarkPaid({ order, onChange }) {
   const [reference, setReference] = useState('');
   const [state, setState] = useState({ busy: false, error: null });
-  if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') return null;
+  if (order.status === 'cancelled' || order.paymentStatus !== 'unpaid') return null;
+  const cod = order.status !== 'pending'; // only cash on delivery moves on unpaid
   const save = async (e) => {
     e.preventDefault();
     setState({ busy: true, error: null });
@@ -117,8 +118,10 @@ function MarkPaid({ order, onChange }) {
   };
   return (
     <form onSubmit={save} noValidate className="mb-6 space-y-3 border-b border-line pb-6">
-      <p className="text-sm text-mute">Paid you by GCash or bank transfer? Check the money arrived, then enter its reference number. The buyer is told the order is confirmed.</p>
-      <Field label="GCash or bank reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={state.error} />
+      <p className="text-sm text-mute">{cod
+        ? 'Cash on delivery: ship it, and once the courier remits the cash, enter the remittance reference here.'
+        : 'Paid you by GCash or bank transfer? Check the money arrived, then enter its reference number. The buyer is told the order is confirmed.'}</p>
+      <Field label={cod ? 'COD remittance reference' : 'GCash or bank reference number'} value={reference} onChange={(e) => setReference(e.target.value)} error={state.error} />
       <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : `Mark paid (${peso(order.total)})`}</button>
     </form>
   );

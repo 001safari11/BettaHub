@@ -9,7 +9,9 @@ const h2 = 'font-condensed text-3xl font-extrabold uppercase text-tag';
 
 function DetailsForm({ info, onSaved }) {
   const links = Object.fromEntries(PLATFORMS.map(([p]) => [p, info.social?.find((s) => s.platform === p)?.url ?? '']));
-  const [form, setForm] = useState({ name: info.name, tagline: info.tagline ?? '', email: info.email, phone: info.phone, address: info.address, hours: info.hours, links });
+  const payment = { gcashName: '', gcashNumber: '', bankName: '', bankAccountName: '', bankAccountNumber: '', cod: false, ...info.payment };
+  const [form, setForm] = useState({ name: info.name, tagline: info.tagline ?? '', email: info.email, phone: info.phone, address: info.address, hours: info.hours, links, payment });
+  const setPay = (k) => (e) => setForm({ ...form, payment: { ...form.payment, [k]: k === 'cod' ? e.target.checked : e.target.value } });
   const [state, setState] = useState({ busy: false, error: null, fields: {}, saved: false });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -52,6 +54,19 @@ function DetailsForm({ info, onSaved }) {
         <Field key={p} label={`${label} page (optional)`} type="url" value={form.links[p]} placeholder={`https://${p}.com/yourshop`}
           onChange={(e) => setForm({ ...form, links: { ...form.links, [p]: e.target.value } })} error={f[`link-${p}`]} />
       ))}
+      <div className="mt-6 sm:col-span-2">
+        <h2 className={h2}>Payment choices</h2>
+        <p className="mt-1 text-mute">Shown to buyers on their order page. Leave a method blank to hide it.</p>
+      </div>
+      <Field label="GCash account name" value={form.payment.gcashName} onChange={setPay('gcashName')} error={f['payment.gcashName']} />
+      <Field label="GCash number" type="tel" value={form.payment.gcashNumber} onChange={setPay('gcashNumber')} error={f['payment.gcashNumber']} />
+      <Field label="Bank name" value={form.payment.bankName} onChange={setPay('bankName')} error={f['payment.bankName']} hint="Like BDO or BPI." />
+      <Field label="Bank account name" value={form.payment.bankAccountName} onChange={setPay('bankAccountName')} error={f['payment.bankAccountName']} />
+      <Field label="Bank account number" value={form.payment.bankAccountNumber} onChange={setPay('bankAccountNumber')} error={f['payment.bankAccountNumber']} className="sm:col-span-2" />
+      <label className="flex items-center gap-3 font-semibold text-tag sm:col-span-2">
+        <input type="checkbox" checked={form.payment.cod} onChange={setPay('cod')} className="size-5 accent-current" />
+        Offer cash on delivery (the courier collects the payment)
+      </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save store details'}</button>
         {state.saved && <p role="status" className="text-sm text-glass">Saved.</p>}

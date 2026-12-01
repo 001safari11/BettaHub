@@ -7,6 +7,7 @@ import { requireAuth, requireRole } from './auth.js';
 import { quoteCart } from './cart.js';
 import { cancelOrder } from '../payments/settle.js';
 import { latestRefund } from './refunds.js';
+import { orderChanged } from '../db/writes.js';
 
 const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
 
@@ -152,6 +153,18 @@ export function ordersRouter(store, config, writes) {
     }
     // Stock goes back on sale and any open checkout for this order is abandoned with it.
     await cancelOrder(store, writes, order, { status: 'cancelled', at: new Date().toISOString() });
+    res.json({ order: publicOrder(store, order) });
+  });
+
+  // Cash on delivery: the order moves on unpaid (so it is not auto-cancelled) and the courier collects.
+  router.post('/account/orders/:number/cod', auth, async (req, res) => {
+    const order = findOwn(req);
+    if (!store.storeInfo?.payment?.cod) throw new AppError(409, 'COD_OFF', "This shop doesn't offer cash on delivery right now.");
+    if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') throw new AppError(409, 'NOT_PAYABLE', 'This order can no longer change how it is paid.');
+    const entry = { status: 'processing', at: new Date().toISOString(), note: 'Cash on delivery' };
+    if (!(await writes.updateOrder({ ...order, status: 'processing' }, entry, order))) throw orderChanged();
+    order.status = 'processing';
+    order.statusHistory = [...(order.statusHistory ?? []), entry];
     res.json({ order: publicOrder(store, order) });
   });
 

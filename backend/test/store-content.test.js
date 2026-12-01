@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { asAdmin, asCustomer, createTestDb, makeApp, makePgApp } from './helpers.js';
+import { asAdmin, asCustomer, createTestDb, makeApp, makePgApp, placeOrder } from './helpers.js';
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const DETAILS = {
@@ -26,6 +26,27 @@ describe('store details', () => {
       { platform: 'facebook', label: 'Facebook', url: 'https://facebook.com/bettahubph' },
       { platform: 'instagram', label: 'Instagram', url: 'https://instagram.com/bettahubph' },
     ]);
+  });
+
+  it('offers GCash, bank and cash on delivery; a COD order ships unpaid and is marked paid on delivery', async () => {
+    const ctx = await setup();
+    const customer = await asCustomer(ctx.app);
+    const order = (await placeOrder(ctx.app, customer)).body.order;
+    const cod = () => request(ctx.app).post(`/api/account/orders/${order.number}/cod`).set(auth(customer));
+    expect((await cod()).body.error.code).toBe('COD_OFF');
+
+    const payment = { gcashName: 'G. B.', gcashNumber: '0935 003 7057', bankName: '', bankAccountName: '', bankAccountNumber: '', cod: true };
+    await request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin)).send({ ...DETAILS, payment });
+    expect((await request(ctx.app).get('/api/store-info')).body.payment).toEqual(payment);
+
+    const res = await cod();
+    expect(res.body.order).toMatchObject({ status: 'processing', paymentStatus: 'unpaid' });
+    expect((await cod()).status).toBe(409);
+    const admin = (path, body) => request(ctx.app).patch(`/api/admin/orders/${order.number}/${path}`).set(auth(ctx.admin)).send(body);
+    await admin('status', { status: 'shipped', trackingNumber: 'JT1' });
+    await admin('status', { status: 'delivered' });
+    const paid = await admin('paid', { reference: 'COD remitted' });
+    expect(paid.body.order).toMatchObject({ status: 'delivered', paymentStatus: 'paid' });
   });
 
   it('feeds the chat assistant', async () => {
