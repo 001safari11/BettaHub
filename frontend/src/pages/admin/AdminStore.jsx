@@ -43,7 +43,6 @@ function DetailsForm({ info, onSaved }) {
         <p className="mt-1 text-mute">Shown in the footer and on the contact page, and used by the chat assistant.</p>
         {info.placeholder && <p className="mt-2 text-sm text-warn">These are still placeholders. Saving marks them as your real details.</p>}
       </div>
-      {state.error && <div className="sm:col-span-2"><ErrorBlock message={state.error} /></div>}
       <Field label="Shop name" value={form.name} onChange={set('name')} error={f.name} />
       <Field label="Tagline (optional)" value={form.tagline} onChange={set('tagline')} error={f.tagline} />
       <Field label="Email" type="email" value={form.email} onChange={set('email')} error={f.email} />
@@ -67,6 +66,8 @@ function DetailsForm({ info, onSaved }) {
         <input type="checkbox" checked={form.payment.cod} onChange={setPay('cod')} className="size-5 accent-current" />
         Offer cash on delivery (the courier collects the payment)
       </label>
+      {/* Beside the button: the form is long, so an error at the top would be out of sight. */}
+      {state.error && <div className="sm:col-span-2"><ErrorBlock message={state.error} /></div>}
       <div className="flex items-center gap-3 sm:col-span-2">
         <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save store details'}</button>
         {state.saved && <p role="status" className="text-sm text-glass">Saved.</p>}

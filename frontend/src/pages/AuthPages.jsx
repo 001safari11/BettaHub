@@ -38,7 +38,9 @@ export function LoginPage() {
     try {
       const redirectTo = await login(form.identifier, form.password);
       const from = location.state?.from;
-      navigate(from && redirectTo === '/account' ? from : redirectTo, { replace: true });
+      // Back to the page that asked for a login, if this role may open it.
+      const allowed = from && (redirectTo === '/admin' ? from.startsWith('/admin') : !from.startsWith('/admin'));
+      navigate(allowed ? from : redirectTo, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
       setErrors(fieldErrors(err));
