@@ -5,19 +5,20 @@ import { LogOut, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { btn } from './ui.jsx';
 
-const TABS = [
-  { to: '/admin', label: 'Overview', end: true },
-  { to: '/admin/orders', label: 'Orders' },
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/appointments', label: 'Appointments' },
-  { to: '/admin/shipping', label: 'Shipping' },
-  { to: '/admin/promo-codes', label: 'Promos' },
-  { to: '/admin/refunds', label: 'Refunds' },
-  { to: '/admin/reviews', label: 'Reviews' },
-  { to: '/admin/messages', label: 'Inbox' },
-  { to: '/admin/customers', label: 'Customers' },
-  { to: '/admin/store', label: 'Store' },
-  { to: '/admin/payments', label: 'Payments' },
+/** Every admin area, most used first, with one line on what it is for (also shown as the guide on Overview). */
+export const ADMIN_AREAS = [
+  { to: '/admin', label: 'Overview', end: true, about: 'Sales, stock running low, and what still needs setting up.' },
+  { to: '/admin/orders', label: 'Orders', about: 'See new orders, mark them paid, add tracking and ship, or cancel.' },
+  { to: '/admin/products', label: 'Products', about: 'Add fish and supplies, upload photos, change prices and stock.' },
+  { to: '/admin/store', label: 'Store & payments', about: 'Contact details, GCash, bank accounts, QR codes, cash on delivery and the FAQ.' },
+  { to: '/admin/messages', label: 'Inbox', about: 'Messages from the Contact page and the chat.' },
+  { to: '/admin/shipping', label: 'Shipping', about: 'Couriers buyers can choose and their fees.' },
+  { to: '/admin/appointments', label: 'Appointments', about: 'Pickup and care consultation bookings, and your opening days.' },
+  { to: '/admin/refunds', label: 'Refunds', about: 'Refund requests from buyers (for example a fish that arrived dead).' },
+  { to: '/admin/reviews', label: 'Reviews', about: 'Approve or hide buyer reviews.' },
+  { to: '/admin/promo-codes', label: 'Promos', about: 'Discount codes buyers type in the cart.' },
+  { to: '/admin/customers', label: 'Customers', about: 'Buyer accounts and what each has ordered.' },
+  { to: '/admin/payments', label: 'Online payments', about: 'Card and e-wallet payments made through Xendit (once it is turned on).' },
 ];
 
 export function AdminLayout() {
@@ -28,8 +29,8 @@ export function AdminLayout() {
       <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-b border-line">
         <div>
           <p className="font-condensed text-5xl font-extrabold uppercase leading-none text-tag">Admin</p>
-          <nav aria-label="Admin" className="mt-5 flex gap-1 overflow-x-auto [scrollbar-width:none]">
-            {TABS.map((t) => (
+          <nav aria-label="Admin" className="mt-5 flex flex-wrap gap-x-1">
+            {ADMIN_AREAS.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end}
                 className={({ isActive }) => `whitespace-nowrap border-b-2 px-3 pb-3 pt-1 font-semibold ${isActive ? 'border-tag text-tag' : 'border-transparent text-mute hover:text-tag'}`}>
                 {t.label}

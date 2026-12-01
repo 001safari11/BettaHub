@@ -19,6 +19,18 @@ describe('catalog API', () => {
     expect(res.body.items.find((p) => p.slug === 'mini-heater-25w')).toBeUndefined();
   });
 
+  it('lists sold-out lots last, whatever the sort', async () => {
+    const { app, store } = await makeApp();
+    const first = store.products.find((p) => p.status === 'active' && p.lot === Math.min(...store.products.filter((q) => q.status === 'active').map((q) => q.lot)));
+    first.stock = 0;
+    for (const sort of ['lot', 'price-asc', 'newest']) {
+      const items = (await request(app).get(`/api/products?limit=48&sort=${sort}`)).body.items;
+      const soldOutAt = items.findIndex((p) => p.stock === 0);
+      expect(items.slice(soldOutAt).every((p) => p.stock === 0)).toBe(true);
+      expect(items.at(-1).stock).toBe(0);
+    }
+  });
+
   it('filters by category slug and searches name and color', async () => {
     const { app } = await makeApp();
     const byCat = await request(app).get('/api/products?category=breeding-pairs');

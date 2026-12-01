@@ -29,15 +29,18 @@ const CAUDAL = {
   veiltail: 'M120,62 C142,50 170,56 182,78 C194,102 186,130 160,134 C140,130 128,102 120,78 Z',
   crowntail: crownCaudal(),
   doubletail: 'M120,62 C140,18 176,12 192,28 C178,48 162,60 151,70 C162,80 178,92 192,112 C176,128 140,122 120,78 Z',
+  delta: 'M120,62 L186,26 C194,54 194,86 186,114 L120,78 Z',
+  spadetail: 'M120,62 C146,38 170,44 182,58 L198,70 L182,82 C170,96 146,102 120,78 Z',
 };
 
+const SHORT_FINNED = new Set(['plakat', 'spadetail']);
 const RAYS = [-70, -50, -30, -10, 10, 30, 50, 70];
 
 function Fish({ art, tail = 'halfmoon', transform, uid }) {
-  const fins = tail === 'plakat' ? SHORT : LONG;
+  const fins = SHORT_FINNED.has(tail) ? SHORT : LONG;
   const finGrad = `fin-${uid}`;
   const bodyGrad = `body-${uid}`;
-  const reach = tail === 'plakat' ? 40 : 70;
+  const reach = SHORT_FINNED.has(tail) ? 40 : 70;
   return (
     <g transform={transform}>
       <defs>

@@ -3,6 +3,7 @@ import { useApi } from '../../lib/useApi.js';
 import { dateShort, peso } from '../../lib/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { ErrorBlock, LoadingBlock } from '../../components/ui.jsx';
+import { ADMIN_AREAS } from '../../components/admin.jsx';
 
 export default function AdminOverview() {
   const { data, loading, error, reload } = useApi('/admin/summary');
@@ -89,6 +90,19 @@ export default function AdminOverview() {
           </div>
         </>
       )}
+      <section aria-labelledby="guide-title" className="mt-14">
+        <h2 id="guide-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Where to find things</h2>
+        <ul className="mt-4 grid gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+          {ADMIN_AREAS.slice(1).map((a) => (
+            <li key={a.to} className="bg-ink">
+              <Link to={a.to} className="block h-full p-4 hover:bg-shelf">
+                <span className="font-semibold text-tag">{a.label}</span>
+                <span className="mt-1 block text-sm text-mute">{a.about}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

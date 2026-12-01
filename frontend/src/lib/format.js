@@ -10,6 +10,8 @@ export const TAIL_LABEL = {
   crowntail: 'Crowntail',
   veiltail: 'Veiltail',
   doubletail: 'Double tail',
+  delta: 'Delta',
+  spadetail: 'Spade tail',
 };
 
 export const SEX_LABEL = { male: 'Male', female: 'Female', pair: 'Pair (M + F)' };

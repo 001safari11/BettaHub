@@ -15,6 +15,8 @@ const TAILS = [
   { tail: 'crowntail', label: 'Crowntail', note: 'Spiky rays past the webbing' },
   { tail: 'veiltail', label: 'Veiltail', note: 'Long draping tail, easy keeper' },
   { tail: 'doubletail', label: 'Double tail', note: 'Split caudal, wide dorsal' },
+  { tail: 'delta', label: 'Delta', note: 'Fan-shaped, narrower than halfmoon' },
+  { tail: 'spadetail', label: 'Spade tail', note: 'Rounded, ends in a point' },
 ];
 const SILHOUETTE = { body: '#3a3d44', fin: '#5b606a', edge: '#2b2d33' };
 
@@ -82,11 +84,15 @@ function BestSellers() {
 }
 
 function ShopByTail() {
+  // Only tails the shop has lots of: a tile that opens an empty shelf is a dead end.
+  const stocked = useApi('/products', { limit: 1 }).data?.facets?.tails;
+  const tails = TAILS.filter((t) => stocked?.includes(t.tail));
+  if (!tails.length) return null;
   return (
     <Section title="Shop by tail" sub="Collectors know the shape they want. Start there.">
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-5">
-        {TAILS.map((t) => (
-          <li key={t.tail} className="bg-ink last:col-span-2 sm:last:col-span-1">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+        {tails.map((t) => (
+          <li key={t.tail} className="bg-ink">
             <Link to={`/shop?tail=${t.tail}`} className="group flex h-full flex-col p-5 hover:bg-shelf">
               <BettaArt art={SILHOUETTE} tail={t.tail} className="mx-auto w-full max-w-48 transition-transform duration-500 group-hover:scale-105" />
               <span className="mt-3 font-condensed text-2xl font-extrabold uppercase text-tag">{t.label}</span>
@@ -165,7 +171,7 @@ function Shipping() {
       </div>
       <p className="mt-6 flex items-start gap-3 text-mute">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
-        <span>Live arrival guarantee: if a fish arrives dead, send an unboxing video with a refund request and we refund or replace it. <Link to="/policies/returns" className={btn.link}>Read the draft policy</Link></span>
+        <span>Live arrival guarantee: if a fish arrives dead, send an unboxing video with a refund request and we refund or replace it. <Link to="/policies/returns" className={btn.link}>Read the policy</Link></span>
       </p>
     </Section>
   );

@@ -22,7 +22,7 @@ export const NEXT_STATUS = {
   cancelled: [],
 };
 
-const TAILS = ['halfmoon', 'plakat', 'crowntail', 'veiltail', 'doubletail'];
+const TAILS = ['halfmoon', 'plakat', 'crowntail', 'veiltail', 'doubletail', 'delta', 'spadetail'];
 const ICONS = ['tank', 'bowl', 'food', 'bottle', 'leaf', 'box', 'heater'];
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a color like #2f5fd0.');
 const DEFAULT_ART = { body: '#c9ccd3', fin: '#6f86b8', edge: '#3f4f73' };

@@ -14,9 +14,15 @@ export function setupChecklist(store, { payments = 'demo', mail = 'demo' } = {})
   if (store.storeInfo?.placeholder) items.push({ key: 'store', text: 'Your contact details are still placeholders.', to: '/admin/store' });
   if (!active.length) items.push({ key: 'products', text: 'No products are on sale yet.', to: '/admin/products/new' });
   else if (withoutPhoto) items.push({ key: 'photos', text: `${withoutPhoto} of ${active.length} products on sale have no photo.`, to: '/admin/products' });
-  if (payments === 'unavailable') items.push({ key: 'payments', text: 'Online payment is off: XENDIT_SECRET_KEY in Render is not a Xendit secret key (it should start with xnd_development_).', to: null });
+  if (payments === 'unavailable') items.push({ key: 'payments', text: 'Online payment is off (Xendit is not set up), so buyers pay by GCash, bank, QR or cash on delivery. To turn it on later, XENDIT_SECRET_KEY in Render must start with xnd_development_.', to: null });
   else if (payments === 'demo') items.push({ key: 'payments', text: 'Payments are simulated: no Xendit key is set.', to: null });
   else if (payments === 'test') items.push({ key: 'payments', text: 'Xendit is in test mode: customers cannot pay real money yet.', to: null });
+  const pm = store.storeInfo?.payment ?? {};
+  const qrs = [...(store.storeImages?.keys() ?? [])].some((k) => k.startsWith('qr'));
+  // Until online payment takes real money, buyers can only pay the ways set in Store & payments.
+  if (['unavailable', 'test'].includes(payments) && !(pm.gcashNumber || pm.banks?.length || pm.bankAccountNumber || pm.cod || qrs)) {
+    items.push({ key: 'pay-choices', text: 'Buyers have no way to pay you yet: add GCash, a bank account, a QR code or cash on delivery.', to: '/admin/store' });
+  }
   if (mail !== 'brevo') items.push({ key: 'mail', text: 'Email is off: no password reset or order emails are sent (set BREVO_API_KEY).', to: null });
   return items;
 }

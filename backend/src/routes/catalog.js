@@ -93,7 +93,8 @@ export function catalogRouter(store) {
       (q.bestSeller === undefined || p.bestSeller === q.bestSeller) &&
       (!term || [p.name, p.description, p.fish?.color, p.sku].some((f) => f?.toLowerCase().includes(term))),
     );
-    items = items.sort(SORTS[q.sort]);
+    // Sold-out lots go last whatever the sort, so buyers see what they can buy first.
+    items = items.sort((a, b) => (a.stock > 0 ? 0 : 1) - (b.stock > 0 ? 0 : 1) || SORTS[q.sort](a, b));
 
     const tails = [...new Set(active().map((p) => p.fish?.tail).filter(Boolean))].sort();
     const start = (q.page - 1) * q.limit;

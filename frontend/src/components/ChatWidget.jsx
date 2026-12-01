@@ -128,7 +128,7 @@ export default function ChatWidget() {
           <header className="flex items-start gap-3 border-b border-line p-4">
             <div className="flex-1">
               <h2 id="chat-title" className="font-condensed text-xl font-extrabold uppercase text-tag">Ask BettaHub</h2>
-              <p className="text-xs text-mute">Demo assistant: answers come from our FAQ and shop details. No live agent is connected yet (pending configuration).</p>
+              <p className="text-xs text-mute">Answers come from our FAQ and shop details. For anything else, message us on the Contact page.</p>
             </div>
             <button type="button" onClick={close} className="inline-flex size-9 items-center justify-center rounded-tag text-tag hover:bg-shelf-2">
               <X className="size-5" aria-hidden="true" /><span className="sr-only">Close chat</span>

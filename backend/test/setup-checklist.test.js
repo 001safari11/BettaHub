@@ -30,4 +30,15 @@ describe('admin setup checklist', () => {
     expect(setupChecklist(store, { payments: 'live', mail: 'brevo' })).toEqual([]);
     expect(setupChecklist(store, { payments: 'test', mail: 'brevo' })[0].text).toMatch(/test mode/);
   });
+
+  it('asks for a way to pay while online payment is off, until one is set', async () => {
+    const { store } = await makeApp();
+    const has = () => setupChecklist(store, { payments: 'unavailable', mail: 'brevo' }).some((i) => i.key === 'pay-choices');
+    expect(has()).toBe(true);
+    store.storeInfo = { ...store.storeInfo, payment: { cod: true } };
+    expect(has()).toBe(false);
+    store.storeInfo = { ...store.storeInfo, payment: {} };
+    store.storeImages = new Map([['qr0', { label: 'QR Ph' }]]);
+    expect(has()).toBe(false);
+  });
 });

@@ -5,8 +5,16 @@ import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { btn, EmptyBlock, ErrorBlock, Field, LoadingBlock, PageTitle, SampleNote } from '../components/ui.jsx';
 import { openChat } from '../lib/chat.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const prose = 'max-w-prose space-y-4 text-lg leading-relaxed text-glass [&_h2]:mt-10 [&_h2]:font-condensed [&_h2]:text-3xl [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:text-tag';
+
+/** A reminder for the shop owner: shown only to admins, never to buyers. */
+function OwnerNote({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== 'admin') return null;
+  return <p className="text-base text-warn"><span className="font-semibold">Only you see this: </span>{children}</p>;
+}
 
 export function AboutPage() {
   return (
@@ -19,7 +27,7 @@ export function AboutPage() {
         <p>Fish ship Monday to Wednesday in individual oxygenated bags inside insulated boxes. Choose Lalamove for same-day Metro Manila delivery, or J&T Express or LBC elsewhere. See <Link to="/policies/shipping" className={btn.link}>shipping information</Link>.</p>
         <h2>Pickup and care consultations</h2>
         <p>Prefer to collect in person? Book an order pickup appointment. New to bettas or dealing with fin rot? Book a care consultation and talk to us about tank setup, illness or breeding.</p>
-        <p className="text-base text-warn">Business story, shipping days, team and address are placeholders until the real details are provided.</p>
+        <OwnerNote>the shop story, shipping days and pickup details on this page are starter text. Ask for them to be changed to yours.</OwnerNote>
       </div>
     </div>
   );
@@ -69,7 +77,7 @@ export function ContactPage() {
         <ContactForm />
         <aside className="h-fit rounded-tag border border-line p-6">
           <h2 className="flex items-center gap-2 font-condensed text-2xl font-extrabold uppercase text-tag"><MessageCircle className="size-5" aria-hidden="true" />Live chat</h2>
-          <p className="mt-2 text-mute">Our assistant answers common questions about shipping, payment, pickups and refunds, and passes anything else to the team. It's a demo assistant for now: no live agent or chat provider is connected yet (pending configuration).</p>
+          <p className="mt-2 text-mute">Our assistant answers common questions about shipping, payment, pickups and refunds right away. For anything it cannot answer, send us a message with the form.</p>
           <button type="button" onClick={openChat} className={`${btn.ghost} mt-4`}>Start chat</button>
         </aside>
       </div>
@@ -129,7 +137,7 @@ export function PolicyPage() {
       <PageTitle>{policy.title}</PageTitle>
       <div className={prose}>
         {policy.body.map(([h, p]) => <section key={h}><h2>{h}</h2><p className="mt-3">{p}</p></section>)}
-        <p className="pt-6 text-base text-warn">Draft wording. Have it reviewed before the shop goes live.</p>
+        <div className="pt-6"><OwnerNote>this is starter wording. Have it checked so it matches how you really ship, refund and handle data.</OwnerNote></div>
       </div>
     </div>
   );
