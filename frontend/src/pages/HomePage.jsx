@@ -179,9 +179,11 @@ function Shipping() {
 
 function Testimonials() {
   const { data } = useApi('/testimonials');
-  if (!data) return null;
+  const { user } = useAuth();
+  // Made-up quotes must never look like real buyers: until real reviews come in, only the owner sees them.
+  if (!data || (data.sample && user?.role !== 'admin')) return null;
   return (
-    <Section title="From the tank side" action={data.sample ? <SampleNote>Sample testimonials until real reviews come in</SampleNote> : <span className="text-sm text-mute">From verified buyers' reviews</span>}>
+    <Section title="From the tank side" action={data.sample ? <SampleNote>Only you see these samples. Buyers see this once real reviews come in</SampleNote> : <span className="text-sm text-mute">From verified buyers' reviews</span>}>
       <div className="grid gap-10 md:grid-cols-3">
         {data.items.map((t) => (
           <figure key={t.id} className="border-t border-line pt-6">

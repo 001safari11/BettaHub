@@ -70,6 +70,7 @@ function ContactForm() {
 
 export function ContactPage() {
   const faqs = useApi('/faqs');
+  const isAdmin = useAuth().user?.role === 'admin';
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
       <PageTitle sub="Questions about a lot, an order or a sick fish. We usually reply within one business day.">Contact</PageTitle>
@@ -85,7 +86,7 @@ export function ContactPage() {
       <section id="faq" className="mt-20 scroll-mt-24" aria-labelledby="faq-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="faq-title" className="font-condensed text-4xl font-extrabold uppercase text-tag">Frequently asked</h2>
-          {faqs.data?.items.some((f) => f.sample) && <SampleNote>Sample answers until the shop confirms its terms</SampleNote>}
+          {isAdmin && faqs.data?.items.some((f) => f.sample) && <SampleNote>Only you see this: some answers are starter text. Edit them in Store & payments to confirm</SampleNote>}
         </div>
         {faqs.loading && <LoadingBlock />}
         {faqs.error && <ErrorBlock message={faqs.error} onRetry={faqs.reload} />}
