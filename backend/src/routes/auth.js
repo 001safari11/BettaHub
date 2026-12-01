@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
@@ -164,6 +164,63 @@ export function authRouter(store, config, db, mailer) {
     const user = store.users.find((u) => u.id === req.user.id);
     if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Please log in to continue.');
     res.json({ user: publicUser(user) });
+  });
+
+  // Facebook login (server-side OAuth). Off until FACEBOOK_APP_ID and FACEBOOK_APP_SECRET are set;
+  // it needs the database, because the login ends in a session cookie the browser picks up.
+  const fb = config.facebook ?? {};
+  const fbReady = Boolean(fb.appId && fb.appSecret && db);
+  const FB_COOKIE = 'bh_fb';
+  const callbackUrl = `${config.appUrl}/api/auth/facebook/callback`;
+  // Only a path on this site (never another host), and never the admin area.
+  const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[\w\-/?=&.%]*$/.test(n) && !n.startsWith('/admin') ? n : '/account');
+
+  router.get('/auth/providers', (_req, res) => res.json({ facebook: fbReady }));
+
+  router.get('/auth/facebook', (req, res) => {
+    if (!fbReady) throw new AppError(404, 'NOT_FOUND', 'Facebook login is not set up.');
+    const state = randomBytes(16).toString('hex');
+    res.cookie(FB_COOKIE, JSON.stringify({ state, next: safeNext(req.query.next) }), { ...COOKIE, maxAge: 10 * 60_000 });
+    const q = new URLSearchParams({ client_id: fb.appId, redirect_uri: callbackUrl, state, scope: 'email,public_profile', response_type: 'code' });
+    res.redirect(`https://www.facebook.com/v21.0/dialog/oauth?${q}`);
+  });
+
+  router.get('/auth/facebook/callback', async (req, res) => {
+    const back = (reason) => res.redirect(`${config.appUrl}/login?facebook=${reason}`);
+    let saved = null;
+    try { saved = JSON.parse(decodeURIComponent(req.get('cookie')?.match(/(?:^|;\s*)bh_fb=([^;]+)/)?.[1] ?? '')); } catch { /* no or broken cookie */ }
+    res.clearCookie(FB_COOKIE, COOKIE);
+    // The state ties this answer to the browser that started the login (stops forged logins).
+    if (!fbReady || !saved?.state || req.query.state !== saved.state) return back('expired');
+    if (req.query.error || typeof req.query.code !== 'string') return back('cancelled');
+    try {
+      const get = async (url) => (await (fb.fetchImpl ?? fetch)(url)).json();
+      const graph = 'https://graph.facebook.com/v21.0';
+      const tok = await get(`${graph}/oauth/access_token?${new URLSearchParams({ client_id: fb.appId, client_secret: fb.appSecret, redirect_uri: callbackUrl, code: req.query.code })}`);
+      if (!tok.access_token) return back('failed');
+      const proof = createHmac('sha256', fb.appSecret).update(tok.access_token).digest('hex');
+      const me = await get(`${graph}/me?${new URLSearchParams({ fields: 'id,name,email', access_token: tok.access_token, appsecret_proof: proof })}`);
+      // Facebook only shares an email its owner has confirmed, so it is safe to match accounts by it.
+      const email = typeof me.email === 'string' ? me.email.trim().toLowerCase() : '';
+      if (!email) return back('no-email');
+      let user = store.users.find((u) => u.email === email);
+      if (user && user.role !== 'customer') return back('staff'); // shop staff log in with their password
+      if (!user) {
+        const fullName = String(me.name ?? '').trim().slice(0, 100) || email.split('@')[0];
+        const base = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'buyer';
+        let username;
+        do username = `${base}_${randomInt(1000, 10000)}`; while (store.users.some((u) => u.username === username));
+        // No password: this account logs in with Facebook (or sets one later through Forgot password).
+        const fields = { username, email, fullName, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10) };
+        user = await insertUser(db, fields);
+        store.users.push(user);
+      }
+      await startSession(res, user);
+      res.redirect(`${config.appUrl}/login/facebook?next=${encodeURIComponent(saved.next)}`);
+    } catch (err) {
+      console.error(`[facebook] login failed: ${err.message}`);
+      back('failed');
+    }
   });
 
   return router;

@@ -49,6 +49,8 @@ const config = {
   // Orders still unpaid this long are cancelled and their fish go back on sale (0 turns it off).
   unpaidOrderHours: Number(env.UNPAID_ORDER_HOURS ?? 24),
   xenditWebhookToken: paymentConfig.webhookToken,
+  // Facebook login appears once both are set in Render (from developers.facebook.com).
+  facebook: { appId: env.FACEBOOK_APP_ID?.trim(), appSecret: env.FACEBOOK_APP_SECRET?.trim() },
   staticDir: frontendDist(),
 };
 

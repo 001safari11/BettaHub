@@ -1,10 +1,59 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
-import { btn, ErrorBlock, Field, PasswordField } from '../components/ui.jsx';
+import { useApi } from '../lib/useApi.js';
+import { btn, ErrorBlock, Field, LoadingBlock, PasswordField } from '../components/ui.jsx';
+import SocialIcon from '../components/art/SocialIcon.jsx';
 import { useDemo } from '../lib/useDemo.js';
+
+const FACEBOOK_PROBLEM = {
+  cancelled: 'Facebook login was cancelled. You can try again or use your email.',
+  expired: 'That Facebook login took too long or was opened in another browser. Please try again.',
+  'no-email': 'Your Facebook account has no email address, so we cannot make your account. Please sign up with your email instead.',
+  staff: 'Shop staff log in with their username and password, not Facebook.',
+  failed: 'Facebook did not answer. Please try again, or use your email.',
+};
+
+/** "Continue with Facebook", shown only once the shop has set up its Facebook app. */
+function FacebookLogin({ next }) {
+  const ready = useApi('/auth/providers').data?.facebook;
+  const [search] = useSearchParams();
+  const problem = FACEBOOK_PROBLEM[search.get('facebook')];
+  if (!ready && !problem) return null;
+  return (
+    <div className="mb-6 space-y-4">
+      {problem && <ErrorBlock message={problem} />}
+      {ready && (
+        <>
+          <a href={`/api/auth/facebook?next=${encodeURIComponent(next)}`}
+            className="flex w-full items-center justify-center gap-2 rounded-tag bg-[#1877F2] px-4 py-3 font-semibold text-white hover:bg-[#166fe5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <SocialIcon platform="facebook" className="size-5" />Continue with Facebook
+          </a>
+          <p className="flex items-center gap-3 text-sm text-mute before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Facebook sends the buyer back here with a session cookie: swap it for a login, then go on. */
+export function FacebookDonePage() {
+  const { acceptSession } = useAuth();
+  const navigate = useNavigate();
+  const [search] = useSearchParams();
+  useEffect(() => {
+    const next = search.get('next') ?? '';
+    api.post('/auth/refresh')
+      .then(({ data }) => {
+        acceptSession(data);
+        navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/account', { replace: true });
+      })
+      .catch(() => navigate('/login?facebook=failed', { replace: true }));
+  }, [acceptSession, navigate, search]);
+  return <div className="mx-auto max-w-md px-4 py-20"><LoadingBlock label="Logging you in with Facebook" /></div>;
+}
 
 function AuthShell({ title, sub, children, footer }) {
   return (
@@ -50,6 +99,7 @@ export function LoginPage() {
 
   return (
     <AuthShell title="Log in" sub="One login for customers and shop staff." footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
+      <FacebookLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/account'} />
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <ErrorBlock message={error} />}
         <Field label="Username or email" name="identifier" autoComplete="username" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />
@@ -95,6 +145,7 @@ export function SignupPage() {
 
   return (
     <AuthShell title="Create an account" sub="Save addresses, track orders and book pickup or a care consultation." footer={<>Already have an account? <Link to="/login" className={btn.link}>Log in</Link></>}>
+      <FacebookLogin next="/account" />
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <ErrorBlock message={error} />}
         <Field label="Full name" name="fullName" autoComplete="name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} />

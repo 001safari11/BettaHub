@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
   // After a profile edit, so the header and greeting show the new name at once.
   const updateUser = useCallback((next) => setUser(next), []);
 
-  const value = useMemo(() => ({ user, ready, login, signup, logout, updateUser }), [user, ready, login, signup, logout, updateUser]);
+  const value = useMemo(() => ({ user, ready, login, signup, logout, updateUser, acceptSession: accept }), [user, ready, login, signup, logout, updateUser, accept]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
