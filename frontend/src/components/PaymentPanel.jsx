@@ -95,10 +95,10 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
     <fieldset className="mt-3">
       <legend className="sr-only">How do you want to pay?</legend>
       <div className="flex flex-wrap gap-2">
-        {choices.map(([k, label]) => (
-          <label key={k} className="cursor-pointer rounded-tag border border-tag-ink/25 px-3 py-2 text-sm font-semibold has-[:checked]:border-tag-ink has-[:checked]:bg-tag-2">
+        {choices.map(([k, label, , Icon]) => (
+          <label key={k} className="inline-flex cursor-pointer items-center gap-1.5 rounded-tag border border-tag-ink/25 px-3 py-2 text-sm font-semibold has-[:checked]:border-tag-ink has-[:checked]:bg-tag-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tag-ink">
             <input type="radio" name="pay-method" value={k} checked={picked === k} onChange={() => setChoice(k)} className="sr-only" />
-            {label}
+            <Icon className="size-4" aria-hidden="true" />{label}
           </label>
         ))}
       </div>
@@ -119,6 +119,13 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(null); }
   };
 
+  if (picked === 'qrph') {
+    return shell(<>{picker}
+      <p className="mt-3 text-sm">Scan with GCash, Maya or any bank app and pay exactly <span className="font-semibold tabular">{peso(order.total)}</span>.</p>
+      <img src={pm.qrphUrl} alt="BettaHub QR Ph code" className="mx-auto mt-3 w-full max-w-64 rounded-tag bg-white p-2" />
+      <p className="mt-2 text-center text-sm"><a href={pm.qrphUrl} download={`BettaHub-QR-${order.number}`} className="font-semibold underline">Save the QR code</a> to scan it from your gallery.</p>
+      {sendProof}</>);
+  }
   if (picked === 'gcash') {
     return shell(<>{picker}
       <p className="mt-3 text-sm">Send <span className="font-semibold tabular">{peso(order.total)}</span> by GCash to:</p>

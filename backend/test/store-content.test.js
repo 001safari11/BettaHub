@@ -120,5 +120,25 @@ describe('store content on Postgres', () => {
     expect(ids).toContain(created.id);
     expect(ids).not.toContain('faq-001');
   });
+  it('keeps the QR Ph code after a restart, and saving store details does not drop it', async () => {
+    const db = await createTestDb();
+    const a = await makePgApp(db);
+    const admin = await asAdmin(a.app);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 7)]);
+    const upload = (body) => request(a.app).put('/api/admin/store-images/qrph').set(auth(admin)).set('Content-Type', 'application/octet-stream').send(body);
+    expect((await upload(Buffer.from('not an image'))).status).toBe(400);
+    expect((await upload(png)).body.info.payment.qrphUrl).toMatch(/^\/api\/store-images\/qrph\?v=\d+$/);
+    await request(a.app).put('/api/admin/store-info').set(auth(admin)).send({ ...DETAILS, payment: { gcashNumber: '0917 000 0000', qrphUrl: 'https://evil.example/x.png' } });
+
+    const b = await makePgApp(db);
+    const url = (await request(b.app).get('/api/store-info')).body.payment.qrphUrl;
+    expect(url).toMatch(/^\/api\/store-images\/qrph\?v=/); // the server's own address, never one sent in
+    const img = await request(b.app).get(url);
+    expect(img.type).toBe('image/png');
+    expect(Buffer.compare(img.body, png)).toBe(0);
+    await request(b.app).delete('/api/admin/store-images/qrph').set(auth(await asAdmin(b.app)));
+    expect((await request(b.app).get('/api/store-info')).body.payment.qrphUrl).toBeUndefined();
+  });
+
   function faq() { return { topic: 'Care', question: 'How warm should the water be?', answer: 'Keep it between 25 and 28 °C.' }; }
 });

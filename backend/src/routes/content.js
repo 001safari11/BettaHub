@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { parse } from '../validate.js';
+import { AppError } from '../errors.js';
 
 const contactBody = z.object({
   name: z.string().trim().min(1, 'Enter your name.').max(100),
@@ -10,10 +11,23 @@ const contactBody = z.object({
   message: z.string().trim().min(5, 'Write at least a few words.').max(2000),
 });
 
+/** Store info plus the QR Ph code's address; ?v= changes with each upload, so it may be cached for good. */
+export function publicStoreInfo(store) {
+  const qr = store.storeImages?.get('qrph');
+  if (!qr) return store.storeInfo;
+  return { ...store.storeInfo, payment: { ...store.storeInfo.payment, qrphUrl: `/api/store-images/qrph?v=${Date.parse(qr.at)}` } };
+}
+
 export function contentRouter(store, writes) {
   const router = Router();
 
-  router.get('/store-info', (_req, res) => res.json(store.storeInfo));
+  router.get('/store-info', (_req, res) => res.json(publicStoreInfo(store)));
+  router.get('/store-images/:key', (req, res) => {
+    const image = store.storeImages?.get(req.params.key);
+    if (!image) throw new AppError(404, 'NOT_FOUND', 'No such image.');
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache');
+    res.type(image.contentType).send(image.data);
+  });
   router.get('/faqs', (_req, res) => res.json({ items: store.faqs }));
   // The newest good reviews from real buyers; the sample quotes only while there are none (never mixed in with real ones).
   router.get('/testimonials', (_req, res) => {

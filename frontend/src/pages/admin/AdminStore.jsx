@@ -55,7 +55,7 @@ function DetailsForm({ info, onSaved }) {
       ))}
       <div className="mt-6 sm:col-span-2">
         <h2 className={h2}>Payment choices</h2>
-        <p className="mt-1 text-mute">Shown to buyers on their order page. Leave a method blank to hide it.</p>
+        <p className="mt-1 text-mute">Shown to buyers at checkout and on their order page. Leave a method blank to hide it. The QR Ph code is uploaded below.</p>
       </div>
       <Field label="GCash account name" value={form.payment.gcashName} onChange={setPay('gcashName')} error={f['payment.gcashName']} />
       <Field label="GCash number" type="tel" value={form.payment.gcashNumber} onChange={setPay('gcashNumber')} error={f['payment.gcashNumber']} />
@@ -73,6 +73,39 @@ function DetailsForm({ info, onSaved }) {
         {state.saved && <p role="status" className="text-sm text-glass">Saved.</p>}
       </div>
     </form>
+  );
+}
+
+function QrPh({ url, onSaved }) {
+  const [state, setState] = useState({ busy: false, error: null });
+  const run = async (fn) => {
+    setState({ busy: true, error: null });
+    try { await fn(); setState({ busy: false, error: null }); onSaved(); } catch (err) { setState({ busy: false, error: errorMessage(err) }); }
+  };
+  const upload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 1024 * 1024) { setState({ busy: false, error: 'That image is over 1 MB. Take a screenshot of the QR and upload that instead.' }); return; }
+    // Sent as is, never shrunk: a blurred QR code may not scan.
+    run(() => api.put('/admin/store-images/qrph', file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } }));
+  };
+  return (
+    <section aria-labelledby="qr-title" className="mt-12">
+      <h2 id="qr-title" className={h2}>QR Ph code</h2>
+      <p className="mt-1 max-w-prose text-mute">Buyers scan it with GCash, Maya or any bank app. In GCash or your bank app, open <b className="text-tag">Receive money → QR</b>, save or screenshot your QR Ph code, then upload it here.</p>
+      <div className="mt-4 flex flex-wrap items-end gap-5">
+        {url && <img src={url} alt="Your QR Ph code" className="size-40 rounded-tag bg-white object-contain p-2" />}
+        <div className="flex flex-wrap gap-3">
+          <label className={`${btn.tag} cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-glass`}>
+            {state.busy ? 'Uploading…' : url ? 'Replace QR code' : 'Upload QR code'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} disabled={state.busy} className="sr-only" />
+          </label>
+          {url && <button type="button" className={btn.ghost} disabled={state.busy} onClick={() => window.confirm('Remove the QR Ph code? Buyers will no longer see it.') && run(() => api.delete('/admin/store-images/qrph'))}><Trash2 className="size-4" aria-hidden="true" />Remove</button>}
+        </div>
+      </div>
+      {state.error && <div className="mt-3"><ErrorBlock message={state.error} /></div>}
+    </section>
   );
 }
 
@@ -160,6 +193,7 @@ export default function AdminStore() {
         {error && <ErrorBlock message={error} onRetry={reload} />}
         {data && <DetailsForm key={JSON.stringify(data.info)} info={data.info} onSaved={reload} />}
       </div>
+      {data && <QrPh url={data.info.payment?.qrphUrl} onSaved={reload} />}
       <Faqs />
     </div>
   );

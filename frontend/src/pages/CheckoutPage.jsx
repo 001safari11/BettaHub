@@ -154,11 +154,11 @@ export default function CheckoutPage() {
             <fieldset className="mt-4 sm:col-span-2">
               <legend className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Payment method</legend>
               <div className="grid gap-3 sm:grid-cols-2">
-                {choices.map(([k, label, about]) => (
+                {choices.map(([k, label, about, Icon]) => (
                   <label key={k} className="cursor-pointer rounded-tag border border-line p-4 has-[:checked]:border-glass has-[:checked]:bg-shelf">
                     <span className="flex items-center gap-2 font-semibold text-tag">
                       <input type="radio" name="payment-method" value={k} checked={pickedMethod === k} onChange={() => setMethod(k)} className="size-4 accent-glass" />
-                      {label}
+                      <Icon className="size-5 text-glass" aria-hidden="true" />{label}
                     </span>
                     <span className="mt-1 block text-sm text-mute">{about}</span>
                   </label>

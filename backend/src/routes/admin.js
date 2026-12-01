@@ -7,6 +7,7 @@ import { requireAuth, requireRole } from './auth.js';
 import { publicOrder } from './orders.js';
 import { publicPayment } from './payments.js';
 import { photoSlots } from './catalog.js';
+import { publicStoreInfo } from './content.js';
 import { cancelOrder } from '../payments/settle.js';
 import { lastCourier, orderChanged, promoTaken } from '../db/writes.js';
 
@@ -399,7 +400,22 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
   });
 
   // Store details (shown in the footer, contact page and chat) and the FAQ
-  router.get('/admin/store-info', (_req, res) => res.json({ info: store.storeInfo }));
+  router.get('/admin/store-info', (_req, res) => res.json({ info: publicStoreInfo(store) }));
+
+  // The QR Ph code buyers scan. The body is the raw image; it is not shrunk, so the code stays sharp.
+  router.put('/admin/store-images/qrph', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
+    const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null;
+    if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload the QR code as a JPEG, PNG or WebP image under 1 MB.');
+    const at = await writes.saveStoreImage('qrph', contentType, req.body);
+    store.storeImages.set('qrph', { contentType, data: req.body, at });
+    res.json({ info: publicStoreInfo(store) });
+  });
+
+  router.delete('/admin/store-images/qrph', async (_req, res) => {
+    await writes.deleteStoreImage('qrph');
+    store.storeImages.delete('qrph');
+    res.json({ info: publicStoreInfo(store) });
+  });
 
   router.put('/admin/store-info', async (req, res) => {
     const body = parse(storeInfoBody, req.body);
@@ -410,7 +426,7 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     };
     await writes.saveStoreInfo(info);
     store.storeInfo = info;
-    res.json({ info });
+    res.json({ info: publicStoreInfo(store) });
   });
 
   router.get('/admin/faqs', (_req, res) => res.json({ items: store.faqs }));

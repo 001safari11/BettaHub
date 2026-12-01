@@ -26,7 +26,7 @@ const FILES = {
 export function createMockStore(dir) {
   // productPhotos: product id → its filled photo slots, sorted: [{ slot (0–3), contentType, data (Buffer), at }].
   // A product with no photos has no entry.
-  const store = { contactMessages: [], stockMovements: [], addresses: [], productPhotos: new Map() };
+  const store = { contactMessages: [], stockMovements: [], addresses: [], productPhotos: new Map(), storeImages: new Map() };
   for (const [key, file] of Object.entries(FILES)) {
     // Strip a UTF-8 byte-order mark: Windows editors often add one.
     let text = fs.readFileSync(path.join(dir, file), 'utf8');

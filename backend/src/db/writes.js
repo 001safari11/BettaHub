@@ -308,6 +308,17 @@ export function createWrites(db) {
     },
     deletePhoto: (productId, slot) => q.query('DELETE FROM product_photos WHERE product_id = $1 AND slot = $2', [productId, slot]),
 
+    /** Saves or replaces a shop-wide image (the QR Ph code); returns when it was saved. */
+    async saveStoreImage(key, contentType, data) {
+      const { rows: [row] } = await q.query(
+        `INSERT INTO store_images (key, content_type, data) VALUES ($1, $2, $3)
+         ON CONFLICT (key) DO UPDATE SET content_type = $2, data = $3, updated_at = now() RETURNING updated_at`,
+        [key, contentType, data],
+      );
+      return new Date(row.updated_at).toISOString();
+    },
+    deleteStoreImage: (key) => q.query('DELETE FROM store_images WHERE key = $1', [key]),
+
     async insertPromo(c) {
       try {
         await insertPromo(q, c);
@@ -453,6 +464,8 @@ const nullWrites = {
   insertPromo: async () => {},
   savePhoto: async () => new Date().toISOString(),
   deletePhoto: async () => {},
+  saveStoreImage: async () => new Date().toISOString(),
+  deleteStoreImage: async () => {},
   updatePromo: async () => {},
   updateShippingMethod: async () => {},
   updateMessage: async () => {},

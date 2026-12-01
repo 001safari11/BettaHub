@@ -356,6 +356,8 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     list.push({ slot: r.slot, contentType: r.content_type, data: Buffer.from(r.data), at: iso(r.updated_at) });
     store.productPhotos.set(r.product_id, list);
   }
+  const images = await db.query('SELECT * FROM store_images');
+  store.storeImages = new Map(images.rows.map((r) => [r.key, { contentType: r.content_type, data: Buffer.from(r.data), at: iso(r.updated_at) }]));
   store.promoCodes = promos.rows.map(toPromo);
   store.shippingMethods = shipping.rows.map(toShipping);
   store.storeInfo = storeInfo.rows[0].info;
