@@ -88,3 +88,11 @@ app.listen(port, () => {
     unavailable: `[payments] OFF: ${paymentConfig.reason} Orders are still taken; Pay explains that online payment is not available yet.`,
   }[paymentConfig.mode]);
 });
+
+// Render's free plan sleeps after 15 idle minutes. A visit to our own public address every 10 minutes
+// keeps the shop fast; the GitHub "Keep the shop awake" task wakes it again after a restart.
+if (env.RENDER_EXTERNAL_URL) {
+  setInterval(() => {
+    fetch(`${env.RENDER_EXTERNAL_URL}/api/health`).catch((err) => console.warn('[keep-awake]', err.message));
+  }, 10 * 60 * 1000).unref();
+}
