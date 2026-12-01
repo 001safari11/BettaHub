@@ -66,6 +66,20 @@ describe('admin orders', () => {
     expect((await setStatus(ctx, 'BH-1001', { status: 'shipped', trackingNumber: 'X1' })).status).toBe(409);
   });
 
+  it('marks an order paid by GCash or bank transfer, once, so it can ship', async () => {
+    const ctx = await setup();
+    const order = (await placeOrder(ctx.app, ctx.customer)).body.order;
+    const markPaid = (body) => request(ctx.app).patch(`/api/admin/orders/${order.number}/paid`).set(auth(ctx.admin)).send(body);
+    expect((await request(ctx.app).patch(`/api/admin/orders/${order.number}/paid`).set(auth(ctx.customer)).send({ reference: 'GC123' })).status).toBe(403);
+    expect((await markPaid({})).body.error.fields).toHaveProperty('reference');
+    const res = await markPaid({ reference: ' 1234 5678 ' });
+    expect(res.status).toBe(200);
+    expect(res.body.order).toMatchObject({ status: 'processing', paymentStatus: 'paid', paymentReference: '1234 5678', allowedNext: expect.arrayContaining(['shipped']) });
+    expect(res.body.order.statusHistory.at(-1).note).toMatch(/1234 5678/);
+    expect((await markPaid({ reference: 'again' })).status).toBe(409);
+    expect((await setStatus(ctx, order.number, { status: 'shipped', trackingNumber: 'JT1' })).status).toBe(200);
+  });
+
   it('cancels an unpaid order and releases stock', async () => {
     const ctx = await setup();
     const order = (await placeOrder(ctx.app, ctx.customer)).body.order;

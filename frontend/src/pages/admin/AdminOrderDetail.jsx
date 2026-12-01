@@ -101,6 +101,29 @@ function TrackingFix({ order, onChange }) {
   );
 }
 
+function MarkPaid({ order, onChange }) {
+  const [reference, setReference] = useState('');
+  const [state, setState] = useState({ busy: false, error: null });
+  if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') return null;
+  const save = async (e) => {
+    e.preventDefault();
+    setState({ busy: true, error: null });
+    try {
+      await api.patch(`/admin/orders/${order.number}/paid`, { reference });
+      onChange();
+    } catch (err) {
+      setState({ busy: false, error: fieldErrors(err).reference ?? errorMessage(err) });
+    }
+  };
+  return (
+    <form onSubmit={save} noValidate className="mb-6 space-y-3 border-b border-line pb-6">
+      <p className="text-sm text-mute">Paid you by GCash or bank transfer? Check the money arrived, then enter its reference number. The buyer is told the order is confirmed.</p>
+      <Field label="GCash or bank reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={state.error} />
+      <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : `Mark paid (${peso(order.total)})`}</button>
+    </form>
+  );
+}
+
 export default function AdminOrderDetail() {
   const { number } = useParams();
   const { data, loading, error, status, reload } = useApi(`/admin/orders/${number}`);
@@ -174,6 +197,7 @@ export default function AdminOrderDetail() {
         <aside className="space-y-8">
           <section aria-labelledby="act-h" className="rounded-tag border border-line p-5">
             <h2 id="act-h" className="mb-4 font-condensed text-xl font-extrabold uppercase text-tag">Update status</h2>
+            <MarkPaid key={`p-${o.paymentStatus}`} order={o} onChange={reload} />
             <StatusActions key={o.status} order={o} onChange={reload} />
             <TrackingFix key={`t-${o.trackingNumber}`} order={o} onChange={reload} />
           </section>

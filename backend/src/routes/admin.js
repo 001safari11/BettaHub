@@ -142,6 +142,7 @@ const statusBody = z.object({
   trackingNumber: z.string().trim().max(40).optional(),
   note: z.string().trim().max(500).optional(),
 });
+const paidBody = z.object({ reference: z.string().trim().min(3, 'Enter the GCash or bank reference number.').max(60) });
 const trackingBody = z.object({ trackingNumber: z.string().trim().min(3, 'Enter the tracking number.').max(40) });
 const stockBody = z.object({
   change: z.number().int().refine((n) => n !== 0, 'Enter a change other than 0.'),
@@ -238,6 +239,22 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     const { trackingNumber } = parse(trackingBody, req.body);
     if (!(await writes.updateOrder({ ...order, trackingNumber }, undefined, order))) throw orderChanged();
     order.trackingNumber = trackingNumber;
+    res.json({ order: adminOrder(order) });
+  });
+
+  // Paid outside the site (GCash, bank transfer) while online payment is off or as a fallback.
+  router.patch('/admin/orders/:number/paid', async (req, res) => {
+    const order = findOrder(req.params.number);
+    if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') {
+      throw new AppError(409, 'NOT_PAYABLE', order.paymentStatus === 'paid' ? 'This order is already paid.' : 'Only a pending, unpaid order can be marked paid.');
+    }
+    const { reference } = parse(paidBody, req.body);
+    const changes = { status: 'processing', paymentStatus: 'paid', paymentReference: reference };
+    const entry = { status: 'processing', at: new Date().toISOString(), by: req.user.id, note: `Paid outside the site, reference ${reference}` };
+    if (!(await writes.updateOrder({ ...order, ...changes }, entry, order))) throw orderChanged();
+    Object.assign(order, changes);
+    order.statusHistory = [...(order.statusHistory ?? []), entry];
+    notifyOrder(order, 'paid');
     res.json({ order: adminOrder(order) });
   });
 

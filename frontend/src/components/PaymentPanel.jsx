@@ -14,6 +14,7 @@ const POLL_TRIES = 6;
  */
 export default function PaymentPanel({ order, onOrder, returning }) {
   const health = useApi('/health');
+  const info = useApi('/store-info');
   const demo = health.data?.payments === 'demo';
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
@@ -62,6 +63,24 @@ export default function PaymentPanel({ order, onOrder, returning }) {
     );
   }
   if (order.status === 'cancelled') return null;
+
+  if (health.data?.payments === 'unavailable') {
+    const contact = info.data;
+    return (
+      <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
+        <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
+        <p className="mt-2 text-sm">Pay {peso(order.total)} by GCash or bank transfer. Message us with your order number <span className="font-semibold tabular">{order.number}</span> and we'll send the payment details. We confirm your order once the money arrives.</p>
+        {contact && (
+          <ul className="mt-3 space-y-1 text-sm font-semibold">
+            {contact.social?.map((s) => <li key={s.url}><a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}
+            {contact.email && <li><a className="underline" href={`mailto:${contact.email}?subject=${encodeURIComponent(`Payment for ${order.number}`)}`}>{contact.email}</a></li>}
+            {contact.phone && <li className="tabular">{contact.phone}</li>}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-tag-mute">Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p>
+      </section>
+    );
+  }
 
   const open = order.payment?.status === 'pending';
   const waiting = returning && tries.current < POLL_TRIES;
