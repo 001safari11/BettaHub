@@ -4,6 +4,7 @@ import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, peso } from '../lib/format.js';
 import { btn, Spinner } from './ui.jsx';
+import { paymentChoices } from '../lib/payment.js';
 
 const POLL_MS = 3000;
 const POLL_TRIES = 6;
@@ -12,14 +13,14 @@ const POLL_TRIES = 6;
  * Pay for an order and confirm it. Coming back from checkout proves nothing:
  * the page asks the server, which asks the payment provider.
  */
-export default function PaymentPanel({ order, onOrder, returning }) {
+export default function PaymentPanel({ order, onOrder, returning, method }) {
   const health = useApi('/health');
   const info = useApi('/store-info');
   const demo = health.data?.payments === 'demo';
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [checkedAt, setCheckedAt] = useState(null);
-  const [choice, setChoice] = useState(null);
+  const [choice, setChoice] = useState(method ?? null); // what the buyer picked at checkout
   const tries = useRef(0);
 
   const check = useCallback(async () => {
@@ -87,13 +88,8 @@ export default function PaymentPanel({ order, onOrder, returning }) {
     return shell(<p className="mt-2 text-sm">Cash on delivery: please prepare <span className="font-semibold tabular">{peso(order.total)}</span> for the courier when your order arrives.</p>);
   }
 
-  const online = health.data && health.data.payments !== 'unavailable';
-  const choices = [
-    pm.gcashNumber && ['gcash', 'GCash'],
-    pm.bankAccountNumber && ['bank', 'Bank transfer'],
-    pm.cod && ['cod', 'Cash on delivery'],
-    online && ['online', 'Pay online'],
-  ].filter(Boolean);
+  const choices = paymentChoices(contact, health.data?.payments);
+  const online = choices.some(([k]) => k === 'online');
   const picked = choices.some(([k]) => k === choice) ? choice : (returning && online ? 'online' : choices[0]?.[0]);
   const picker = choices.length > 1 && (
     <fieldset className="mt-3">

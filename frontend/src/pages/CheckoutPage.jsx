@@ -10,6 +10,7 @@ import { btn, ErrorBlock, Field, PageTitle } from '../components/ui.jsx';
 import { CHECKOUT_KEY, loadCheckout } from './CartPage.jsx';
 import { useApi } from '../lib/useApi.js';
 import { ADDRESS_FIELDS, addressOnly, validateAddress } from '../lib/address.js';
+import { paymentChoices } from '../lib/payment.js';
 
 /** Server field keys look like "shippingAddress.phone"; the form uses "phone". */
 function addressErrors(fields = {}) {
@@ -52,7 +53,13 @@ export default function CheckoutPage() {
     setPickedId(def.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the list loads, not on every keystroke
   }, [addresses.data, hasTyped]);
-  const matchesSaved = savedList.some((a) => ADDRESS_FIELDS.every(([k]) => (a[k] ?? '') === (form[k] ?? '')));
+  const info = useApi('/store-info');
+  const health = useApi('/health');
+  const choices = paymentChoices(info.data, health.data?.payments);
+  const [method, setMethod] = useState('');
+  const pickedMethod = choices.some(([k]) => k === method) ? method : choices[0]?.[0];
+
+  const matchesSaved =savedList.some((a) => ADDRESS_FIELDS.every(([k]) => (a[k] ?? '') === (form[k] ?? '')));
   const canSave = isCustomer && addresses.data && !matchesSaved && savedList.length < 5;
 
   if (items.length === 0 && !busy) return <Navigate to="/cart" replace />;
@@ -91,8 +98,10 @@ export default function CheckoutPage() {
       sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify({ address: form }));
       // Saving the address is a convenience: a failure here (e.g. 5 already saved) must not block the order.
       if (saveIt) await api.post('/account/addresses', { label: saveLabel, ...form }).catch(() => {});
+      // If this fails, the order page still offers cash on delivery.
+      if (pickedMethod === 'cod') await api.post(`/account/orders/${data.order.number}/cod`).catch(() => {});
       clear();
-      navigate(`/account/orders/${data.order.number}`, { replace: true, state: { placed: true } });
+      navigate(`/account/orders/${data.order.number}`, { replace: true, state: { placed: true, method: pickedMethod } });
     } catch (err) {
       const code = err?.response?.data?.error?.code;
       setErrors(addressErrors(err?.response?.data?.error?.fields));
@@ -141,6 +150,22 @@ export default function CheckoutPage() {
               {saveIt && <Field label="Name it" value={saveLabel} onChange={(e) => setSaveLabel(e.target.value)} error={errors.saveLabel} hint="Like Home or Office." maxLength={30} />}
             </div>
           )}
+          {choices.length > 0 && (
+            <fieldset className="mt-4 sm:col-span-2">
+              <legend className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Payment method</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {choices.map(([k, label, about]) => (
+                  <label key={k} className="cursor-pointer rounded-tag border border-line p-4 has-[:checked]:border-glass has-[:checked]:bg-shelf">
+                    <span className="flex items-center gap-2 font-semibold text-tag">
+                      <input type="radio" name="payment-method" value={k} checked={pickedMethod === k} onChange={() => setMethod(k)} className="size-4 accent-glass" />
+                      {label}
+                    </span>
+                    <span className="mt-1 block text-sm text-mute">{about}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <p className="sm:col-span-2"><Link to="/cart" className={btn.link}>Back to cart</Link> to change items, delivery or promo code.</p>
         </fieldset>
 
@@ -159,7 +184,9 @@ export default function CheckoutPage() {
             ) : (
               <Link to="/login" state={{ from: '/checkout' }} className={`${btn.tag} mt-4 w-full py-3.5 text-lg`}>Log in to place order</Link>
             )}
-            <p className="mt-2 text-sm text-tag-mute">You pay on the next screen. Placing the order holds the stock while checkout is open.</p>
+            <p className="mt-2 text-sm text-tag-mute">{pickedMethod === 'cod'
+              ? 'You pay the courier in cash when your order arrives.'
+              : 'The payment details show on the next screen. Placing the order holds the stock for 24 hours.'}</p>
           </OrderSummary>
         </div>
       </form>

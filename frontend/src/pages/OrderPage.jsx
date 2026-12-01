@@ -86,7 +86,9 @@ export default function OrderPage() {
           <CheckCircle2 className="size-6 shrink-0 text-ok" aria-hidden="true" />
           <div>
             <p className="text-lg font-bold text-tag">Order placed. Your lots are held for you.</p>
-            <p className="text-mute">Pay below to confirm it. We start preparing once payment is confirmed.</p>
+            <p className="text-mute">{o.status === 'pending'
+              ? 'Pay below to confirm it. We start preparing once payment is confirmed.'
+              : "Cash on delivery: we're preparing your order. Pay the courier when it arrives."}</p>
           </div>
         </div>
       )}
@@ -120,7 +122,7 @@ export default function OrderPage() {
         </section>
 
         <aside className="space-y-8">
-          <PaymentPanel order={o} onOrder={setUpdated} returning={returning} />
+          <PaymentPanel order={o} onOrder={setUpdated} returning={returning} method={state?.method} />
           <section aria-labelledby="ship-title">
             <h2 id="ship-title" className="font-condensed text-xl font-extrabold uppercase text-tag">Delivery</h2>
             <address className="mt-2 not-italic text-glass">{a.fullName}<br />{a.phone}<br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</address>
