@@ -37,6 +37,8 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
   }
   const app = express();
   app.disable('x-powered-by');
+  // On Render every request arrives through its proxy; trust that one hop so rate limits count each visitor, not the proxy.
+  if (process.env.RENDER) app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: '100kb' }));
