@@ -36,6 +36,8 @@ const placeBody = z.object({
 
 const CANCELLABLE = new Set(['pending', 'processing']);
 
+export const isLink = (s) => /^https:\/\//i.test(s ?? '');
+
 export function publicOrder(store, o) {
   const method = store.shippingMethods.find((m) => m.id === o.shippingMethodId);
   const { clientRequestId: _c, userId: _u, ...rest } = o;
@@ -48,8 +50,10 @@ export function publicOrder(store, o) {
     shippingMethod: method ? {
       id: method.id, provider: method.provider, name: method.name, etaText: method.etaText,
       // The courier's tracking page, once the shop has set one and the order has a tracking number.
-      trackingUrl: method.trackingUrlTemplate && o.trackingNumber
-        ? method.trackingUrlTemplate.replace('{tracking}', encodeURIComponent(o.trackingNumber)) : null,
+      // A link (Lalamove's live map) is the tracking page itself.
+      trackingUrl: isLink(o.trackingNumber) ? o.trackingNumber
+        : method.trackingUrlTemplate && o.trackingNumber
+          ? method.trackingUrlTemplate.replace('{tracking}', encodeURIComponent(o.trackingNumber)) : null,
     } : null,
     payment: latest
       ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }

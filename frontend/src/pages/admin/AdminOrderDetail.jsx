@@ -61,7 +61,8 @@ function StatusActions({ order, onChange }) {
         </div>
       </fieldset>
       {next === 'shipped' && (
-        <Field label={`${order.shippingMethod?.provider ?? 'Courier'} tracking number`} value={form.trackingNumber} onChange={(e) => setForm({ ...form, trackingNumber: e.target.value })} error={errors.trackingNumber} />
+        <Field label={`${order.shippingMethod?.provider ?? 'Courier'} tracking number`} value={form.trackingNumber} onChange={(e) => setForm({ ...form, trackingNumber: e.target.value })} error={errors.trackingNumber}
+          hint={order.shippingMethod?.provider === 'Lalamove' ? "Lalamove: paste the rider's live-map link from the Lalamove app (Share). The buyer can watch the delivery on the map." : 'The buyer gets a Track button and an email with it.'} />
       )}
       <Field as="textarea" rows={2} label={paidCancel ? 'Reason (required: the customer is owed a refund)' : 'Note (optional)'} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} error={errors.note} />
       {state.error && <ErrorBlock message={state.error} />}

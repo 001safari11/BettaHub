@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../lib/useApi.js';
-import { dateShort, peso, REFUND_STATUS } from '../lib/format.js';
+import { dateShort, isMapLink, peso, REFUND_STATUS } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import AccountDetails from '../components/AccountDetails.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle } from '../components/ui.jsx';
@@ -121,7 +121,7 @@ export default function AccountPage() {
                     {o.items.map((i) => <li key={i.sku}>{i.quantity} × {i.name} <span className="tabular">({peso(i.unitPrice)})</span></li>)}
                   </ul>
                   <div className="mt-3 flex flex-wrap justify-between gap-3 border-t border-line pt-3 text-sm">
-                    <p className="text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span></p>
+                    <p className="text-mute">Tracking: <span className="font-semibold text-tag tabular">{isMapLink(o.trackingNumber) ? 'Live map (open the order)' : o.trackingNumber ?? 'Not yet assigned'}</span></p>
                     <p className="font-semibold text-tag tabular">Total {peso(o.total)}</p>
                   </div>
                 </li>

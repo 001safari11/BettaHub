@@ -27,7 +27,8 @@ describe('order emails', () => {
     await request(ctx.app).post(`/api/account/orders/${ctx.order.number}/payment/check`).set(auth(ctx.token)); // settles again: no second email
     await tick();
     expect(ctx.sent).toHaveLength(1);
-    expect(ctx.sent[0]).toMatchObject({ to: 'customer@bettahub.test', subject: `BettaHub order ${ctx.order.number} is confirmed` });
+    expect(ctx.sent[0]).toMatchObject({ to: 'customer@bettahub.test', subject: `Receipt: BettaHub order ${ctx.order.number} is paid and confirmed` });
+    expect(ctx.sent[0].text).toMatch(/\nRECEIPT\nOrder: BH-\d+\nAmount paid: ₱/);
     expect(ctx.sent[0].text).toContain(`http://localhost:5173/account/orders/${ctx.order.number}`);
     expect(ctx.sent[0].text).toContain('2 × Blue Rim Halfmoon');
   });
@@ -45,6 +46,18 @@ describe('order emails', () => {
     expect(mail.text).toContain('https://track.example/?no=JT123');
   });
 
+  it("sends Lalamove's live-map link as the tracking, and refuses a long value that is not a link", async () => {
+    const ctx = await setup();
+    await ctx.pay();
+    expect((await ctx.setStatus({ status: 'shipped', trackingNumber: 'x'.repeat(41) })).body.error.fields).toHaveProperty('trackingNumber');
+    const map = 'https://share.lalamove.com/?PH1234567890&lang=en_PH&sign=' + 'a'.repeat(64);
+    expect((await ctx.setStatus({ status: 'shipped', trackingNumber: map })).status).toBe(200);
+    await tick();
+    expect(ctx.sent.at(-1).text).toContain(`Watch the delivery live on the map: ${map}`);
+    const mine = await request(ctx.app).get(`/api/account/orders/${ctx.order.number}`).set(auth(ctx.token));
+    expect(mine.body.order.shippingMethod.trackingUrl).toBe(map);
+  });
+
   it('says when it is out for delivery, then asks for a review of each item once delivered', async () => {
     const ctx = await setup();
     await ctx.pay();
@@ -54,7 +67,7 @@ describe('order emails', () => {
     await tick();
     const [out, delivered] = ctx.sent.slice(-2);
     expect(out.subject).toBe(`Your BettaHub order ${ctx.order.number} arrives today`);
-    expect(out.text).toContain('(tracking JT9)');
+    expect(out.text).toContain('Tracking number: JT9.');
     expect(delivered.subject).toBe(`Your BettaHub order ${ctx.order.number} was delivered`);
     expect(delivered.text).toContain('Blue Rim Halfmoon: http://localhost:5173/shop/blue-rim-halfmoon-male#reviews-title');
     expect(ctx.sent.map((m) => m.subject.split(' ').at(-1))).toEqual(['confirmed', 'shipped', 'today', 'delivered']);

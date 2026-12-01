@@ -1,15 +1,26 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, ChevronLeft } from 'lucide-react';
+import { Check, CheckCircle2, ChevronLeft, Copy } from 'lucide-react';
 import PaymentPanel from '../components/PaymentPanel.jsx';
 import RefundPanel from '../components/RefundPanel.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { dateShort, ORDER_STATUS, peso } from '../lib/format.js';
+import { dateShort, isMapLink, ORDER_STATUS, peso } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock } from '../components/ui.jsx';
 
 const STEPS = ['pending', 'processing', 'shipped', 'out_for_delivery', 'delivered'];
+
+/** Some courier pages (LBC) don't take the number in their link, so buyers paste it there. */
+function CopyButton({ text, label }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  return (
+    <button type="button" onClick={copy} className="inline-flex items-center gap-1 text-sm font-semibold text-glass underline underline-offset-4">
+      {copied ? <><Check className="size-4" aria-hidden="true" />Copied</> : <><Copy className="size-4" aria-hidden="true" />Copy<span className="sr-only"> {label}</span></>}
+    </button>
+  );
+}
 
 function Progress({ order }) {
   if (order.status === 'cancelled') {
@@ -127,10 +138,14 @@ export default function OrderPage() {
             <h2 id="ship-title" className="font-condensed text-xl font-extrabold uppercase text-tag">Delivery</h2>
             <address className="mt-2 not-italic text-glass">{a.fullName}<br />{a.phone}<br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</address>
             <p className="mt-3 text-mute">{o.shippingMethod ? `${o.shippingMethod.provider} · ${o.shippingMethod.etaText}` : 'Courier not set'}</p>
-            <p className="text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span></p>
+            {isMapLink(o.trackingNumber)
+              ? <p className="text-mute">Tracking: <span className="font-semibold text-tag">live map from the rider</span></p>
+              : <p className="flex flex-wrap items-center gap-x-2 text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span>
+                  {o.trackingNumber && <CopyButton text={o.trackingNumber} label="tracking number" />}</p>}
             {o.shippingMethod?.trackingUrl && (
               <a href={o.shippingMethod.trackingUrl} target="_blank" rel="noopener noreferrer" className={`${btn.ghost} mt-3`}>
-                Track with {o.shippingMethod.provider}<span className="sr-only"> (opens the courier's site in a new tab)</span>
+                {isMapLink(o.trackingNumber) ? 'Watch the delivery live' : `Track with ${o.shippingMethod.provider}`}
+                <span className="sr-only"> (opens the courier's site in a new tab)</span>
               </a>
             )}
           </section>

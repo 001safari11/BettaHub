@@ -153,14 +153,18 @@ const shippingBody = z.object({
   ]).optional(),
 });
 
+// A courier's tracking number, or for Lalamove the rider's https:// live-map link.
+const tracking = z.string().trim().max(400).refine((s) => s.length <= 40 || /^https:\/\/\S+$/.test(s),
+  'Enter the tracking number, or paste the full https:// live-map link from Lalamove.');
+
 const statusBody = z.object({
   status: z.enum(Object.keys(NEXT_STATUS)),
-  trackingNumber: z.string().trim().max(40).optional(),
+  trackingNumber: tracking.optional(),
   note: z.string().trim().max(500).optional(),
 });
 const qrLabelBody = z.object({ label: z.string({ error: 'Name this QR code, like BPI or QR Ph.' }).trim().min(1, 'Name this QR code, like BPI or QR Ph.').max(40) });
 const paidBody = z.object({ reference: z.string().trim().min(3, 'Enter the GCash or bank reference number.').max(60) });
-const trackingBody = z.object({ trackingNumber: z.string().trim().min(3, 'Enter the tracking number.').max(40) });
+const trackingBody = z.object({ trackingNumber: tracking.pipe(z.string().min(3, 'Enter the tracking number.')) });
 const stockBody = z.object({
   change: z.number().int().refine((n) => n !== 0, 'Enter a change other than 0.'),
   reason: z.string().trim().min(2, 'Say why the stock changed.').max(200),

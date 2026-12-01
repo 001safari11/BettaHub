@@ -1,4 +1,4 @@
-import { publicOrder } from '../routes/orders.js';
+import { isLink, publicOrder } from '../routes/orders.js';
 
 const peso = (n) => `₱${n.toLocaleString('en-PH')}`;
 
@@ -7,10 +7,14 @@ export function orderEmail(store, order, kind, appUrl) {
   const o = publicOrder(store, order);
   const link = `${appUrl}/account/orders/${o.number}`;
   const items = o.items.map((i) => `  ${i.quantity} × ${i.name}  ${peso(i.lineTotal)}`).join('\n');
+  // Lalamove gives a live-map link instead of a tracking number.
+  const track = isLink(o.trackingNumber) ? `Watch the delivery live on the map: ${o.trackingNumber}`
+    : `Tracking number: ${o.trackingNumber}.${o.shippingMethod?.trackingUrl ? `\nTrack it: ${o.shippingMethod.trackingUrl}` : ''}`;
   if (kind === 'paid') {
+    const paidOn = new Date(o.payment?.paidAt ?? Date.now()).toLocaleDateString('en-PH', { dateStyle: 'long', timeZone: 'Asia/Manila' });
     return {
-      subject: `BettaHub order ${o.number} is confirmed`,
-      body: `We've received your payment of ${peso(o.total)}. We're getting your order ready and will email you when it ships.\n\n${items}\n\nDelivery: ${o.shippingMethod?.provider ?? 'courier'}, ${o.shippingMethod?.etaText ?? ''}`.trimEnd(),
+      subject: `Receipt: BettaHub order ${o.number} is paid and confirmed`,
+      body: `RECEIPT\nOrder: ${o.number}\nAmount paid: ${peso(o.total)}\nDate: ${paidOn}${o.paymentReference ? `\nReference: ${o.paymentReference}` : ''}\n\n${items}\n\nWe're getting your order ready and will email you when it ships, with a link to track it.\nDelivery: ${o.shippingMethod?.provider ?? 'courier'}, ${o.shippingMethod?.etaText ?? ''}`.trimEnd(),
       link,
     };
   }
@@ -18,14 +22,14 @@ export function orderEmail(store, order, kind, appUrl) {
     const courier = o.shippingMethod?.provider ?? 'the courier';
     return {
       subject: `Your BettaHub order ${o.number} has shipped`,
-      body: `Your order is on its way with ${courier}. Tracking number: ${o.trackingNumber}.${o.shippingMethod?.trackingUrl ? `\nTrack it: ${o.shippingMethod.trackingUrl}` : ''}\n\nPlease have someone ready to receive it: live fish should go into their tank soon after they arrive.`,
+      body: `Your order is on its way with ${courier}. ${track}\n\nPlease have someone ready to receive it: live fish should go into their tank soon after they arrive.`,
       link,
     };
   }
   if (kind === 'out_for_delivery') {
     return {
       subject: `Your BettaHub order ${o.number} arrives today`,
-      body: `Your order is out for delivery with ${o.shippingMethod?.provider ?? 'the courier'}${o.trackingNumber ? ` (tracking ${o.trackingNumber})` : ''}.\n\nPlease be home to receive it: live fish should go into their tank soon after they arrive.`,
+      body: `Your order is out for delivery with ${o.shippingMethod?.provider ?? 'the courier'}.${o.trackingNumber ? `\n${track}` : ''}\n\nPlease be home to receive it: live fish should go into their tank soon after they arrive.`,
       link,
     };
   }
