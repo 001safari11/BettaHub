@@ -168,5 +168,26 @@ export function ordersRouter(store, config, writes) {
     res.json({ order: publicOrder(store, order) });
   });
 
+  // "I've paid": the buyer sends the reference from their GCash or bank receipt. The order stays
+  // pending and unpaid until the shop checks the money arrived and marks it paid; it is no longer
+  // auto-cancelled meanwhile. Sending again replaces the reference (to fix a typo).
+  router.post('/account/orders/:number/payment-sent', auth, async (req, res) => {
+    const order = findOwn(req);
+    const body = parse(paymentSentBody, req.body);
+    if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') throw new AppError(409, 'NOT_PAYABLE', 'This order is already paid or closed.');
+    const entry = { status: 'pending', at: new Date().toISOString(), note: `Buyer says paid by ${SENT_BY[body.method]}, reference ${body.reference}` };
+    if (!(await writes.updateOrder({ ...order, paymentReference: body.reference }, entry, order))) throw orderChanged();
+    order.paymentReference = body.reference;
+    order.statusHistory = [...(order.statusHistory ?? []), entry];
+    res.json({ order: publicOrder(store, order) });
+  });
+
   return router;
 }
+
+const SENT_BY = { qrph: 'QR', gcash: 'GCash', bank: 'bank transfer' };
+const paymentSentBody = z.object({
+  method: z.enum(Object.keys(SENT_BY), { error: 'Choose how you paid.' }),
+  reference: z.string({ error: 'Enter the reference number from your receipt.' }).trim()
+    .min(4, 'Enter the reference number from your receipt.').max(60, 'That reference is too long.'),
+});

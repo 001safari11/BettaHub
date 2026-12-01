@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CreditCard, RotateCw } from 'lucide-react';
-import { api, errorMessage } from '../lib/api.js';
+import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, peso } from '../lib/format.js';
 import { btn, Spinner } from './ui.jsx';
@@ -9,6 +9,50 @@ import PaymentIcon from './PaymentIcon.jsx';
 
 const POLL_MS = 3000;
 const POLL_TRIES = 6;
+
+/** "I've paid": the buyer sends the reference from their receipt, and the shop checks it arrived. */
+function PaymentSent({ order, method, onOrder }) {
+  const [reference, setReference] = useState('');
+  const [state, setState] = useState({ busy: false, error: null, editing: false });
+  const sent = order.paymentReference;
+
+  if (sent && !state.editing) {
+    return (
+      <div role="status" className="mt-4 rounded-tag border border-tag-ink/30 p-3 text-sm">
+        <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />Reference sent: <span className="tabular">{sent}</span></p>
+        <p className="mt-1">We'll confirm your order as soon as the money arrives. Your fish stay reserved for you meanwhile.</p>
+        <button type="button" className="mt-1 font-semibold underline" onClick={() => { setReference(sent); setState({ busy: false, error: null, editing: true }); }}>Fix the reference number</button>
+      </div>
+    );
+  }
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (reference.trim().length < 4) { setState({ ...state, error: 'Enter the reference number from your receipt.' }); return; }
+    setState({ ...state, busy: true, error: null });
+    try {
+      const { data } = await api.post(`/account/orders/${order.number}/payment-sent`, { method, reference });
+      onOrder(data.order);
+      setState({ busy: false, error: null, editing: false });
+    } catch (err) {
+      setState({ ...state, busy: false, error: fieldErrors(err).reference ?? errorMessage(err) });
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={submit} className="mt-4 rounded-tag border border-tag-ink/30 p-3">
+      <label htmlFor={`pay-ref-${order.number}`} className="text-sm font-semibold">Paid already? Enter the reference number from your receipt:</label>
+      <div className="mt-2 flex gap-2">
+        <input id={`pay-ref-${order.number}`} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60}
+          inputMode="text" autoComplete="off" placeholder="e.g. 9012 345 678 901" aria-invalid={Boolean(state.error)}
+          aria-describedby={state.error ? `pay-ref-err-${order.number}` : undefined}
+          className="min-w-0 flex-1 rounded-tag border border-tag-ink/30 bg-white px-3 py-2 text-tag-ink tabular placeholder:text-tag-mute" />
+        <button type="submit" disabled={state.busy} className={btn.bid}>{state.busy ? 'Sending…' : "I've paid"}</button>
+      </div>
+      {state.error && <p id={`pay-ref-err-${order.number}`} role="alert" className="mt-2 text-sm font-semibold text-[#b3261e]">{state.error}</p>}
+    </form>
+  );
+}
 
 /**
  * Pay for an order and confirm it. Coming back from checkout proves nothing:
@@ -109,9 +153,10 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
   );
   const sendProof = (
     <>
-      <p className="mt-3 text-sm">Then send us a screenshot or the reference number with your order number <span className="font-semibold tabular">{order.number}</span>:</p>
+      <PaymentSent order={order} method={picked} onOrder={onOrder} />
+      <p className="mt-3 text-sm">Questions, or want to send a screenshot too? Message us with your order number <span className="font-semibold tabular">{order.number}</span>:</p>
       {contacts}
-      <p className="mt-3 text-xs text-tag-mute">We confirm your order once the money arrives. Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p>
+      <p className="mt-3 text-xs text-tag-mute">We confirm your order once the money arrives. Orders with no payment or reference within 24 hours are cancelled, so the fish can go to another buyer.</p>
     </>
   );
   const chooseCod = async () => {

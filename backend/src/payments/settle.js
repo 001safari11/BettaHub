@@ -25,7 +25,8 @@ export async function cancelOrder(store, writes, order, entry, paymentStatus = o
  */
 export async function expireUnpaidOrders(store, writes, notifyOrder, { maxAgeMs, now = new Date() }) {
   const cutoff = now.getTime() - maxAgeMs;
-  const stale = store.orders.filter((o) => o.status === 'pending' && o.paymentStatus === 'unpaid' && Date.parse(o.createdAt) <= cutoff);
+  // An unpaid order with a reference is one the buyer says they paid: the shop checks it, not the clock.
+  const stale = store.orders.filter((o) => o.status === 'pending' && o.paymentStatus === 'unpaid' && !o.paymentReference && Date.parse(o.createdAt) <= cutoff);
   let cancelled = 0;
   for (const order of stale) {
     try {

@@ -102,7 +102,8 @@ function TrackingFix({ order, onChange }) {
 }
 
 function MarkPaid({ order, onChange }) {
-  const [reference, setReference] = useState('');
+  const claimed = order.paymentStatus === 'unpaid' ? order.paymentReference : null; // the buyer pressed "I've paid"
+  const [reference, setReference] = useState(claimed ?? '');
   const [state, setState] = useState({ busy: false, error: null });
   if (order.status === 'cancelled' || order.paymentStatus !== 'unpaid') return null;
   const cod = order.status !== 'pending'; // only cash on delivery moves on unpaid
@@ -118,6 +119,7 @@ function MarkPaid({ order, onChange }) {
   };
   return (
     <form onSubmit={save} noValidate className="mb-6 space-y-3 border-b border-line pb-6">
+      {claimed && !cod && <p role="status" className="rounded-tag border border-warn/50 p-3 text-sm text-warn"><span className="font-semibold">The buyer says they paid.</span> Reference <span className="font-semibold tabular">{claimed}</span>. Check it in your GCash or bank app first, then mark it paid.</p>}
       <p className="text-sm text-mute">{cod
         ? 'Cash on delivery: ship it, and once the courier remits the cash, enter the remittance reference here.'
         : 'Paid you by GCash or bank transfer? Check the money arrived, then enter its reference number. The buyer is told the order is confirmed.'}</p>

@@ -32,7 +32,7 @@ export default function AdminOrders() {
                 <td className={td}><span className="block text-tag">{o.customer?.fullName ?? 'Deleted user'}</span><span className="text-sm text-mute">{o.customer?.email}</span></td>
                 <td className={`${td} text-mute`}>{o.shippingMethod?.provider ?? '—'}</td>
                 <td className={td}><StatusBadge status={o.status} /></td>
-                <td className={td}><StatusBadge status={o.paymentStatus} /></td>
+                <td className={td}><StatusBadge status={o.paymentStatus} />{o.paymentStatus === 'unpaid' && o.paymentReference && <span className="mt-1 block text-sm font-semibold text-warn">Buyer says paid: check it</span>}</td>
                 <td className={`${td} text-right font-semibold text-tag tabular`}>{peso(o.total)}</td>
               </tr>
             ))}

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { asAdmin, asCustomer, createTestDb, makeApp, makePgApp, placeOrder } from './helpers.js';
+import { expireUnpaidOrders } from '../src/payments/settle.js';
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const DETAILS = {
@@ -47,6 +48,26 @@ describe('store details', () => {
     await admin('status', { status: 'delivered' });
     const paid = await admin('paid', { reference: 'COD remitted' });
     expect(paid.body.order).toMatchObject({ status: 'delivered', paymentStatus: 'paid' });
+  });
+
+  it("takes the buyer's payment reference, keeps the order from auto-cancelling, and the shop then marks it paid", async () => {
+    const ctx = await makePgApp(await createTestDb());
+    const customer = await asCustomer(ctx.app);
+    const order = (await placeOrder(ctx.app, customer)).body.order;
+    const sent = (body) => request(ctx.app).post(`/api/account/orders/${order.number}/payment-sent`).set(auth(customer)).send(body);
+    expect((await sent({ method: 'gcash', reference: '12' })).body.error.fields).toHaveProperty('reference');
+    expect((await sent({ method: 'paypal', reference: '1234567' })).body.error.fields).toHaveProperty('method');
+
+    const res = await sent({ method: 'gcash', reference: ' 9012 345 678 ' });
+    expect(res.body.order).toMatchObject({ status: 'pending', paymentStatus: 'unpaid', paymentReference: '9012 345 678' });
+    expect(res.body.order.statusHistory.at(-1).note).toBe('Buyer says paid by GCash, reference 9012 345 678');
+    expect((await request(ctx.app).post(`/api/account/orders/${order.number}/payment-sent`).set(auth(await asAdmin(ctx.app))).send({ method: 'bank', reference: '5555' })).status).toBe(404);
+
+    expect(await expireUnpaidOrders(ctx.store, {}, () => {}, { maxAgeMs: 0 })).toBe(0); // the shop checks it, not the clock
+
+    const paid = await request(ctx.app).patch(`/api/admin/orders/${order.number}/paid`).set(auth(await asAdmin(ctx.app))).send({ reference: '9012 345 678' });
+    expect(paid.body.order).toMatchObject({ status: 'processing', paymentStatus: 'paid' });
+    expect((await sent({ method: 'gcash', reference: '1111' })).status).toBe(409);
   });
 
   it('keeps several bank accounts and refuses one without an account number', async () => {
