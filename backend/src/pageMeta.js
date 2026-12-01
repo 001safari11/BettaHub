@@ -24,6 +24,11 @@ export function pageMeta(store, pagePath, appUrl) {
     image = photo && `${appUrl}${photo}`;
     product = productData(store, p, appUrl + pagePath, image);
   }
+  // Any other page (the home page, the shop) shares with a photo of a fish that is for sale.
+  if (!p) {
+    const forSale = store.products.find((x) => x.status === 'active' && x.stock > 0 && photoUrl(store, x.id));
+    image = forSale ? `${appUrl}${photoUrl(store, forSale.id)}` : null;
+  }
   const tags = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
