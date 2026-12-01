@@ -9,7 +9,7 @@ const PLATFORMS = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tikto
 const PH_BANKS = ['BDO', 'BPI', 'MariBank', 'Metrobank', 'UnionBank', 'Landbank', 'Security Bank', 'RCBC', 'China Bank', 'PNB', 'GoTyme', 'Maya Bank', 'SeaBank'];
 const h2 = 'font-condensed text-3xl font-extrabold uppercase text-tag';
 
-function DetailsForm({ info, onSaved }) {
+function DetailsForm({ info, onSaved, savedAt }) {
   const links = Object.fromEntries(PLATFORMS.map(([p]) => [p, info.social?.find((s) => s.platform === p)?.url ?? '']));
   const { qrphUrl: _q, ...savedPayment } = info.payment ?? {};
   // Older settings kept one bank in bank* fields: they become the first row and are cleared on save.
@@ -96,7 +96,8 @@ function DetailsForm({ info, onSaved }) {
       {state.error && <div className="sm:col-span-2"><ErrorBlock message={state.error} /></div>}
       <div className="flex items-center gap-3 sm:col-span-2">
         <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save store details'}</button>
-        {state.saved && <p role="status" className="text-sm text-glass">Saved.</p>}
+        {/* savedAt comes from the page: saving reloads the details, which starts this form afresh. */}
+        {(state.saved || savedAt) && !state.busy && !state.error && <p role="status" className="text-sm font-semibold text-ok">Saved{savedAt && ` at ${savedAt.toLocaleTimeString('en-PH', { timeStyle: 'short' })}`}. Buyers see these details now.</p>}
       </div>
     </form>
   );
@@ -248,13 +249,14 @@ function Faqs() {
 /** Admin: the shop's public details and FAQ. */
 export default function AdminStore() {
   const { data, loading, error, reload } = useApi('/admin/store-info');
+  const [savedAt, setSavedAt] = useState(null);
   return (
     <div>
       <h1 className="font-condensed text-5xl font-extrabold uppercase text-tag">Store</h1>
       <div className="mt-8">
         {loading && <LoadingBlock label="Loading store details" />}
         {error && <ErrorBlock message={error} onRetry={reload} />}
-        {data && <DetailsForm key={JSON.stringify(data.info)} info={data.info} onSaved={reload} />}
+        {data && <DetailsForm key={JSON.stringify(data.info)} info={data.info} savedAt={savedAt} onSaved={() => { setSavedAt(new Date()); reload(); }} />}
       </div>
       {data && <QrCodes qrs={data.info.payment?.qrs ?? []} onSaved={reload} />}
       <Faqs />
