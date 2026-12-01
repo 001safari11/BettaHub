@@ -11,6 +11,7 @@ import { CHECKOUT_KEY, loadCheckout } from './CartPage.jsx';
 import { useApi } from '../lib/useApi.js';
 import { ADDRESS_FIELDS, addressOnly, validateAddress } from '../lib/address.js';
 import { paymentChoices } from '../lib/payment.js';
+import PaymentIcon from '../components/PaymentIcon.jsx';
 
 /** Server field keys look like "shippingAddress.phone"; the form uses "phone". */
 function addressErrors(fields = {}) {
@@ -158,7 +159,7 @@ export default function CheckoutPage() {
                   <label key={k} className="cursor-pointer rounded-tag border border-line p-4 has-[:checked]:border-glass has-[:checked]:bg-shelf">
                     <span className="flex items-center gap-2 font-semibold text-tag">
                       <input type="radio" name="payment-method" value={k} checked={pickedMethod === k} onChange={() => setMethod(k)} className="size-4 accent-glass" />
-                      <Icon className="size-5 text-glass" aria-hidden="true" />{label}
+                      <PaymentIcon icon={Icon} className="h-7 w-12 text-glass" />{label}
                     </span>
                     <span className="mt-1 block text-sm text-mute">{about}</span>
                   </label>

@@ -4,7 +4,8 @@ import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, peso } from '../lib/format.js';
 import { btn, Spinner } from './ui.jsx';
-import { paymentChoices } from '../lib/payment.js';
+import { bankList, paymentChoices } from '../lib/payment.js';
+import PaymentIcon from './PaymentIcon.jsx';
 
 const POLL_MS = 3000;
 const POLL_TRIES = 6;
@@ -21,6 +22,7 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
   const [error, setError] = useState(null);
   const [checkedAt, setCheckedAt] = useState(null);
   const [choice, setChoice] = useState(method ?? null); // what the buyer picked at checkout
+  const [showBanks, setShowBanks] = useState(false);
   const tries = useRef(0);
 
   const check = useCallback(async () => {
@@ -98,7 +100,7 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
         {choices.map(([k, label, , Icon]) => (
           <label key={k} className="inline-flex cursor-pointer items-center gap-1.5 rounded-tag border border-tag-ink/25 px-3 py-2 text-sm font-semibold has-[:checked]:border-tag-ink has-[:checked]:bg-tag-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tag-ink">
             <input type="radio" name="pay-method" value={k} checked={picked === k} onChange={() => setChoice(k)} className="sr-only" />
-            <Icon className="size-4" aria-hidden="true" />{label}
+            <PaymentIcon icon={Icon} className="h-5 w-8" />{label}
           </label>
         ))}
       </div>
@@ -134,11 +136,27 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
       {sendProof}</>);
   }
   if (picked === 'bank') {
+    const banks = bankList(pm);
+    const account = (b) => (
+      <div key={`${b.bankName}-${b.accountNumber}`} className="rounded-tag border border-tag-ink/20 p-3">
+        <p className="font-semibold">{b.bankName}</p>
+        <p className="text-lg font-bold tabular">{b.accountNumber}</p>
+        {b.accountName && <p className="text-sm">{b.accountName}</p>}
+      </div>
+    );
     return shell(<>{picker}
       <p className="mt-3 text-sm">Transfer <span className="font-semibold tabular">{peso(order.total)}</span> to:</p>
-      {pm.bankName && <p className="mt-1 font-semibold">{pm.bankName}</p>}
-      <p className="text-lg font-bold tabular">{pm.bankAccountNumber}</p>
-      {pm.bankAccountName && <p className="text-sm">{pm.bankAccountName}</p>}
+      <div className="mt-2 space-y-2">
+        {account(banks[0])}
+        {showBanks && banks.slice(1).map(account)}
+      </div>
+      {banks.length > 1 && (
+        <button type="button" onClick={() => setShowBanks(!showBanks)} aria-expanded={showBanks}
+          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-tag border border-tag-ink/25 py-2.5 text-sm font-semibold hover:bg-tag-2">
+          <PaymentIcon icon="/payments/bank-transfer.png" className="h-5 w-8" />
+          {showBanks ? 'Hide other banks' : `Other banks (${banks.slice(1).map((b) => b.bankName).join(', ')})`}
+        </button>
+      )}
       {sendProof}</>);
   }
   if (picked === 'cod') {

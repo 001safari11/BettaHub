@@ -2,18 +2,24 @@ import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, errorMessage, fieldErrors } from '../../lib/api.js';
 import { useApi } from '../../lib/useApi.js';
+import { bankList } from '../../lib/payment.js';
 import { btn, ErrorBlock, Field, LoadingBlock } from '../../components/ui.jsx';
 
 const PLATFORMS = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok']];
+const PH_BANKS = ['BDO', 'BPI', 'MariBank', 'Metrobank', 'UnionBank', 'Landbank', 'Security Bank', 'RCBC', 'China Bank', 'PNB', 'GoTyme', 'Maya Bank', 'SeaBank'];
 const h2 = 'font-condensed text-3xl font-extrabold uppercase text-tag';
 
 function DetailsForm({ info, onSaved }) {
   const links = Object.fromEntries(PLATFORMS.map(([p]) => [p, info.social?.find((s) => s.platform === p)?.url ?? '']));
-  const payment = { gcashName: '', gcashNumber: '', bankName: '', bankAccountName: '', bankAccountNumber: '', cod: false, ...info.payment };
+  const { qrphUrl: _q, ...savedPayment } = info.payment ?? {};
+  // Older settings kept one bank in bank* fields: they become the first row and are cleared on save.
+  const payment = { gcashName: '', gcashNumber: '', cod: false, ...savedPayment, bankName: '', bankAccountName: '', bankAccountNumber: '', banks: bankList(info.payment) };
   const [form, setForm] = useState({ name: info.name, tagline: info.tagline ?? '', email: info.email, phone: info.phone, address: info.address, hours: info.hours, links, payment });
   const setPay = (k) => (e) => setForm({ ...form, payment: { ...form.payment, [k]: k === 'cod' ? e.target.checked : e.target.value } });
   const [state, setState] = useState({ busy: false, error: null, fields: {}, saved: false });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const setBanks = (banks) => setForm({ ...form, payment: { ...form.payment, banks } });
+  const setBank = (i, k) => (e) => setBanks(form.payment.banks.map((b, j) => (j === i ? { ...b, [k]: e.target.value } : b)));
 
   const save = async (e) => {
     e.preventDefault();
@@ -21,7 +27,9 @@ function DetailsForm({ info, onSaved }) {
     const social = PLATFORMS.filter(([p]) => form.links[p].trim()).map(([p]) => ({ platform: p, url: form.links[p].trim() }));
     try {
       const { links: _l, ...rest } = form;
-      await api.put('/admin/store-info', { ...rest, social });
+      // A row left completely blank is dropped rather than refused.
+      const banks = rest.payment.banks.filter((b) => b.bankName.trim() || b.accountNumber.trim() || b.accountName.trim());
+      await api.put('/admin/store-info', { ...rest, payment: { ...rest.payment, banks }, social });
       setState({ busy: false, error: null, fields: {}, saved: true });
       onSaved();
     } catch (err) {
@@ -59,9 +67,27 @@ function DetailsForm({ info, onSaved }) {
       </div>
       <Field label="GCash account name" value={form.payment.gcashName} onChange={setPay('gcashName')} error={f['payment.gcashName']} />
       <Field label="GCash number" type="tel" value={form.payment.gcashNumber} onChange={setPay('gcashNumber')} error={f['payment.gcashNumber']} />
-      <Field label="Bank name" value={form.payment.bankName} onChange={setPay('bankName')} error={f['payment.bankName']} hint="Like BDO or BPI." />
-      <Field label="Bank account name" value={form.payment.bankAccountName} onChange={setPay('bankAccountName')} error={f['payment.bankAccountName']} />
-      <Field label="Bank account number" value={form.payment.bankAccountNumber} onChange={setPay('bankAccountNumber')} error={f['payment.bankAccountNumber']} className="sm:col-span-2" />
+      <fieldset className="space-y-3 sm:col-span-2">
+        <legend className="mb-2 font-semibold text-tag">Bank accounts</legend>
+        <p className="text-sm text-mute">Buyers see the first one, with a button to show the others.</p>
+        {form.payment.banks.map((b, i) => (
+          <div key={i} className="grid gap-3 rounded-tag border border-line p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+            <Field label="Bank" list="ph-banks" value={b.bankName} onChange={setBank(i, 'bankName')} error={f[`payment.banks.${i}.bankName`]} />
+            <Field label="Account number" value={b.accountNumber} onChange={setBank(i, 'accountNumber')} error={f[`payment.banks.${i}.accountNumber`]} />
+            <Field label="Account name" value={b.accountName} onChange={setBank(i, 'accountName')} error={f[`payment.banks.${i}.accountName`]} />
+            <button type="button" className={btn.ghost} onClick={() => setBanks(form.payment.banks.filter((_, j) => j !== i))}>
+              <Trash2 className="size-4" aria-hidden="true" />Remove<span className="sr-only">: {b.bankName || 'this bank'}</span>
+            </button>
+          </div>
+        ))}
+        <datalist id="ph-banks">{PH_BANKS.map((n) => <option key={n} value={n} />)}</datalist>
+        {form.payment.banks.length < 6 && (
+          <button type="button" className={btn.ghost} onClick={() => setBanks([...form.payment.banks, { bankName: '', accountName: '', accountNumber: '' }])}>
+            <Plus className="size-4" aria-hidden="true" />Add a bank account
+          </button>
+        )}
+        {f['payment.banks'] && <p className="text-sm text-bid">{f['payment.banks']}</p>}
+      </fieldset>
       <label className="flex items-center gap-3 font-semibold text-tag sm:col-span-2">
         <input type="checkbox" checked={form.payment.cod} onChange={setPay('cod')} className="size-5 accent-current" />
         Offer cash on delivery (the courier collects the payment)

@@ -101,6 +101,12 @@ const storeInfoBody = z.object({
     bankName: z.string().trim().max(60).default(''),
     bankAccountName: z.string().trim().max(60).default(''),
     bankAccountNumber: z.string().trim().max(40).default(''),
+    // Several accounts (BDO, BPI, MariBank…); the single bank* fields above are the older form of the first one.
+    banks: z.array(z.object({
+      bankName: text('Enter the bank name.', 60),
+      accountName: z.string().trim().max(60).default(''),
+      accountNumber: text('Enter the account number.', 40),
+    })).max(6, 'Up to 6 bank accounts.').default([]),
     cod: z.boolean().default(false),
   }).default({}),
 });

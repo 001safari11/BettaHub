@@ -37,7 +37,7 @@ describe('store details', () => {
 
     const payment = { gcashName: 'G. B.', gcashNumber: '0935 003 7057', bankName: '', bankAccountName: '', bankAccountNumber: '', cod: true };
     await request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin)).send({ ...DETAILS, payment });
-    expect((await request(ctx.app).get('/api/store-info')).body.payment).toEqual(payment);
+    expect((await request(ctx.app).get('/api/store-info')).body.payment).toEqual({ ...payment, banks: [] });
 
     const res = await cod();
     expect(res.body.order).toMatchObject({ status: 'processing', paymentStatus: 'unpaid' });
@@ -47,6 +47,16 @@ describe('store details', () => {
     await admin('status', { status: 'delivered' });
     const paid = await admin('paid', { reference: 'COD remitted' });
     expect(paid.body.order).toMatchObject({ status: 'delivered', paymentStatus: 'paid' });
+  });
+
+  it('keeps several bank accounts and refuses one without an account number', async () => {
+    const ctx = await setup();
+    const put = (banks) => request(ctx.app).put('/api/admin/store-info').set(auth(ctx.admin)).send({ ...DETAILS, payment: { banks } });
+    const bad = await put([{ bankName: 'BDO', accountNumber: ' ' }]);
+    expect(bad.body.error.fields).toHaveProperty(['payment.banks.0.accountNumber']);
+    const banks = [{ bankName: 'BDO', accountName: 'G. B.', accountNumber: '0012 3456 7890' }, { bankName: 'MariBank', accountName: '', accountNumber: '9876' }];
+    expect((await put(banks)).status).toBe(200);
+    expect((await request(ctx.app).get('/api/store-info')).body.payment.banks).toEqual(banks);
   });
 
   it('feeds the chat assistant', async () => {
