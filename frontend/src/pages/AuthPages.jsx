@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { Fish, Info, ShieldCheck, Trophy, Truck, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { btn, ErrorBlock, Field, LoadingBlock, PasswordField } from '../components/ui.jsx';
+import { btn, ErrorBlock, Field, LoadingBlock, PasswordField, Stars } from '../components/ui.jsx';
 import SocialIcon from '../components/art/SocialIcon.jsx';
 import { useDemo } from '../lib/useDemo.js';
 
@@ -48,21 +48,81 @@ export function FacebookDonePage() {
     api.post('/auth/refresh')
       .then(({ data }) => {
         acceptSession(data);
-        navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/account', { replace: true });
+        navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
       })
       .catch(() => navigate('/login?facebook=failed', { replace: true }));
   }, [acceptSession, navigate, search]);
   return <div className="mx-auto max-w-md px-4 py-20"><LoadingBlock label="Logging you in with Facebook" /></div>;
 }
 
-function AuthShell({ title, sub, children, footer }) {
-  return (
-    <div className="mx-auto grid max-w-md px-4 py-14">
+function AuthShell({ title, sub, children, footer, aside }) {
+  const form = (
+    <div className="mx-auto w-full max-w-md">
       <h1 className="font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag">{title}</h1>
       {sub && <p className="mt-3 text-mute">{sub}</p>}
       <div className="mt-8">{children}</div>
       {footer && <p className="mt-8 border-t border-line pt-6 text-mute">{footer}</p>}
     </div>
+  );
+  if (!aside) return <div className="px-4 py-14">{form}</div>;
+  return <div className="mx-auto grid max-w-6xl items-start gap-14 px-4 py-14 sm:px-6 lg:grid-cols-2">{form}{aside}</div>;
+}
+
+const PROMISES = [
+  [ShieldCheck, 'Live arrival guarantee', 'If a fish arrives dead, send an unboxing video and we refund or replace it.'],
+  [Fish, 'The fish you see is the fish you get', 'Every betta is its own lot, photographed and described before it is listed.'],
+  [Truck, 'Packed to travel', 'Oxygenated bag in an insulated box, by Lalamove, J&T Express or LBC.'],
+  [Wallet, 'Pay your way', 'GCash, bank transfer, QR Ph or cash on delivery.'],
+];
+
+const AWARDS = [
+  {
+    event: 'BEP Mindanao 5th Leg', titles: ['Best of Show', 'Crowntail Longfin Category Champion'], team: 'TNBH', date: 'August 4, 2026',
+    photo: '/awards/bep-mindanao-2026.jpg', alt: 'Best of Show and Crowntail Longfin Category Champion trophies beside the winning betta in its show tank',
+  },
+];
+
+/** Why buy here: real buyer reviews (never the owner's samples) and the shop's own promises. */
+function TrustPanel() {
+  const { data } = useApi('/testimonials');
+  const reviews = data && !data.sample ? data.items : [];
+  return (
+    <aside aria-label="Why buyers trust BettaHub" className="rounded-tag border border-line bg-shelf p-8">
+      <h2 className="font-condensed text-3xl font-extrabold uppercase leading-none text-tag">Bettas bred with care, shipped with a guarantee</h2>
+      <ul className="mt-6 space-y-5">
+        {PROMISES.map(([Icon, title, text]) => (
+          <li key={title} className="flex gap-3">
+            <Icon className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
+            <span><span className="block font-semibold text-tag">{title}</span><span className="text-mute">{text}</span></span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 border-t border-line pt-6">
+        <h3 className="flex items-center gap-2 font-semibold text-tag"><Trophy className="size-5 text-warn" aria-hidden="true" />Winning history</h3>
+        {AWARDS.map((a) => (
+          <figure key={a.event} className="mt-4">
+            <img src={a.photo} alt={a.alt} loading="lazy" className="w-full rounded-tag border border-line" />
+            <figcaption className="mt-3">
+              <span className="block font-semibold text-tag">{a.event}</span>
+              <span className="block text-mute">{a.titles.join(' · ')}</span>
+              <span className="block text-sm text-mute">Team {a.team} · {a.date}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {reviews.length > 0 && (
+        <div className="mt-8 space-y-6 border-t border-line pt-6">
+          <p className="text-sm text-mute">From verified buyers' reviews</p>
+          {reviews.map((t) => (
+            <figure key={t.id}>
+              <Stars value={t.rating} label={`${t.rating} out of 5`} />
+              <blockquote className="mt-2 text-lg leading-snug text-tag">“{t.quote}”</blockquote>
+              <figcaption className="mt-2 text-sm text-mute">{t.name} · {t.role}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </aside>
   );
 }
 
@@ -98,8 +158,8 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Log in" sub="One login for customers and shop staff." footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
-      <FacebookLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/account'} />
+    <AuthShell title="Log in" sub="One login for customers and shop staff." aside={<TrustPanel />} footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
+      <FacebookLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/'} />
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <ErrorBlock message={error} />}
         <Field label="Username or email" name="identifier" autoComplete="username" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />

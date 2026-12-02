@@ -78,7 +78,7 @@ describe('Facebook login', () => {
   it('never sends the buyer to another site or the admin area afterwards', async () => {
     for (const next of ['https://evil.example', '//evil.example', '/admin/store']) {
       const { back } = await loginWithFacebook((await fbApp({ name: 'A', email: 'a@b.co' })).app, { next });
-      expect(back.headers.location).toBe('http://localhost:5173/login/facebook?next=%2Faccount');
+      expect(back.headers.location).toBe('http://localhost:5173/login/facebook?next=%2F');
     }
   });
 });

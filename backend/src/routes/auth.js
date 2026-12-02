@@ -9,7 +9,7 @@ import { changePassword, emailTaken, insertUser, usernameTaken } from '../db/use
 import { createSession, hashToken, revokeSession, rotateSession, SESSION_TTL_MS } from '../db/sessions.js';
 import { createResetCode, invalidCode, resetPassword } from '../db/passwordResets.js';
 
-const REDIRECT_BY_ROLE = { customer: '/account', admin: '/admin' };
+const REDIRECT_BY_ROLE = { customer: '/', admin: '/admin' };
 
 export const signupBody = z.object({
   fullName: z.string().trim().min(1, 'Enter your full name.').max(100),
@@ -173,7 +173,7 @@ export function authRouter(store, config, db, mailer) {
   const FB_COOKIE = 'bh_fb';
   const callbackUrl = `${config.appUrl}/api/auth/facebook/callback`;
   // Only a path on this site (never another host), and never the admin area.
-  const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[\w\-/?=&.%]*$/.test(n) && !n.startsWith('/admin') ? n : '/account');
+  const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[\w\-/?=&.%]*$/.test(n) && !n.startsWith('/admin') ? n : '/');
 
   router.get('/auth/providers', (_req, res) => res.json({ facebook: fbReady }));
 

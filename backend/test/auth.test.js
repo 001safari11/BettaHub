@@ -9,7 +9,7 @@ describe('auth', () => {
     const { app } = await makeApp();
     const res = await request(app).post('/api/auth/login').send({ identifier: 'demo_customer', password: 'Customer123!' });
     expect(res.status).toBe(200);
-    expect(res.body.redirectTo).toBe('/account');
+    expect(res.body.redirectTo).toBe('/');
     expect(res.body.token).toEqual(expect.any(String));
     expect(res.body.user).not.toHaveProperty('passwordHash');
   });
