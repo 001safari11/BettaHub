@@ -50,19 +50,19 @@ export default function CartPage() {
         <div className="space-y-10">
           {!quote && loading && <LoadingBlock label="Pricing your cart" />}
           {quote && (
-            <ul className="divide-y divide-line border-y border-line">
+            <ul className="space-y-3">
               {quote.lines.map((l) => {
                 const issue = issueFor(l.productId);
                 return (
-                  <li key={l.productId} className="flex gap-5 py-5">
-                    <Link to={`/shop/${l.slug}`} className={`flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-tag border border-line bg-shelf ${l.photo ? '' : 'p-2'}`} tabIndex={-1} aria-hidden="true">
+                  <li key={l.productId} className="flex gap-4 rounded-2xl border border-glass/15 bg-shelf-2/60 p-3 backdrop-blur sm:gap-5 sm:p-4">
+                    <Link to={`/shop/${l.slug}`} className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-glass/15 bg-black sm:size-24 ${l.photo ? '' : 'p-2'}`} tabIndex={-1} aria-hidden="true">
                       {l.photo ? <img src={l.photo} alt="" className="size-full object-cover" /> : l.art ? <BettaArt art={l.art} /> : <SupplyArt icon={l.supply?.icon} className="text-glass/80" />}
                     </Link>
                     <div className="flex flex-1 flex-col gap-2">
                       <div className="flex flex-wrap justify-between gap-2">
                         <div>
                           <Link to={`/shop/${l.slug}`} className="text-lg font-bold text-tag hover:underline">{l.name}</Link>
-                          <p className="text-sm text-mute">{l.sku} · {peso(l.unitPrice)} each</p>
+                          <p className="text-sm text-mute"><span className="font-condensed font-bold tracking-wider text-[#d6b26e]">{l.sku}</span> · {peso(l.unitPrice)} each</p>
                         </div>
                         <p className="font-condensed text-2xl font-extrabold text-tag tabular">{peso(l.lineTotal)}</p>
                       </div>
@@ -79,7 +79,7 @@ export default function CartPage() {
                 );
               })}
               {quote.issues.filter((i) => i.code === 'UNAVAILABLE').map((i) => (
-                <li key={i.productId} className="flex items-center justify-between py-4 text-mute">
+                <li key={i.productId} className="flex items-center justify-between rounded-2xl border border-line p-4 text-mute">
                   <span>An item in your cart is no longer sold.</span>
                   <button type="button" className={btn.ghost} onClick={() => remove(i.productId)}>Remove it</button>
                 </li>
@@ -91,21 +91,21 @@ export default function CartPage() {
 
         <div className="lg:sticky lg:top-24">
           <OrderSummary quote={quote} loading={loading}>
-            <form className="mt-5 border-t border-tag-ink/15 pt-5" onSubmit={(e) => { e.preventDefault(); setPromoCode(promoInput.trim()); }}>
-              <label htmlFor="promo" className="text-sm font-semibold">Promo code</label>
+            <form className="mt-5 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); setPromoCode(promoInput.trim()); }}>
+              <label htmlFor="promo" className="text-sm font-semibold text-tag">Promo code</label>
               <div className="mt-1.5 flex gap-2">
                 <input id="promo" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder="WELCOME10" aria-describedby="promo-msg"
-                  className="min-w-0 flex-1 rounded-tag border border-tag-ink/25 bg-white px-3 py-2 uppercase text-tag-ink placeholder:normal-case placeholder:text-tag-mute focus:outline-none focus-visible:border-tag-ink" />
-                <button type="submit" className="rounded-tag bg-tag-ink px-4 font-semibold text-tag">Apply</button>
+                  className="min-w-0 flex-1 rounded-full border border-line bg-shelf px-4 py-2 uppercase text-tag placeholder:normal-case placeholder:text-mute focus:outline-none focus-visible:border-[#d6b26e]" />
+                <button type="submit" className="rounded-full bg-[#d6b26e] px-5 font-semibold text-tag-ink transition-colors hover:bg-[#e3c68c]">Apply</button>
               </div>
               <p id="promo-msg" className="mt-1.5 text-sm" aria-live="polite">
-                {quote?.promoError && <span className="font-semibold text-[#b3261e]">{quote.promoError}</span>}
-                {quote?.promo && <span className="text-[#1f7a46]">{quote.promo.description}</span>}
+                {quote?.promoError && <span className="font-semibold text-bid-text">{quote.promoError}</span>}
+                {quote?.promo && <span className="text-ok">{quote.promo.description}</span>}
               </p>
             </form>
-            <button type="button" onClick={proceed} disabled={!quote?.canCheckout || loading} className={`${btn.bid} mt-4 w-full py-3.5 text-lg`}>Go to checkout</button>
+            <button type="button" onClick={proceed} disabled={!quote?.canCheckout || loading} className={`${btn.bid} mt-4 w-full rounded-full py-3.5 text-lg`}>Go to checkout</button>
             {quote && !quote.canCheckout && (
-              <p className="mt-2 text-sm text-tag-mute">{quote.issues.length > 0 ? 'Fix the items marked above to continue.' : !quote.shippingMethod ? 'Choose a delivery option to continue.' : ''}</p>
+              <p className="mt-2 text-sm text-mute">{quote.issues.length > 0 ? 'Fix the items marked above to continue.' : !quote.shippingMethod ? 'Choose a delivery option to continue.' : ''}</p>
             )}
           </OrderSummary>
         </div>

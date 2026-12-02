@@ -173,19 +173,19 @@ export default function CheckoutPage() {
         <div className="lg:sticky lg:top-24">
           <OrderSummary quote={quote} loading={loading}>
             {failure && (
-              <div className="mt-5 [&_p]:text-tag-ink">
+              <div className="mt-5">
                 <ErrorBlock message={failure.message} />
                 {failure.backToCart && <Link to="/cart" className="mt-2 inline-block font-semibold underline">Review your cart</Link>}
               </div>
             )}
             {user && !isAdmin ? (
-              <button type="submit" disabled={busy || loading || !quote?.canCheckout} className={`${btn.bid} mt-4 w-full py-3.5 text-lg`}>
+              <button type="submit" disabled={busy || loading || !quote?.canCheckout} className={`${btn.bid} mt-4 w-full rounded-full py-3.5 text-lg`}>
                 {busy ? 'Placing order…' : 'Place order'}
               </button>
             ) : (
               <Link to="/login" state={{ from: '/checkout' }} className={`${btn.tag} mt-4 w-full py-3.5 text-lg`}>Log in to place order</Link>
             )}
-            <p className="mt-2 text-sm text-tag-mute">{pickedMethod === 'cod'
+            <p className="mt-2 text-sm text-mute">{pickedMethod === 'cod'
               ? 'You pay the courier in cash when your order arrives.'
               : 'The payment details show on the next screen. Placing the order holds the stock for 24 hours.'}</p>
           </OrderSummary>
