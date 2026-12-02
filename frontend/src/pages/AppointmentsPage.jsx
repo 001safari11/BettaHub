@@ -44,11 +44,11 @@ function Booking({ settings, onBooked }) {
   if (state.done) {
     const a = state.done;
     return (
-      <div role="status" className="rounded-tag bg-tag p-6 text-tag-ink shadow-tag">
-        <p className="flex items-center gap-2 font-condensed text-2xl font-extrabold uppercase"><CalendarCheck className="size-6" aria-hidden="true" />Request sent · {a.number}</p>
+      <div role="status" className="rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-br from-[#d6b26e]/12 via-shelf-2/80 to-shelf-2/80 p-6 text-tag backdrop-blur">
+        <p className="flex items-center gap-2 font-condensed text-2xl font-extrabold uppercase"><CalendarCheck className="size-6 text-[#d6b26e]" aria-hidden="true" />Request sent · {a.number}</p>
         <p className="mt-2 text-lg">{a.label} on <strong>{shopDateLong(a.startsAt)}</strong> at <strong>{shopTime(a.startsAt)}</strong>.</p>
-        <p className="mt-1 text-tag-mute">We'll confirm it soon. You'll see the status below.</p>
-        <button type="button" className="mt-4 font-semibold underline" onClick={() => setState({ ...state, done: null })}>Book another</button>
+        <p className="mt-1 text-mute">We'll confirm it soon. You'll see the status below.</p>
+        <button type="button" className="mt-4 font-semibold text-[#d6b26e] underline" onClick={() => setState({ ...state, done: null })}>Book another</button>
       </div>
     );
   }

@@ -18,10 +18,10 @@ function PaymentSent({ order, method, onOrder }) {
 
   if (sent && !state.editing) {
     return (
-      <div role="status" className="mt-4 rounded-tag border border-tag-ink/30 p-3 text-sm">
-        <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />Reference sent: <span className="tabular">{sent}</span></p>
+      <div role="status" className="mt-4 rounded-2xl border border-ok/40 bg-ok/5 p-3 text-sm">
+        <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden="true" /><span className="text-tag">Reference sent: <span className="tabular">{sent}</span></span></p>
         <p className="mt-1">We'll confirm your order as soon as the money arrives. Your fish stay reserved for you meanwhile.</p>
-        <button type="button" className="mt-1 font-semibold underline" onClick={() => { setReference(sent); setState({ busy: false, error: null, editing: true }); }}>Fix the reference number</button>
+        <button type="button" className="mt-1 font-semibold text-[#d6b26e] underline" onClick={() => { setReference(sent); setState({ busy: false, error: null, editing: true }); }}>Fix the reference number</button>
       </div>
     );
   }
@@ -40,16 +40,16 @@ function PaymentSent({ order, method, onOrder }) {
   };
 
   return (
-    <form noValidate onSubmit={submit} className="mt-4 rounded-tag border border-tag-ink/30 p-3">
-      <label htmlFor={`pay-ref-${order.number}`} className="text-sm font-semibold">Paid already? Enter the reference number from your receipt:</label>
+    <form noValidate onSubmit={submit} className="mt-4 rounded-2xl border border-glass/15 bg-shelf/60 p-3">
+      <label htmlFor={`pay-ref-${order.number}`} className="text-sm font-semibold text-tag">Paid already? Enter the reference number from your receipt:</label>
       <div className="mt-2 flex gap-2">
         <input id={`pay-ref-${order.number}`} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60}
           inputMode="text" autoComplete="off" placeholder="e.g. 9012 345 678 901" aria-invalid={Boolean(state.error)}
           aria-describedby={state.error ? `pay-ref-err-${order.number}` : undefined}
-          className="min-w-0 flex-1 rounded-tag border border-tag-ink/30 bg-white px-3 py-2 text-tag-ink tabular placeholder:text-tag-mute" />
-        <button type="submit" disabled={state.busy} className={btn.bid}>{state.busy ? 'Sending…' : "I've paid"}</button>
+          className="min-w-0 flex-1 rounded-full border border-line bg-shelf px-4 py-2 text-tag tabular placeholder:text-mute focus:outline-none focus-visible:border-[#d6b26e]" />
+        <button type="submit" disabled={state.busy} className={`${btn.bid} rounded-full`}>{state.busy ? 'Sending…' : "I've paid"}</button>
       </div>
-      {state.error && <p id={`pay-ref-err-${order.number}`} role="alert" className="mt-2 text-sm font-semibold text-[#b3261e]">{state.error}</p>}
+      {state.error && <p id={`pay-ref-err-${order.number}`} role="alert" className="mt-2 text-sm font-semibold text-bid-text">{state.error}</p>}
     </form>
   );
 }
@@ -104,7 +104,7 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
 
   if (order.paymentStatus === 'paid') {
     return (
-      <section aria-labelledby="pay-title" className="rounded-tag border border-ok/40 p-5">
+      <section aria-labelledby="pay-title" className="rounded-2xl border border-ok/40 bg-ok/5 p-5">
         <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase text-tag"><CheckCircle2 className="size-5 text-ok" aria-hidden="true" />Paid</h2>
         <p className="mt-1 text-mute">{peso(order.total)}{order.payment?.paidAt && ` on ${dateShort(order.payment.paidAt)}`}. We're preparing your order.</p>
         {order.paymentReference && <p className="mt-1 text-sm text-mute">Reference <span className="font-semibold text-glass tabular">{order.paymentReference}</span></p>}
@@ -123,16 +123,16 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
     </ul>
   );
   const shell = (children) => (
-    <section aria-labelledby="pay-title" className="rounded-tag bg-tag p-5 text-tag-ink shadow-tag">
-      <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase"><CreditCard className="size-5" aria-hidden="true" />Payment</h2>
-      {error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b3261e]">{error}</p>}
+    <section aria-labelledby="pay-title" className="rounded-2xl border border-[#d6b26e]/30 bg-gradient-to-br from-[#d6b26e]/10 via-shelf-2/80 to-shelf-2/80 p-5 text-glass backdrop-blur">
+      <h2 id="pay-title" className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase text-tag"><CreditCard className="size-5 text-[#d6b26e]" aria-hidden="true" />Payment</h2>
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-bid-text">{error}</p>}
       {children}
     </section>
   );
 
   // Only cash on delivery moves an order past pending while unpaid.
   if (order.status !== 'pending') {
-    return shell(<p className="mt-2 text-sm">Cash on delivery: please prepare <span className="font-semibold tabular">{peso(order.total)}</span> for the courier when your order arrives.</p>);
+    return shell(<p className="mt-2 text-sm">Cash on delivery: please prepare <span className="font-semibold text-[#d6b26e] tabular">{peso(order.total)}</span> for the courier when your order arrives.</p>);
   }
 
   const choices = paymentChoices(contact, health.data?.payments);
@@ -143,7 +143,7 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
       <legend className="sr-only">How do you want to pay?</legend>
       <div className="flex flex-wrap gap-2">
         {choices.map(([k, label, , Icon]) => (
-          <label key={k} className="inline-flex cursor-pointer items-center gap-1.5 rounded-tag border border-tag-ink/25 px-3 py-2 text-sm font-semibold has-[:checked]:border-tag-ink has-[:checked]:bg-tag-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tag-ink">
+          <label key={k} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-glass/20 bg-shelf/60 px-3 py-2 text-sm font-semibold text-glass transition-colors hover:border-[#d6b26e]/50 has-[:checked]:border-[#d6b26e] has-[:checked]:bg-[#d6b26e]/15 has-[:checked]:text-tag has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#d6b26e]">
             <input type="radio" name="pay-method" value={k} checked={picked === k} onChange={() => setChoice(k)} className="sr-only" />
             <PaymentIcon icon={Icon} className="h-5 w-8" />{label}
           </label>
@@ -156,7 +156,7 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
       <PaymentSent order={order} method={picked} onOrder={onOrder} />
       <p className="mt-3 text-sm">Questions, or want to send a screenshot too? Message us with your order number <span className="font-semibold tabular">{order.number}</span>:</p>
       {contacts}
-      <p className="mt-3 text-xs text-tag-mute">We confirm your order once the money arrives. Orders with no payment or reference within 24 hours are cancelled, so the fish can go to another buyer.</p>
+      <p className="mt-3 text-xs text-mute">We confirm your order once the money arrives. Orders with no payment or reference within 24 hours are cancelled, so the fish can go to another buyer.</p>
     </>
   );
   const chooseCod = async () => {
@@ -169,19 +169,19 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
 
   const qrFigure = (q) => (
     <figure key={q.slot} className="mt-3">
-      <figcaption className="text-center font-semibold">{q.label}</figcaption>
-      <img src={q.url} alt={`BettaHub ${q.label} QR code`} className="mx-auto mt-1 w-full max-w-64 rounded-tag bg-white p-2" />
-      <p className="mt-1 text-center text-sm"><a href={q.url} download={`BettaHub-${q.label}-${order.number}`} className="font-semibold underline">Save this QR code</a> to scan it from your gallery.</p>
+      <figcaption className="text-center font-semibold text-tag">{q.label}</figcaption>
+      <img src={q.url} alt={`BettaHub ${q.label} QR code`} className="mx-auto mt-1 w-full max-w-64 rounded-xl bg-white p-2" />
+      <p className="mt-1 text-center text-sm"><a href={q.url} download={`BettaHub-${q.label}-${order.number}`} className="font-semibold text-[#d6b26e] underline">Save this QR code</a> to scan it from your gallery.</p>
     </figure>
   );
 
   if (picked === 'qrph') {
     return shell(<>{picker}
-      <p className="mt-3 text-sm">Scan with GCash, Maya or any bank app and pay exactly <span className="font-semibold tabular">{peso(order.total)}</span>.</p>
+      <p className="mt-3 text-sm">Scan with GCash, Maya or any bank app and pay exactly <span className="font-semibold text-[#d6b26e] tabular">{peso(order.total)}</span>.</p>
       {pm.qrs.filter((_, i) => i === 0 || showQrs).map(qrFigure)}
       {pm.qrs.length > 1 && (
         <button type="button" onClick={() => setShowQrs(!showQrs)} aria-expanded={showQrs}
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tag border border-tag-ink/25 py-2.5 text-sm font-semibold hover:bg-tag-2">
+          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-glass/20 py-2.5 text-sm font-semibold text-glass transition-colors hover:border-[#d6b26e]/60 hover:text-tag">
           <PaymentIcon icon="/payments/qrph.png" className="h-5 w-8" />
           {showQrs ? 'Hide other QR codes' : `Other QR codes (${pm.qrs.slice(1).map((q) => q.label).join(', ')})`}
         </button>
@@ -191,10 +191,10 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
   if (picked === 'gcash') {
     const qr = gcashQr(pm);
     return shell(<>{picker}
-      {qr && <><p className="mt-3 text-sm">Open GCash, tap <b>Pay QR</b>, scan this and send exactly <span className="font-semibold tabular">{peso(order.total)}</span>.</p>{qrFigure(qr)}</>}
+      {qr && <><p className="mt-3 text-sm">Open GCash, tap <b>Pay QR</b>, scan this and send exactly <span className="font-semibold text-[#d6b26e] tabular">{peso(order.total)}</span>.</p>{qrFigure(qr)}</>}
       {pm.gcashNumber && <>
-        <p className="mt-3 text-sm">{qr ? 'Or send it to our GCash number:' : <>Send <span className="font-semibold tabular">{peso(order.total)}</span> by GCash to:</>}</p>
-        <p className="mt-1 text-lg font-bold tabular">{pm.gcashNumber}</p>
+        <p className="mt-3 text-sm">{qr ? 'Or send it to our GCash number:' : <>Send <span className="font-semibold text-[#d6b26e] tabular">{peso(order.total)}</span> by GCash to:</>}</p>
+        <p className="mt-1 text-lg font-bold text-tag tabular">{pm.gcashNumber}</p>
         {pm.gcashName && <p className="text-sm">{pm.gcashName}</p>}
       </>}
       {sendProof}</>);
@@ -202,21 +202,21 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
   if (picked === 'bank') {
     const banks = bankList(pm);
     const account = (b) => (
-      <div key={`${b.bankName}-${b.accountNumber}`} className="rounded-tag border border-tag-ink/20 p-3">
-        <p className="font-semibold">{b.bankName}</p>
-        <p className="text-lg font-bold tabular">{b.accountNumber}</p>
+      <div key={`${b.bankName}-${b.accountNumber}`} className="rounded-2xl border border-glass/15 bg-shelf/60 p-3">
+        <p className="font-semibold text-[#d6b26e]">{b.bankName}</p>
+        <p className="text-lg font-bold text-tag tabular">{b.accountNumber}</p>
         {b.accountName && <p className="text-sm">{b.accountName}</p>}
       </div>
     );
     return shell(<>{picker}
-      <p className="mt-3 text-sm">Transfer <span className="font-semibold tabular">{peso(order.total)}</span> to:</p>
+      <p className="mt-3 text-sm">Transfer <span className="font-semibold text-[#d6b26e] tabular">{peso(order.total)}</span> to:</p>
       <div className="mt-2 space-y-2">
         {account(banks[0])}
         {showBanks && banks.slice(1).map(account)}
       </div>
       {banks.length > 1 && (
         <button type="button" onClick={() => setShowBanks(!showBanks)} aria-expanded={showBanks}
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-tag border border-tag-ink/25 py-2.5 text-sm font-semibold hover:bg-tag-2">
+          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full border border-glass/20 py-2.5 text-sm font-semibold text-glass transition-colors hover:border-[#d6b26e]/60 hover:text-tag">
           <PaymentIcon icon="/payments/bank-transfer.png" className="h-5 w-8" />
           {showBanks ? 'Hide other banks' : `Other banks (${banks.slice(1).map((b) => b.bankName).join(', ')})`}
         </button>
@@ -225,14 +225,14 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
   }
   if (picked === 'cod') {
     return shell(<>{picker}
-      <p className="mt-3 text-sm">Pay <span className="font-semibold tabular">{peso(order.total)}</span> in cash to the courier when your order arrives.</p>
-      <button type="button" onClick={chooseCod} disabled={Boolean(busy)} className={`${btn.bid} mt-3 w-full`}>{busy === 'cod' ? 'Saving…' : 'Choose cash on delivery'}</button></>);
+      <p className="mt-3 text-sm">Pay <span className="font-semibold text-[#d6b26e] tabular">{peso(order.total)}</span> in cash to the courier when your order arrives.</p>
+      <button type="button" onClick={chooseCod} disabled={Boolean(busy)} className={`${btn.bid} mt-3 w-full rounded-full`}>{busy === 'cod' ? 'Saving…' : 'Choose cash on delivery'}</button></>);
   }
   if (picked !== 'online') {
     return shell(<>
       <p className="mt-2 text-sm">Pay {peso(order.total)} by GCash or bank transfer. Message us with your order number <span className="font-semibold tabular">{order.number}</span> and we'll send the payment details.</p>
       {contacts}
-      <p className="mt-3 text-xs text-tag-mute">Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p></>);
+      <p className="mt-3 text-xs text-mute">Orders not paid within 24 hours are cancelled, so the fish can go to another buyer.</p></>);
   }
 
   const open = order.payment?.status === 'pending';
@@ -243,24 +243,22 @@ export default function PaymentPanel({ order, onOrder, returning, method }) {
 
       {returning && open ? (
         <p role="status" className="mt-2 text-sm">
-          {waiting ? <span className="[&_*]:text-tag-mute"><Spinner label="Confirming your payment with Xendit" /></span>
+          {waiting ? <span className="text-mute"><Spinner label="Confirming your payment with Xendit" /></span>
             : 'We have not received your payment yet. If you paid, it can take a minute to show up.'}
         </p>
       ) : (
         <p className="mt-2 text-sm">Pay {peso(order.total)} by card, e-wallet or bank transfer on Xendit's secure checkout.</p>
       )}
 
-      <button type="button" onClick={pay} disabled={Boolean(busy)} className={`${btn.bid} mt-3 w-full`}>
+      <button type="button" onClick={pay} disabled={Boolean(busy)} className={`${btn.bid} mt-3 w-full rounded-full`}>
         {busy === 'pay' ? 'Opening checkout…' : open ? 'Continue to payment' : `Pay ${peso(order.total)}`}
       </button>
       {open && (
-        <button type="button" onClick={check} disabled={Boolean(busy)} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-tag border border-tag-ink/25 py-2.5 font-semibold hover:bg-tag-2 disabled:opacity-50">
+        <button type="button" onClick={check} disabled={Boolean(busy)} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full border border-glass/20 py-2.5 font-semibold text-glass transition-colors hover:border-[#d6b26e]/60 hover:text-tag disabled:opacity-50">
           <RotateCw className="size-4" aria-hidden="true" />{busy === 'check' ? 'Checking…' : "I've paid, check status"}
         </button>
       )}
-      {order.payment?.expiresAt && open && <p className="mt-2 text-xs text-tag-mute">Checkout link open until {new Date(order.payment.expiresAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}. Unpaid orders are then cancelled.</p>}
-      <p className="mt-2 text-xs text-tag-mute">
-        {demo ? 'Demo mode: Xendit keys are not set, so checkout is simulated and no money moves.' : 'Xendit test mode: use Xendit test cards; no real money moves.'}
-      </p>
+      {order.payment?.expiresAt && open && <p className="mt-2 text-xs text-mute">Checkout link open until {new Date(order.payment.expiresAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}. Unpaid orders are then cancelled.</p>}
+      {demo && <p className="mt-2 text-xs text-mute">Demo mode: Xendit keys are not set, so checkout is simulated and no money moves.</p>}
     </>);
 }
