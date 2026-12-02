@@ -418,7 +418,7 @@
 }
 @keyframes showcase-word {
   from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 8%)); }
-  to { opacity: 0.06; transform: none; }
+  to { opacity: 1; transform: none; }
 }
 @keyframes showcase-rise {
   from { opacity: 0; transform: translateY(18px); }
@@ -428,10 +428,40 @@
   from { opacity: 0; transform: translateX(40px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes showcase-glow {
+  0%, 100% { opacity: 0.7; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes showcase-bubble {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  10% { opacity: 0.8; }
+  50% { transform: translate(14px, -45vh) scale(0.9); }
+  90% { opacity: 0.5; }
+  100% { transform: translate(-6px, -90vh) scale(1.1); opacity: 0; }
+}
+.showcase-glow { animation: showcase-glow 5s ease-in-out infinite, showcase-rise 900ms var(--ease-out-expo) both; }
+.showcase-bubble { animation: showcase-bubble linear infinite; }
 @keyframes showcase-orbit { to { stroke-dashoffset: -400; } }
 @keyframes showcase-progress { from { width: 0; } to { width: 100%; } }
+/* The slideshow line: every frame is small (--sm) except the chosen one (--big); the line slides left by one
+   small frame per step, so the chosen fish always stands first. Widths and the slide ease together. */
+.showcase-track {
+  /* The big frame follows the screen's height (svh), so the whole stage fits on one screen. */
+  --big: clamp(8.5rem, calc((100svh - 34rem) * 0.8), 14rem); --sm: calc(var(--big) * 0.55); --gap: 0.75rem;
+  transform: translateX(calc(var(--i, 0) * -1 * (var(--sm) + var(--gap))));
+  min-height: calc(var(--big) * 1.25); /* the big frame's height, so nothing below jumps while it grows */
+  transition: transform 900ms var(--ease-out-expo);
+}
+@media (min-width: 640px) { .showcase-track { --big: clamp(10rem, calc((100svh - 34rem) * 0.8), 17rem); --gap: 1rem; } }
+@media (min-width: 1024px) { .showcase-track { --big: clamp(12rem, calc((100svh - 18rem) * 0.8), 21rem); --sm: calc(var(--big) * 0.45); --gap: 1.25rem; } }
+.showcase-slide {
+  width: var(--sm);
+  margin-right: var(--gap);
+  transition: width 900ms var(--ease-out-expo), opacity 700ms ease;
+}
+.showcase-slide-on { width: var(--big); }
 .showcase-fish { animation: showcase-fish 900ms var(--ease-out-expo) both; }
-.showcase-word { opacity: 0.06; animation: showcase-word 1100ms var(--ease-out-expo) both; }
+.showcase-word { animation: showcase-word 1100ms var(--ease-out-expo) both; }
 .showcase-rise { animation: showcase-rise 700ms var(--ease-out-expo) both; }
 .showcase-card { animation: showcase-card 700ms var(--ease-out-expo) both; }
 .showcase-orbit { animation: showcase-orbit 6s linear infinite; }
@@ -439,7 +469,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .showcase-fish, .showcase-word, .showcase-rise, .showcase-card, .showcase-orbit { animation: none !important; }
-  .showcase-word { opacity: 0.06; }
+  .showcase-track, .showcase-slide { transition: none !important; }
+  .showcase-glow, .showcase-bubble { animation: none !important; }
+  .showcase-bubble { display: none; }
   .swim, .fin-beat, .face-r, .face-l, .fin-billow, .fish-turn, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: url(#deep-black); }
   *, *::before, *::after {

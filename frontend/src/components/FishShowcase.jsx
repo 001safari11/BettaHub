@@ -6,11 +6,13 @@ import { lotNo, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 
 const AUTOPLAY_MS = 7000;
 const pad = (n) => String(n).padStart(2, '0');
+// [left %, size, seconds to rise, head start]: uneven on purpose, so the bubbles never rise in step.
+const BUBBLES = [[6, 6, 11, 2], [18, 10, 14, 7], [31, 5, 9, 4], [47, 8, 13, 10], [58, 4, 10, 1], [69, 12, 16, 5], [80, 6, 12, 8], [92, 9, 15, 3]];
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * The home page's stage: one fish swims large in the centre on a lit ring, its name and details on the left,
- * the next fish waiting as cards on the right. Changing fish slides the stage in from the side it came from.
+ * The home page's stage, a slideshow: every fish stands in one line of frames; the chosen one is large, lit and
+ * glowing on a gold ring, its name and details on the left, the rest wait in smaller frames to its right.
  * It moves on by itself every 7 seconds, except while the pointer or focus is on it, or under reduced motion.
  */
 export default function FishShowcase({ products }) {
@@ -31,8 +33,24 @@ export default function FishShowcase({ products }) {
     return () => clearTimeout(t);
   }, [index, paused, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const upcoming = Array.from({ length: Math.min(3, n - 1) }, (_, k) => (index + 1 + k) % n);
   const slide = { '--dir': dir };
+
+  // The counter and arrows: under the fish on phones, in the bottom row on wide screens.
+  const controls = (
+    <div className="flex items-center justify-center gap-4 lg:flex-col lg:gap-3">
+      <div className="flex items-center gap-2 font-condensed text-base lg:gap-3 font-bold tracking-widest text-mute tabular">
+        <span>( <span className="text-2xl text-[#d6b26e]">{pad(index + 1)}</span></span>
+        <span className="relative h-0.5 w-12 overflow-hidden lg:w-28 rounded-full bg-line">
+          <span key={`bar-${index}-${paused}`} className={`absolute inset-y-0 left-0 bg-[#d6b26e] ${paused ? 'w-full' : 'showcase-progress'}`} style={{ animationDuration: `${AUTOPLAY_MS}ms` }} />
+        </span>
+        <span>{pad(n)} )</span>
+      </div>
+      <div className="flex gap-3">
+        <button type="button" onClick={prev} aria-label="Previous fish" className="inline-flex h-9 w-11 items-center lg:h-10 lg:w-14 justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowLeft className="size-5" aria-hidden="true" /></button>
+        <button type="button" onClick={next} aria-label="Next fish" className="inline-flex h-9 w-11 items-center lg:h-10 lg:w-14 justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowRight className="size-5" aria-hidden="true" /></button>
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -45,94 +63,101 @@ export default function FishShowcase({ products }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10"
         style={{ background: 'radial-gradient(ellipse 45% 55% at 52% 45%, rgb(214 178 110 / 0.22), rgb(214 178 110 / 0.06) 45%, transparent 72%)' }} />
 
-      {/* The tail type, huge and faint, behind the fish. */}
+      {/* A few bubbles drift up through the light, as in a tank. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        {BUBBLES.map(([left, size, dur, delay]) => (
+          <span key={left} className="showcase-bubble absolute bottom-0 rounded-full border border-[#d6b26e]/40 bg-[#d6b26e]/10"
+            style={{ left: `${left}%`, width: size, height: size, animationDuration: `${dur}s`, animationDelay: `-${delay}s` }} />
+        ))}
+      </div>
+
+      {/* The tail type, huge and drawn in a thin gold outline, behind the fish. */}
       <p key={`word-${fish.id}`} aria-hidden="true" style={slide}
-        className="showcase-word pointer-events-none absolute inset-x-0 top-[8%] select-none text-center font-condensed text-[22vw] font-extrabold uppercase leading-none text-tag lg:text-[13rem]">
+        className="showcase-word pointer-events-none absolute inset-x-0 top-[8%] select-none text-center font-condensed text-[22vw] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.28)] lg:text-[13rem]">
         {tail}
       </p>
 
 
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+      <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-10">
         {/* Left: who this fish is. */}
         <div key={`text-${fish.id}`} aria-live="polite" className="relative order-2 lg:order-1">
           <p className="showcase-rise font-condensed text-sm font-bold uppercase tracking-[0.2em] text-[#d6b26e]" style={{ animationDelay: '0ms' }}>
             ( {tail} · {lotNo(fish.lot)} )
           </p>
-          <h2 className="showcase-rise mt-3 font-condensed text-5xl font-extrabold uppercase leading-[0.9] text-tag sm:text-6xl" style={{ animationDelay: '80ms' }}>
+          <h2 className="showcase-rise mt-1.5 font-condensed text-4xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
             <Link to={`/shop/${fish.slug}`} className="hover:underline">{fish.name}</Link>
           </h2>
-          <dl className="showcase-rise mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm" style={{ animationDelay: '160ms' }}>
-            {[['Color', fish.fish?.color], ['Sex', SEX_LABEL[fish.fish?.sex]]].filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="flex gap-1.5"><dt className="text-mute">{k}</dt><dd className="font-semibold text-glass">{v}</dd></div>
+          <dl className="showcase-rise mt-3 flex flex-wrap gap-1.5 text-xs lg:mt-5 lg:gap-2 lg:text-sm" style={{ animationDelay: '160ms' }}>
+            {[['Tail', tail], ['Color', fish.fish?.color], ['Sex', SEX_LABEL[fish.fish?.sex]]].filter(([, v]) => v).map(([k, v]) => (
+              <div key={k} className="flex max-w-full gap-1.5 rounded-full border border-[#d6b26e]/30 bg-[#d6b26e]/5 px-2.5 py-0.5 lg:px-3 lg:py-1">
+                <dt className="text-[#d6b26e]">{k}</dt><dd className="truncate font-semibold text-tag">{v}</dd>
+              </div>
             ))}
           </dl>
           {fish.description && (
-            <p className="showcase-rise mt-4 line-clamp-4 max-w-md text-mute" style={{ animationDelay: '240ms' }}>{fish.description}</p>
+            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-sm text-mute [@media(max-height:700px)_and_(max-width:1023px)]:hidden lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description}</p>
           )}
-          <div className="showcase-rise mt-7 flex flex-wrap items-center gap-3" style={{ animationDelay: '320ms' }}>
-            <Link to={`/shop/${fish.slug}`} className="inline-flex items-center gap-2 rounded-full bg-[#d6b26e] px-5 py-2.5 text-sm font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c]">
+          <div className="showcase-rise mt-3.5 flex flex-wrap items-center gap-2 lg:mt-6 lg:gap-3" style={{ animationDelay: '320ms' }}>
+            <Link to={`/shop/${fish.slug}`} className="inline-flex items-center gap-2 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase lg:px-5 lg:py-2.5 lg:text-sm tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c]">
               View this betta <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link to="/shop" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-glass transition-colors hover:border-glass/50">All lots</Link>
+            <Link to="/shop" className="rounded-full border border-line px-4 py-2 text-xs font-semibold lg:px-5 lg:py-2.5 lg:text-sm text-glass transition-colors hover:border-glass/50">All lots</Link>
           </div>
         </div>
 
-        {/* Centre: the fish, swimming in its frame on a lit ring. */}
-        <div className="relative order-1 mx-auto w-60 sm:w-72 lg:order-2 lg:w-[22rem]">
-          <div key={`fish-${fish.id}`} style={slide} className="showcase-fish relative z-10">
-            <Link to={`/shop/${fish.slug}`} aria-label={`${fish.name}, ${lotNo(fish.lot)}`}><Jar product={fish} lit /></Link>
-          </div>
-          <svg aria-hidden="true" viewBox="0 0 400 80" className="absolute -bottom-7 left-1/2 w-[150%] -translate-x-1/2">
-            <ellipse cx="200" cy="40" rx="190" ry="26" fill="none" stroke="#d6b26e" strokeOpacity="0.35" strokeWidth="1" />
-            <ellipse cx="200" cy="40" rx="150" ry="18" fill="none" stroke="#d6b26e" strokeOpacity="0.6" strokeWidth="1.2" strokeDasharray="60 340" className="showcase-orbit" />
-          </svg>
-        </div>
-
-        {/* Right: the fish waiting their turn. */}
-        <div className="order-3 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] lg:justify-end lg:overflow-visible">
-          {upcoming.map((i, k) => (
-            <button key={`${products[i].id}-${index}`} type="button" onClick={() => go(i, 1)}
-              aria-label={`Show ${products[i].name}, ${lotNo(products[i].lot)}`}
-              style={{ animationDelay: `${120 + k * 90}ms` }}
-              className={`showcase-card group shrink-0 overflow-hidden rounded-2xl border border-glass/15 bg-shelf-2/70 p-2 text-left backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60 ${k === 0 ? 'w-36 lg:w-40' : 'w-28 lg:w-32 opacity-80'}`}>
-              <div className="pointer-events-none"><Jar product={products[i]} /></div>
-              <span className="mt-2 block truncate px-1 text-xs font-semibold text-glass">{products[i].name}</span>
-              <span className="block px-1 font-condensed text-xs font-bold tracking-wider text-mute">{lotNo(products[i].lot)}</span>
-            </button>
-          ))}
+        {/* Right: every fish in one line, a slideshow. The line slides left so the chosen fish stands first,
+            large and lit on its ring; the rest wait in smaller frames after it. */}
+        <div className="relative order-1 -mx-4 overflow-hidden px-4 pb-7 pt-1 sm:-mx-6 sm:px-6 lg:order-2 lg:mx-0 lg:px-0"
+          style={{ maskImage: 'linear-gradient(to right, #000 85%, transparent)' }}>
+          <ol className="showcase-track flex items-center" style={{ '--i': index }}>
+            {products.map((p, i) => {
+              const on = i === index;
+              return (
+                <li key={p.id} aria-current={on || undefined}
+                  className={`showcase-slide relative shrink-0 ${on ? 'showcase-slide-on' : ''} ${i < index ? 'opacity-0' : on ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}>
+                  {on && <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.35),transparent)] blur-2xl" />}
+                  {on ? (
+                    <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit /></Link>
+                  ) : (
+                    <button type="button" onClick={() => go(i, i > index ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
+                      className="block w-full rounded-2xl border border-glass/15 bg-shelf-2/70 p-2 text-left backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60">
+                      <span className="pointer-events-none block"><Jar product={p} /></span>
+                      <span className="mt-2 block truncate px-1 text-sm font-semibold text-tag">{p.name}</span>
+                      <span className="block truncate px-1 font-condensed text-xs font-bold uppercase tracking-wider text-[#d6b26e]">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
+                    </button>
+                  )}
+                  {on && (
+                    <svg aria-hidden="true" viewBox="0 0 400 80" className="absolute -bottom-7 left-1/2 w-[140%] -translate-x-1/2">
+                      <ellipse cx="200" cy="40" rx="190" ry="26" fill="none" stroke="#d6b26e" strokeOpacity="0.35" strokeWidth="1" />
+                      <ellipse cx="200" cy="40" rx="150" ry="18" fill="none" stroke="#d6b26e" strokeOpacity="0.6" strokeWidth="1.2" strokeDasharray="60 340" className="showcase-orbit" />
+                    </svg>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-7 lg:hidden">{controls}</div>
         </div>
       </div>
 
       {/* Bottom row: a way into the trophies, the counter and arrows, and two facts about this fish. */}
-      <div className="mt-14 grid items-center gap-6 lg:grid-cols-[1fr_auto_1fr]">
-        <a href="#winning-history" className="group relative hidden h-28 w-56 overflow-hidden rounded-2xl border border-glass/15 lg:block">
+      <div className="mt-4 grid grid-cols-3 items-stretch gap-2 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
+        <a href="#winning-history" className="group relative order-3 block min-h-20 w-full overflow-hidden rounded-2xl border border-glass/15 lg:order-none lg:h-28 lg:w-56">
           <img src="/awards/bep-mindanao-2026.jpg" alt="" className="size-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-105" />
           <span className="absolute inset-0 bg-gradient-to-t from-ink/90 to-transparent" />
-          <span className="absolute bottom-3 left-3 flex items-center gap-2 font-condensed text-sm font-bold uppercase tracking-[0.15em] text-tag">
-            <Trophy className="size-4 text-[#d6b26e]" aria-hidden="true" />Champion bloodlines
+          <span className="absolute bottom-2 left-2 flex items-center gap-1.5 font-condensed text-xs font-bold uppercase tracking-[0.12em] text-tag lg:bottom-3 lg:left-3 lg:gap-2 lg:text-sm lg:tracking-[0.15em]">
+            <Trophy className="size-4 shrink-0 text-[#d6b26e]" aria-hidden="true" /><span>Champion<span className="hidden lg:inline"> bloodlines</span></span>
           </span>
         </a>
 
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-3 font-condensed text-sm font-bold tracking-widest text-glass tabular">
-            <span>( {pad(index + 1)}</span>
-            <span className="relative h-px w-24 bg-line">
-              <span key={`bar-${index}-${paused}`} className={`absolute inset-y-0 left-0 bg-[#d6b26e] ${paused ? 'w-full' : 'showcase-progress'}`} style={{ animationDuration: `${AUTOPLAY_MS}ms` }} />
-            </span>
-            <span>{pad(n)} )</span>
-          </div>
-          <div className="flex gap-3">
-            <button type="button" onClick={prev} aria-label="Previous fish" className="inline-flex h-10 w-14 items-center justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowLeft className="size-5" aria-hidden="true" /></button>
-            <button type="button" onClick={next} aria-label="Next fish" className="inline-flex h-10 w-14 items-center justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowRight className="size-5" aria-hidden="true" /></button>
-          </div>
-        </div>
+        <div className="hidden lg:block">{controls}</div>
 
-        <div key={`facts-${fish.id}`} className="flex justify-center gap-3 lg:justify-end">
+        <div key={`facts-${fish.id}`} className="contents lg:flex lg:justify-end lg:gap-3">
           {[[Ruler, fish.fish?.sizeCm && `${fish.fish.sizeCm} cm`, 'Body size'], [Calendar, fish.fish?.ageMonths && `${fish.fish.ageMonths} mo`, 'Age']].filter(([, v]) => v).map(([Icon, v, label], k) => (
-            <div key={label} className="showcase-rise w-32 rounded-2xl border border-glass/15 bg-shelf-2/70 p-4 backdrop-blur" style={{ animationDelay: `${200 + k * 80}ms` }}>
+            <div key={label} className="showcase-rise rounded-2xl border border-glass/15 bg-shelf-2/70 p-3 backdrop-blur lg:w-32 lg:p-4" style={{ animationDelay: `${200 + k * 80}ms` }}>
               <Icon className="size-5 text-[#d6b26e]" aria-hidden="true" />
-              <p className="mt-3 font-condensed text-3xl font-extrabold text-tag tabular">{v}</p>
-              <p className="text-sm text-mute">{label}</p>
+              <p className="mt-1.5 font-condensed text-2xl font-extrabold text-tag tabular lg:mt-3 lg:text-3xl">{v}</p>
+              <p className="text-xs text-mute lg:text-sm">{label}</p>
             </div>
           ))}
         </div>

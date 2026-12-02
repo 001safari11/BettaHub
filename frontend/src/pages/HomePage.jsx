@@ -44,7 +44,7 @@ function Hero() {
   const data = all && { items: fish };
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
-      <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pt-10">
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-3 sm:px-6 lg:pt-6">
         <h1 id="hero-title" className="sr-only">BettaHub: live bettas, every betta its own lot</h1>
         {loading && <LoadingBlock label="Setting out the jars" />}
         {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
@@ -58,12 +58,12 @@ function Hero() {
 function ShowcaseCard({ product: p, delay = 0 }) {
   const detail = p.type === 'fish' ? [TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail, p.fish?.color].filter(Boolean).join(' · ') : p.category?.name;
   return (
-    <article className="showcase-rise group relative overflow-hidden rounded-2xl border border-glass/15 bg-shelf-2/70 p-4 backdrop-blur transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1.5 hover:border-[#d6b26e]/60" style={{ animationDelay: `${delay}ms` }}>
+    <article className="showcase-rise group relative overflow-hidden rounded-2xl border border-glass/15 bg-shelf-2/70 p-3 backdrop-blur sm:p-4 transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1.5 hover:border-[#d6b26e]/60" style={{ animationDelay: `${delay}ms` }}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         style={{ background: 'radial-gradient(ellipse 70% 50% at 50% 30%, rgb(214 178 110 / 0.18), transparent 70%)' }} />
       <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-4/5"><Jar product={p} /></Link>
       <p className="relative mt-4 font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</p>
-      <h3 className="mt-1 font-condensed text-2xl font-extrabold uppercase leading-tight text-tag">
+      <h3 className="mt-1 font-condensed text-lg font-extrabold uppercase leading-tight text-tag sm:text-2xl">
         <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
       </h3>
       {detail && <p className="relative mt-1 line-clamp-1 text-sm text-mute">{detail}</p>}
@@ -83,7 +83,7 @@ function BestSellers() {
       {loading && <LoadingBlock />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
           {data.items.map((p, k) => <ShowcaseCard key={p.id} product={p} delay={k * 90} />)}
         </div>
       )}
