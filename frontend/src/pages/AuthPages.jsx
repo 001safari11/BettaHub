@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Fish, Info, ShieldCheck, Trophy, Truck, Wallet } from 'lucide-react';
+import { Fish, Info, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { btn, ErrorBlock, Field, LoadingBlock, PasswordField, Stars } from '../components/ui.jsx';
 import SocialIcon from '../components/art/SocialIcon.jsx';
+import BettaArt from '../components/art/BettaArt.jsx';
 import { useDemo } from '../lib/useDemo.js';
 
 const FACEBOOK_PROBLEM = {
@@ -55,9 +56,10 @@ export function FacebookDonePage() {
   return <div className="mx-auto max-w-md px-4 py-20"><LoadingBlock label="Logging you in with Facebook" /></div>;
 }
 
-function AuthShell({ title, sub, children, footer, aside }) {
+function AuthShell({ title, sub, eyebrow, children, footer, aside }) {
   const form = (
     <div className="mx-auto w-full max-w-md">
+      {eyebrow && <p className="mb-4 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-mute">{eyebrow}</p>}
       <h1 className="font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag">{title}</h1>
       {sub && <p className="mt-3 text-mute">{sub}</p>}
       <div className="mt-8">{children}</div>
@@ -65,62 +67,49 @@ function AuthShell({ title, sub, children, footer, aside }) {
     </div>
   );
   if (!aside) return <div className="px-4 py-14">{form}</div>;
-  return <div className="mx-auto grid max-w-6xl items-start gap-14 px-4 py-14 sm:px-6 lg:grid-cols-2">{form}{aside}</div>;
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
+      <div className="grid overflow-hidden rounded-tag border border-line lg:grid-cols-[1.1fr_1fr]">
+        <div className="flex items-center px-6 py-12 sm:px-12 lg:order-2 lg:py-16">{form}</div>
+        {aside}
+      </div>
+    </div>
+  );
 }
 
 const PROMISES = [
-  [ShieldCheck, 'Live arrival guarantee', 'If a fish arrives dead, send an unboxing video and we refund or replace it.'],
-  [Fish, 'The fish you see is the fish you get', 'Every betta is its own lot, photographed and described before it is listed.'],
-  [Truck, 'Packed to travel', 'Oxygenated bag in an insulated box, by Lalamove, J&T Express or LBC.'],
+  [ShieldCheck, 'Live arrival guarantee', 'Arrives dead? Send an unboxing video and we refund or replace it.'],
+  [Fish, 'Every fish its own lot', 'The betta in the photo is the betta you receive.'],
+  [Truck, 'Packed to travel', 'Oxygenated bag in an insulated box, by Lalamove, J&T or LBC.'],
   [Wallet, 'Pay your way', 'GCash, bank transfer, QR Ph or cash on delivery.'],
 ];
 
-const AWARDS = [
-  {
-    event: 'BEP Mindanao 5th Leg', titles: ['Best of Show', 'Crowntail Longfin Category Champion'], team: 'TNBH', date: 'August 4, 2026',
-    photo: '/awards/bep-mindanao-2026.jpg', alt: 'Best of Show and Crowntail Longfin Category Champion trophies beside the winning betta in its show tank',
-  },
-];
+const STUDIO_LIGHT = { background: 'radial-gradient(ellipse 60% 45% at 50% 22%, rgb(221 231 234 / 0.16), rgb(221 231 234 / 0.04) 55%, transparent 80%)' };
 
-/** Why buy here: real buyer reviews (never the owner's samples) and the shop's own promises. */
+/** Why buy here: the shop's own promises and one real buyer review (never the owner's samples). */
 function TrustPanel() {
   const { data } = useApi('/testimonials');
-  const reviews = data && !data.sample ? data.items : [];
+  const review = data && !data.sample ? data.items[0] : null;
   return (
-    <aside aria-label="Why buyers trust BettaHub" className="rounded-tag border border-line bg-shelf p-8">
-      <h2 className="font-condensed text-3xl font-extrabold uppercase leading-none text-tag">Bettas bred with care, shipped with a guarantee</h2>
-      <ul className="mt-6 space-y-5">
+    <aside aria-label="Why buyers trust BettaHub" className="relative flex flex-col border-t border-line bg-shelf px-6 py-12 sm:px-12 lg:order-1 lg:border-r lg:border-t-0 lg:py-16" style={STUDIO_LIGHT}>
+      <BettaArt art={{ body: '#c0392b', fin: '#2f5fd0', edge: '#1b2a4a' }} tail="halfmoon" className="mx-auto w-56 drop-shadow-[0_0_40px_rgb(221_231_234_/_0.15)]" />
+      <p className="mt-8 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-mute">Why buyers come back</p>
+      <h2 className="mt-3 font-condensed text-4xl font-extrabold uppercase leading-none text-tag">Bred with care.<br />Shipped with a guarantee.</h2>
+      <ul className="mt-10 grid gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-2">
         {PROMISES.map(([Icon, title, text]) => (
-          <li key={title} className="flex gap-3">
-            <Icon className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
-            <span><span className="block font-semibold text-tag">{title}</span><span className="text-mute">{text}</span></span>
+          <li key={title} className="bg-shelf p-5">
+            <Icon className="size-5 text-glass" aria-hidden="true" />
+            <span className="mt-3 block font-semibold text-tag">{title}</span>
+            <span className="mt-1 block text-sm text-mute">{text}</span>
           </li>
         ))}
       </ul>
-      <div className="mt-8 border-t border-line pt-6">
-        <h3 className="flex items-center gap-2 font-semibold text-tag"><Trophy className="size-5 text-warn" aria-hidden="true" />Winning history</h3>
-        {AWARDS.map((a) => (
-          <figure key={a.event} className="mt-4">
-            <img src={a.photo} alt={a.alt} loading="lazy" className="w-full rounded-tag border border-line" />
-            <figcaption className="mt-3">
-              <span className="block font-semibold text-tag">{a.event}</span>
-              <span className="block text-mute">{a.titles.join(' · ')}</span>
-              <span className="block text-sm text-mute">Team {a.team} · {a.date}</span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      {reviews.length > 0 && (
-        <div className="mt-8 space-y-6 border-t border-line pt-6">
-          <p className="text-sm text-mute">From verified buyers' reviews</p>
-          {reviews.map((t) => (
-            <figure key={t.id}>
-              <Stars value={t.rating} label={`${t.rating} out of 5`} />
-              <blockquote className="mt-2 text-lg leading-snug text-tag">“{t.quote}”</blockquote>
-              <figcaption className="mt-2 text-sm text-mute">{t.name} · {t.role}</figcaption>
-            </figure>
-          ))}
-        </div>
+      {review && (
+        <figure className="mt-10">
+          <Stars value={review.rating} label={`${review.rating} out of 5`} />
+          <blockquote className="mt-3 text-xl leading-snug text-tag">“{review.quote}”</blockquote>
+          <figcaption className="mt-3 text-sm text-mute">{review.name} · {review.role} · Verified buyer</figcaption>
+        </figure>
       )}
     </aside>
   );
@@ -158,7 +147,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Log in" sub="One login for customers and shop staff." aside={<TrustPanel />} footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
+    <AuthShell eyebrow="Welcome back" title="Log in" sub="Track your orders, saved addresses and bookings." aside={<TrustPanel />} footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
       <FacebookLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/'} />
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <ErrorBlock message={error} />}

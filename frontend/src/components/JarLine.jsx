@@ -10,7 +10,7 @@ import { useDemo } from '../lib/useDemo.js';
  * photographer's light to it and swaps the hanging tag. Selection is carried by
  * light (a cross-fade), not by things sliding around. Arrow keys move along the line.
  */
-export default function JarLine({ products }) {
+export default function JarLine({ products, showcase = false }) {
   const demo = useDemo();
   const [index, setIndex] = useState(Math.floor(products.length / 2));
   const refs = useRef([]);
@@ -70,7 +70,7 @@ export default function JarLine({ products }) {
       <div className="relative mt-3 sm:mt-5 lg:h-[19rem]">
         <div className="mx-auto w-full max-w-sm lg:absolute lg:top-0 lg:w-[27rem] lg:max-w-none lg:-translate-x-1/2" style={{ left: tagLeft }}>
           <div key={current.id} aria-live="polite" className="animate-[tag-in_600ms_var(--ease-out-expo)_both]">
-            <LotTag product={current} size="lg" headingLevel={2} sample={demo} />
+            <LotTag product={current} size="lg" headingLevel={2} sample={demo} showcase={showcase} />
           </div>
         </div>
         <div className="mt-4 flex justify-center gap-2 lg:absolute lg:right-0 lg:top-0 lg:mt-0">

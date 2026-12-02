@@ -391,8 +391,27 @@
   filter: url(#alive);
 }
 
+/* Drawn fish (BettaArt): the tail sways from where it meets the body, the top and bottom fins
+   ripple a beat behind it, and the small side fin flutters fast, as a resting betta's does. */
+@keyframes betta-caudal {
+  0%, 100% { transform: rotate(-5deg) skewY(2deg) scale(1, 1); }
+  50% { transform: rotate(5deg) skewY(-2deg) scale(0.97, 1.04); }
+}
+@keyframes betta-fin {
+  0%, 100% { transform: rotate(-3deg) scale(1, 1); }
+  50% { transform: rotate(3deg) scale(1.02, 0.97); }
+}
+@keyframes betta-pec {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(0.55, 1.1); }
+}
+.betta-caudal { transform-box: fill-box; transform-origin: 0% 50%; animation: betta-caudal 2.6s ease-in-out infinite; }
+.betta-dorsal { transform-box: fill-box; transform-origin: 30% 100%; animation: betta-fin 2.6s ease-in-out -0.5s infinite; }
+.betta-anal { transform-box: fill-box; transform-origin: 30% 0%; animation: betta-fin 2.6s ease-in-out -1.8s infinite; }
+.betta-pec { transform-box: fill-box; transform-origin: 15% 20%; animation: betta-pec 0.7s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .swim, .fin-beat, .face-r, .face-l, .fin-billow, .fish-turn, .tail-wag { animation: none !important; }
+  .swim, .fin-beat, .face-r, .face-l, .fin-billow, .fish-turn, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: url(#deep-black); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

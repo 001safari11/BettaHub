@@ -37,7 +37,11 @@ export default function Jar({ product, lit = false, className = '' }) {
         // Fish sit in a rounded frame that tilts toward the pointer (3D); the whole photo shows, centred and never cropped.
         <div onPointerMove={tilt} onPointerLeave={untilt}
           className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border-2 bg-black shadow-[0_28px_40px_-14px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.04)] transition-[transform,border-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-glass/70' : 'border-glass/40'}`}>
-          {/* The fish swims (swim), swings round at the walls (fish-turn) and beats its tail (fin-beat); each lot starts at a different point so a shelf never moves in step. */}
+          {product.type !== 'fish' ? (
+            // Supplies hold still: the whole photo, centred.
+            <img src={product.photo} alt="" className="size-full object-contain object-center" />
+          ) : (
+          /* The fish swims (swim), swings round at the walls (fish-turn) and beats its tail (fin-beat); each lot starts at a different point so a shelf never moves in step. */
           <div className="swim flex size-full items-center justify-center [perspective:1400px]" style={{ animationDelay: swimDelay }}>
             <div className="fish-turn flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: swimDelay }}>
               <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: `-${((product.lot ?? 0) * 0.53) % 2.4}s` }}>
@@ -64,6 +68,7 @@ export default function Jar({ product, lit = false, className = '' }) {
               </div>
             </div>
           </div>
+          )}
           {/* Glass glare across the frame. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgb(255_255_255/0.14),transparent_38%,transparent_70%,rgb(255_255_255/0.05))]" />
         </div>

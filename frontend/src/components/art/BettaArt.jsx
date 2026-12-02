@@ -40,6 +40,8 @@ function Fish({ art, tail = 'halfmoon', transform, uid }) {
   const fins = SHORT_FINNED.has(tail) ? SHORT : LONG;
   const finGrad = `fin-${uid}`;
   const bodyGrad = `body-${uid}`;
+  const sheen = `sheen-${uid}`;
+  const belly = `belly-${uid}`;
   const reach = SHORT_FINNED.has(tail) ? 40 : 70;
   return (
     <g transform={transform}>
@@ -49,25 +51,50 @@ function Fish({ art, tail = 'halfmoon', transform, uid }) {
           <stop offset="0.75" stopColor={art.fin} />
           <stop offset="1" stopColor={art.edge} />
         </linearGradient>
-        <radialGradient id={bodyGrad} cx="0.4" cy="0.35" r="0.8">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.35" />
-          <stop offset="0.45" stopColor={art.body} />
-          <stop offset="1" stopColor={art.edge} stopOpacity="0.9" />
+        <radialGradient id={bodyGrad} cx="0.38" cy="0.3" r="0.85">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="0.18" stopColor={art.body} stopOpacity="0.95" />
+          <stop offset="0.6" stopColor={art.body} />
+          <stop offset="1" stopColor={art.edge} />
         </radialGradient>
+        {/* Iridescent streaks across the fins, like light through thin membrane. */}
+        <linearGradient id={sheen} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="0.55" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="0.8" stopColor="#ffffff" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        {/* Shadow under the belly so the body reads as round. */}
+        <linearGradient id={belly} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.55" stopColor="#000000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000000" stopOpacity="0.45" />
+        </linearGradient>
       </defs>
-      <path d={CAUDAL[tail] ?? CAUDAL.halfmoon} fill={`url(#${finGrad})`} opacity="0.92" />
-      <g stroke={art.edge} strokeOpacity="0.45" strokeWidth="0.8">
-        {RAYS.map((deg) => {
-          const a = (deg * Math.PI) / 180;
-          return <line key={deg} x1="122" y1="70" x2={122 + Math.cos(a) * reach} y2={70 + Math.sin(a) * reach * 0.95} />;
-        })}
+      {/* Fins move on their own (index.css: betta-*): the tail sways from the body joint, the fins above and below follow it. */}
+      <g className="betta-caudal">
+        <path d={CAUDAL[tail] ?? CAUDAL.halfmoon} fill={`url(#${finGrad})`} opacity="0.92" />
+        <path d={CAUDAL[tail] ?? CAUDAL.halfmoon} fill={`url(#${sheen})`} />
+        <g stroke={art.edge} strokeOpacity="0.45" strokeWidth="0.8">
+          {RAYS.map((deg) => {
+            const a = (deg * Math.PI) / 180;
+            return <line key={deg} x1="122" y1="70" x2={122 + Math.cos(a) * reach} y2={70 + Math.sin(a) * reach * 0.95} />;
+          })}
+        </g>
       </g>
-      <path d={fins.dorsal} fill={`url(#${finGrad})`} opacity="0.9" />
-      <path d={fins.anal} fill={`url(#${finGrad})`} opacity="0.9" />
+      <g className="betta-dorsal">
+        <path d={fins.dorsal} fill={`url(#${finGrad})`} opacity="0.9" />
+        <path d={fins.dorsal} fill={`url(#${sheen})`} />
+      </g>
+      <g className="betta-anal">
+        <path d={fins.anal} fill={`url(#${finGrad})`} opacity="0.9" />
+        <path d={fins.anal} fill={`url(#${sheen})`} />
+      </g>
       <path d="M58,88 C55,104 51,116 47,124" stroke={art.fin} strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.85" />
       <path d={BODY} fill={`url(#${bodyGrad})`} />
+      <path d={BODY} fill={`url(#${belly})`} />
       <path d="M48,60 C62,56 80,57 96,60" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="2" fill="none" />
-      <ellipse cx="62" cy="76" rx="9" ry="5" transform="rotate(25 62 76)" fill={art.fin} opacity="0.45" />
+      <g className="betta-pec"><ellipse cx="62" cy="76" rx="9" ry="5" transform="rotate(25 62 76)" fill={art.fin} opacity="0.45" /></g>
       <circle cx="40" cy="66" r="4" fill="#0b0b0c" />
       <circle cx="38.8" cy="64.8" r="1.2" fill="#ffffff" opacity="0.85" />
       <path d="M30,71 L34,72" stroke="#0b0b0c" strokeOpacity="0.5" strokeWidth="1.2" />

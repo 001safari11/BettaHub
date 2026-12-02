@@ -36,9 +36,9 @@ function Section({ title, sub, action, children, id }) {
 }
 
 function Hero() {
-  const featured = useApi('/products', { featured: 'true', type: 'fish', limit: 7 });
+  const featured = useApi('/products', { featured: 'true', type: 'fish', limit: 8 });
   // No fish marked featured yet: the shelf shows the newest fish instead of standing empty.
-  const newest = useApi(featured.data?.items.length === 0 ? '/products' : null, { type: 'fish', sort: 'newest', limit: 7 });
+  const newest = useApi(featured.data?.items.length === 0 ? '/products' : null, { type: 'fish', sort: 'newest', limit: 8 });
   const { data, loading, error, reload } = featured.data?.items.length === 0 ? newest : featured;
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
@@ -60,7 +60,7 @@ function Hero() {
         <div className="mt-2">
           {loading && <LoadingBlock label="Setting out the jars" />}
           {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
-          {data?.items.length > 0 && <JarLine products={data.items} />}
+          {data?.items.length > 0 && <JarLine products={data.items} showcase />}
         </div>
       </div>
     </section>
@@ -76,7 +76,7 @@ function BestSellers() {
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
         <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          {data.items.map((p) => <ProductLot key={p.id} product={p} />)}
+          {data.items.map((p) => <ProductLot key={p.id} product={p} showcase />)}
         </div>
       )}
     </Section>
@@ -177,6 +177,36 @@ function Shipping() {
   );
 }
 
+const AWARDS = [
+  {
+    event: 'BEP Mindanao 5th Leg', titles: ['Best of Show', 'Crowntail Longfin Category Champion'], team: 'TNBH', owner: 'GB Betta', date: 'August 4, 2026',
+    photo: '/awards/bep-mindanao-2026.jpg', alt: 'Best of Show and Crowntail Longfin Category Champion trophies beside the winning betta in its show tank',
+  },
+  {
+    event: 'Apex (BEP Nationals)', titles: ['Best of Show', 'HMPK Division Champion'], team: 'TNBH', owner: 'GB Betta', groomer: "Jury's Bakeshop", date: 'July 13, 2026',
+    photo: '/awards/apex-bep-nationals.jpg', alt: 'Blue halfmoon plakat betta in its show jar with Apex Betta Show Best of Show, Division Champion and First Placer labels',
+  },
+];
+
+function WinningHistory() {
+  return (
+    <Section title="Winning history" sub="Our bettas compete in Philippine betta shows.">
+      <div className="grid gap-10 md:grid-cols-2">
+        {AWARDS.map((a) => (
+          <figure key={a.event}>
+            <img src={a.photo} alt={a.alt} loading="lazy" className="aspect-[4/3] w-full rounded-tag border border-line bg-black object-contain" />
+            <figcaption className="mt-4">
+              <span className="block font-condensed text-3xl font-extrabold uppercase leading-none text-tag">{a.event}</span>
+              <span className="mt-2 block text-glass">{a.titles.join(' · ')}</span>
+              <span className="mt-1 block text-sm text-mute">{[`Owner ${a.owner}`, `Team ${a.team}`, a.groomer && `Groomer ${a.groomer}`, a.date].filter(Boolean).join(' · ')}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function Testimonials() {
   const { data } = useApi('/testimonials');
   const { user } = useAuth();
@@ -223,6 +253,7 @@ export default function HomePage() {
       <ShopByTail />
       <Beginners />
       <Shipping />
+      <WinningHistory />
       <Testimonials />
       <SignupCta />
     </>

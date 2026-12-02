@@ -26,8 +26,9 @@ export function specRows(p) {
 /**
  * The white paper tag that hangs under a jar: lot number, name, specs, price,
  * stock and the buy action. `size="lg"` is the lit hero tag; `sample` marks it as demo data.
+ * `showcase` swaps price, stock and the buy action for the description (the home page shows fish, not prices).
  */
-export default function LotTag({ product, size = 'md', headingLevel = 3, sample = false }) {
+export default function LotTag({ product, size = 'md', headingLevel = 3, sample = false, showcase = false }) {
   const { add } = useCart();
   const H = `h${headingLevel}`;
   const lg = size === 'lg';
@@ -49,21 +50,32 @@ export default function LotTag({ product, size = 'md', headingLevel = 3, sample 
           <div key={k} className="contents"><dt className="text-tag-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>
         ))}
       </dl>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className={`font-condensed font-extrabold tabular ${lg ? 'text-4xl' : 'text-2xl'}`}>{peso(product.price)}</span>
-        <StockLine stock={product.stock} dark />
-      </div>
-      <button
-        type="button"
-        data-primary-action={lg ? '' : undefined}
-        onClick={() => add(product)}
-        disabled={!product.inStock}
-        className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tag bg-bid font-semibold text-white transition-colors hover:bg-bid-hover disabled:cursor-not-allowed disabled:bg-tag-ink/15 disabled:text-tag-mute ${lg ? 'py-3 text-lg' : 'py-2.5'}`}
-      >
-        <ShoppingBag className="size-4" aria-hidden="true" />
-        {product.inStock ? 'Add to cart' : 'Sold out'}
-        <span className="sr-only">: {product.name}</span>
-      </button>
+      {showcase ? (
+        <>
+          {product.description && <p className={`mt-3 line-clamp-4 text-tag-ink/80 ${lg ? 'text-[15px]' : 'text-[13px]'}`}>{product.description}</p>}
+          <Link to={`/shop/${product.slug}`} className="mt-3 inline-block text-sm font-semibold underline decoration-tag-ink/30 underline-offset-4 hover:decoration-tag-ink">
+            View details<span className="sr-only">: {product.name}</span>
+          </Link>
+        </>
+      ) : (
+        <>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className={`font-condensed font-extrabold tabular ${lg ? 'text-4xl' : 'text-2xl'}`}>{peso(product.price)}</span>
+            <StockLine stock={product.stock} dark />
+          </div>
+          <button
+            type="button"
+            data-primary-action={lg ? '' : undefined}
+            onClick={() => add(product)}
+            disabled={!product.inStock}
+            className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tag bg-bid font-semibold text-white transition-colors hover:bg-bid-hover disabled:cursor-not-allowed disabled:bg-tag-ink/15 disabled:text-tag-mute ${lg ? 'py-3 text-lg' : 'py-2.5'}`}
+          >
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            {product.inStock ? 'Add to cart' : 'Sold out'}
+            <span className="sr-only">: {product.name}</span>
+          </button>
+        </>
+      )}
     </div>
   );
 }
