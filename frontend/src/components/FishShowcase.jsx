@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, Ruler, Trophy } from 'lucide-react';
 import Jar from './art/Jar.jsx';
 import { lotNo, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
+import { AWARDS } from '../lib/awards.js';
+
+const bestOfShow = AWARDS.filter((a) => a.titles.includes('Best of Show')).length;
 
 const AUTOPLAY_MS = 7000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -84,12 +87,14 @@ export default function FishShowcase({ products }) {
           <p className="showcase-rise font-condensed text-sm font-bold uppercase tracking-[0.2em] text-[#d6b26e]" style={{ animationDelay: '0ms' }}>
             ( {tail} · {lotNo(fish.lot)} )
           </p>
-          <h2 className="showcase-rise mt-1.5 font-condensed text-4xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
+          <h2 className="showcase-rise mt-1.5 font-condensed text-4xl [@media(max-height:600px)]:text-3xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
             <Link to={`/shop/${fish.slug}`} className="hover:underline">{fish.name}</Link>
           </h2>
           <dl className="showcase-rise mt-3 flex flex-wrap gap-1.5 text-xs lg:mt-5 lg:gap-2 lg:text-sm" style={{ animationDelay: '160ms' }}>
-            {[['Tail', tail], ['Color', fish.fish?.color], ['Sex', SEX_LABEL[fish.fish?.sex]]].filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="flex max-w-full gap-1.5 rounded-full border border-[#d6b26e]/30 bg-[#d6b26e]/5 px-2.5 py-0.5 lg:px-3 lg:py-1">
+            {[['Tail', tail], ['Color', fish.fish?.color], ['Sex', SEX_LABEL[fish.fish?.sex]],
+              ['Size', fish.fish?.sizeCm && `${fish.fish.sizeCm} cm`, 'lg:hidden'], ['Age', fish.fish?.ageMonths && `${fish.fish.ageMonths} mo`, 'lg:hidden']]
+              .filter(([, v]) => v).map(([k, v, only = '']) => (
+              <div key={k} className={`${only} flex max-w-full gap-1.5 rounded-full border border-[#d6b26e]/30 bg-[#d6b26e]/5 px-2.5 py-0.5 lg:px-3 lg:py-1`}>
                 <dt className="text-[#d6b26e]">{k}</dt><dd className="truncate font-semibold text-tag">{v}</dd>
               </div>
             ))}
@@ -141,20 +146,29 @@ export default function FishShowcase({ products }) {
       </div>
 
       {/* Bottom row: a way into the trophies, the counter and arrows, and two facts about this fish. */}
-      <div className="mt-4 grid grid-cols-3 items-stretch gap-2 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
-        <a href="#winning-history" className="group relative order-3 block min-h-20 w-full overflow-hidden rounded-2xl border border-glass/15 lg:order-none lg:h-28 lg:w-56">
-          <img src="/awards/bep-mindanao-2026.jpg" alt="" className="size-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-105" />
-          <span className="absolute inset-0 bg-gradient-to-t from-ink/90 to-transparent" />
-          <span className="absolute bottom-2 left-2 flex items-center gap-1.5 font-condensed text-xs font-bold uppercase tracking-[0.12em] text-tag lg:bottom-3 lg:left-3 lg:gap-2 lg:text-sm lg:tracking-[0.15em]">
-            <Trophy className="size-4 shrink-0 text-[#d6b26e]" aria-hidden="true" /><span>Champion<span className="hidden lg:inline"> bloodlines</span></span>
+      <div className="mt-4 grid grid-cols-2 items-stretch gap-2 [@media(max-height:600px)]:mt-2.5 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
+        {/* The trophy card: both show photos and what they won. A full-width strip on phones, so it is never
+            hidden under the chat button. */}
+        <a href="#winning-history" className="group order-first col-span-2 flex items-center gap-3 rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-r from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-2 pr-3 backdrop-blur transition-colors hover:border-[#d6b26e]/70 lg:order-none lg:col-span-1 lg:w-80 lg:p-2.5">
+          <span className="flex shrink-0 -space-x-3">
+            {AWARDS.slice(0, 2).map((a) => (
+              <img key={a.photo} src={a.photo} alt="" className="size-11 rounded-xl border-2 border-ink object-cover transition-transform duration-500 group-hover:scale-105 lg:size-14" />
+            ))}
           </span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 whitespace-nowrap font-condensed text-sm font-bold uppercase tracking-[0.06em] text-tag sm:tracking-[0.12em] lg:text-base">
+              <Trophy className="size-4 shrink-0 text-[#d6b26e]" aria-hidden="true" />Champion bloodlines
+            </span>
+            <span className="block truncate text-xs text-[#d6b26e] lg:text-sm">{bestOfShow}× Best of Show · {AWARDS.map((a) => a.short).join(', ')}</span>
+          </span>
+          <ArrowRight className="ml-auto size-4 shrink-0 text-[#d6b26e] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </a>
 
         <div className="hidden lg:block">{controls}</div>
 
         <div key={`facts-${fish.id}`} className="contents lg:flex lg:justify-end lg:gap-3">
           {[[Ruler, fish.fish?.sizeCm && `${fish.fish.sizeCm} cm`, 'Body size'], [Calendar, fish.fish?.ageMonths && `${fish.fish.ageMonths} mo`, 'Age']].filter(([, v]) => v).map(([Icon, v, label], k) => (
-            <div key={label} className="showcase-rise rounded-2xl border border-glass/15 bg-shelf-2/70 p-3 backdrop-blur lg:w-32 lg:p-4" style={{ animationDelay: `${200 + k * 80}ms` }}>
+            <div key={label} className="showcase-rise hidden rounded-2xl border border-glass/15 bg-shelf-2/70 p-3 backdrop-blur lg:block lg:w-32 lg:p-4" style={{ animationDelay: `${200 + k * 80}ms` }}>
               <Icon className="size-5 text-[#d6b26e]" aria-hidden="true" />
               <p className="mt-1.5 font-condensed text-2xl font-extrabold text-tag tabular lg:mt-3 lg:text-3xl">{v}</p>
               <p className="text-xs text-mute lg:text-sm">{label}</p>

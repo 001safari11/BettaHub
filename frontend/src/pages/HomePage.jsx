@@ -5,6 +5,7 @@ import { useApi } from '../lib/useApi.js';
 import { useDemo } from '../lib/useDemo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { lotNo, peso, TAIL_LABEL } from '../lib/format.js';
+import { AWARDS } from '../lib/awards.js';
 import FishShowcase from '../components/FishShowcase.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
@@ -184,17 +185,6 @@ function Shipping() {
     </Section>
   );
 }
-
-const AWARDS = [
-  {
-    event: 'BEP Mindanao 5th Leg', titles: ['Best of Show', 'Crowntail Longfin Category Champion'], team: 'TNBH', owner: 'GB Betta', date: 'August 4, 2026',
-    photo: '/awards/bep-mindanao-2026.jpg', alt: 'Best of Show and Crowntail Longfin Category Champion trophies beside the winning betta in its show tank',
-  },
-  {
-    event: 'Apex (BEP Nationals)', titles: ['Best of Show', 'HMPK Division Champion'], team: 'TNBH', owner: 'GB Betta', groomer: "Jury's Bakeshop", date: 'July 13, 2026',
-    photo: '/awards/apex-bep-nationals.jpg', alt: 'Blue halfmoon plakat betta in its show jar with Apex Betta Show Best of Show, Division Champion and First Placer labels',
-  },
-];
 
 function WinningHistory() {
   return (
