@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import Jar from '../components/art/Jar.jsx';
 import { useApi } from '../lib/useApi.js';
 import { useDemo } from '../lib/useDemo.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { peso } from '../lib/format.js';
+import { lotNo, peso, TAIL_LABEL } from '../lib/format.js';
 import FishShowcase from '../components/FishShowcase.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
@@ -53,16 +54,37 @@ function Hero() {
   );
 }
 
+/** A lot as a glass card in the showcase's style: lit frame, gold lot label, name, one line of detail. */
+function ShowcaseCard({ product: p, delay = 0 }) {
+  const detail = p.type === 'fish' ? [TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail, p.fish?.color].filter(Boolean).join(' · ') : p.category?.name;
+  return (
+    <article className="showcase-rise group relative overflow-hidden rounded-2xl border border-glass/15 bg-shelf-2/70 p-4 backdrop-blur transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1.5 hover:border-[#d6b26e]/60" style={{ animationDelay: `${delay}ms` }}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+        style={{ background: 'radial-gradient(ellipse 70% 50% at 50% 30%, rgb(214 178 110 / 0.18), transparent 70%)' }} />
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-4/5"><Jar product={p} /></Link>
+      <p className="relative mt-4 font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</p>
+      <h3 className="mt-1 font-condensed text-2xl font-extrabold uppercase leading-tight text-tag">
+        <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
+      </h3>
+      {detail && <p className="relative mt-1 line-clamp-1 text-sm text-mute">{detail}</p>}
+      <span aria-hidden="true" className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase tracking-wider text-tag-ink transition-colors group-hover:bg-[#e3c68c]">
+        View <ArrowRight className="size-3.5" />
+      </span>
+    </article>
+  );
+}
+
 function BestSellers() {
   const { data, loading, error, reload } = useApi('/products', { bestSeller: 'true', sort: 'best-selling', limit: 4 });
   if (data?.items.length === 0) return null; // nothing marked best seller yet: no empty heading
   return (
-    <Section title="Moving fastest" sub="The lots and supplies people reorder most." action={<Link to="/shop?sort=best-selling" className={btn.link}>See all best sellers</Link>}>
+    <Section title="Moving fastest" sub="The lots and supplies people reorder most."
+      action={<Link to="/shop?sort=best-selling" className="inline-flex items-center gap-2 rounded-full border border-[#d6b26e]/50 px-5 py-2.5 text-sm font-semibold text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
       {loading && <LoadingBlock />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          {data.items.map((p) => <ProductLot key={p.id} product={p} showcase />)}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {data.items.map((p, k) => <ShowcaseCard key={p.id} product={p} delay={k * 90} />)}
         </div>
       )}
     </Section>
