@@ -228,11 +228,11 @@ export default function HomePage() {
     <>
       <Hero />
       <BestSellers />
+      <SignupCta />
       <ShopByTail />
       <Beginners />
       <Shipping />
       <Testimonials />
-      <SignupCta />
     </>
   );
 }
