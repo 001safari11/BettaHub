@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import { Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
 import { useApi } from '../lib/useApi.js';
 import { useDemo } from '../lib/useDemo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { peso } from '../lib/format.js';
-import JarLine from '../components/JarLine.jsx';
+import FishShowcase from '../components/FishShowcase.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
 import { btn, ErrorBlock, LoadingBlock, SampleNote, Stars } from '../components/ui.jsx';
@@ -42,26 +42,11 @@ function Hero() {
   const { data, loading, error, reload } = featured.data?.items.length === 0 ? newest : featured;
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 sm:gap-y-5">
-          <div className="max-w-3xl">
-            <h1 id="hero-title" className="font-condensed text-6xl font-extrabold uppercase leading-[0.88] text-tag sm:text-7xl">
-              Every betta, its own lot.
-            </h1>
-            <p className="mt-3 hidden max-w-xl text-mute sm:block sm:text-lg">
-              Live bettas and the supplies to keep them. Each fish is listed alone with its tail, color, age and size, then shipped by Lalamove, J&T Express or LBC.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to="/shop" className={btn.tag}>Shop all lots <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <a href="#shipping" className={btn.ghost}>How we ship</a>
-          </div>
-        </div>
-        <div className="mt-2">
-          {loading && <LoadingBlock label="Setting out the jars" />}
-          {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
-          {data?.items.length > 0 && <JarLine products={data.items} showcase />}
-        </div>
+      <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pt-10">
+        <h1 id="hero-title" className="sr-only">BettaHub: live bettas, every betta its own lot</h1>
+        {loading && <LoadingBlock label="Setting out the jars" />}
+        {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
+        {data?.items.length > 0 && <FishShowcase products={data.items} />}
       </div>
     </section>
   );
@@ -190,7 +175,7 @@ const AWARDS = [
 
 function WinningHistory() {
   return (
-    <Section title="Winning history" sub="Our bettas compete in Philippine betta shows.">
+    <Section id="winning-history" title="Winning history" sub="Our bettas compete in Philippine betta shows.">
       <div className="grid gap-10 md:grid-cols-2">
         {AWARDS.map((a) => (
           <figure key={a.event}>
