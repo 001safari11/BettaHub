@@ -144,7 +144,7 @@ export default function ProductPage() {
       {related.length > 0 && (
         <section className="mt-20" aria-labelledby="related-title">
           <h2 id="related-title" className="mb-10 font-condensed text-4xl font-extrabold uppercase text-tag">Same shelf</h2>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {related.map((r) => <ProductLot key={r.id} product={r} />)}
           </div>
         </section>
