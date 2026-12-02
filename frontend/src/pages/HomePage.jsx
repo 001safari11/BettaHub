@@ -36,10 +36,11 @@ function Section({ title, sub, action, children, id }) {
 }
 
 function Hero() {
-  const featured = useApi('/products', { featured: 'true', type: 'fish', limit: 8 });
-  // No fish marked featured yet: the shelf shows the newest fish instead of standing empty.
-  const newest = useApi(featured.data?.items.length === 0 ? '/products' : null, { type: 'fish', sort: 'newest', limit: 8 });
-  const { data, loading, error, reload } = featured.data?.items.length === 0 ? newest : featured;
+  // Every fish in the shop (48 is the most one page returns), featured first; fish with a photo only, unless none has one.
+  const { data: all, loading, error, reload } = useApi('/products', { type: 'fish', sort: 'newest', limit: 48 });
+  const withPhoto = all?.items.filter((p) => p.photo) ?? [];
+  const fish = [...(withPhoto.length ? withPhoto : all?.items ?? [])].sort((a, b) => Number(b.featured) - Number(a.featured));
+  const data = all && { items: fish };
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
       <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pt-10">
