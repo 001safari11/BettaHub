@@ -100,7 +100,7 @@ export default function FishShowcase({ products }) {
             ))}
           </dl>
           {fish.description && (
-            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-sm text-mute [@media(max-height:700px)_and_(max-width:1023px)]:hidden lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description}</p>
+            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-sm text-mute [@media(max-height:700px)]:text-xs lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description}</p>
           )}
           <div className="showcase-rise mt-3.5 flex flex-wrap items-center gap-2 lg:mt-6 lg:gap-3" style={{ animationDelay: '320ms' }}>
             <Link to={`/shop/${fish.slug}`} className="inline-flex items-center gap-2 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase lg:px-5 lg:py-2.5 lg:text-sm tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c]">
@@ -125,10 +125,10 @@ export default function FishShowcase({ products }) {
                     <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit /></Link>
                   ) : (
                     <button type="button" onClick={() => go(i, i > index ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
-                      className="block w-full rounded-2xl border border-glass/15 bg-shelf-2/70 p-2 text-left backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60">
+                      className="block w-full rounded-xl border border-glass/15 bg-shelf-2/70 p-1.5 text-left lg:rounded-2xl lg:p-2 backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60">
                       <span className="pointer-events-none block"><Jar product={p} /></span>
-                      <span className="mt-2 block truncate px-1 text-sm font-semibold text-tag">{p.name}</span>
-                      <span className="block truncate px-1 font-condensed text-xs font-bold uppercase tracking-wider text-[#d6b26e]">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
+                      <span className="mt-1.5 block px-0.5 text-[11px] font-semibold leading-tight text-tag sm:text-xs lg:mt-2 lg:truncate lg:px-1 lg:text-sm">{p.name}</span>
+                      <span className="mt-0.5 block px-0.5 font-condensed text-[10px] font-bold uppercase leading-tight tracking-wide text-[#d6b26e] lg:truncate lg:px-1 lg:text-xs lg:tracking-wider">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
                     </button>
                   )}
                   {on && (
@@ -149,7 +149,7 @@ export default function FishShowcase({ products }) {
       <div className="mt-4 grid grid-cols-2 items-stretch gap-2 [@media(max-height:600px)]:mt-2.5 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
         {/* The trophy card: both show photos and what they won. A full-width strip on phones, so it is never
             hidden under the chat button. */}
-        <a href="#winning-history" className="group order-first col-span-2 flex items-center gap-3 rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-r from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-2 pr-3 backdrop-blur transition-colors hover:border-[#d6b26e]/70 lg:order-none lg:col-span-1 lg:w-80 lg:p-2.5">
+        <a href="#winning-history" className="group order-first col-span-2 flex items-center gap-3 rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-r from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-2 pr-3 backdrop-blur transition-colors hover:border-[#d6b26e]/70 lg:order-none lg:col-span-1 lg:w-[22rem] lg:p-2.5">
           <span className="flex shrink-0 -space-x-3">
             {AWARDS.slice(0, 2).map((a) => (
               <img key={a.photo} src={a.photo} alt="" className="size-11 rounded-xl border-2 border-ink object-cover transition-transform duration-500 group-hover:scale-105 lg:size-14" />
@@ -159,7 +159,7 @@ export default function FishShowcase({ products }) {
             <span className="flex items-center gap-1.5 whitespace-nowrap font-condensed text-sm font-bold uppercase tracking-[0.06em] text-tag sm:tracking-[0.12em] lg:text-base">
               <Trophy className="size-4 shrink-0 text-[#d6b26e]" aria-hidden="true" />Champion bloodlines
             </span>
-            <span className="block truncate text-xs text-[#d6b26e] lg:text-sm">{bestOfShow}× Best of Show · {AWARDS.map((a) => a.short).join(', ')}</span>
+            <span className="mt-0.5 block text-xs leading-snug text-[#d6b26e] lg:text-sm">{bestOfShow}× Best of Show · {AWARDS.map((a) => a.short).join(', ')}</span>
           </span>
           <ArrowRight className="ml-auto size-4 shrink-0 text-[#d6b26e] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </a>
