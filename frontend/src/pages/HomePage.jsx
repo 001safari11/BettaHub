@@ -5,7 +5,6 @@ import { useApi } from '../lib/useApi.js';
 import { useDemo } from '../lib/useDemo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { lotNo, peso, TAIL_LABEL } from '../lib/format.js';
-import { AWARDS } from '../lib/awards.js';
 import FishShowcase from '../components/FishShowcase.jsx';
 import ProductLot from '../components/ProductLot.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
@@ -186,25 +185,6 @@ function Shipping() {
   );
 }
 
-function WinningHistory() {
-  return (
-    <Section id="winning-history" title="Winning history" sub="Our bettas compete in Philippine betta shows.">
-      <div className="grid gap-10 md:grid-cols-2">
-        {AWARDS.map((a) => (
-          <figure key={a.event}>
-            <img src={a.photo} alt={a.alt} loading="lazy" className="aspect-[4/3] w-full rounded-tag border border-line bg-black object-contain" />
-            <figcaption className="mt-4">
-              <span className="block font-condensed text-3xl font-extrabold uppercase leading-none text-tag">{a.event}</span>
-              <span className="mt-2 block text-glass">{a.titles.join(' · ')}</span>
-              <span className="mt-1 block text-sm text-mute">{[`Owner ${a.owner}`, `Team ${a.team}`, a.groomer && `Groomer ${a.groomer}`, a.date].filter(Boolean).join(' · ')}</span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
 function Testimonials() {
   const { data } = useApi('/testimonials');
   const { user } = useAuth();
@@ -251,7 +231,6 @@ export default function HomePage() {
       <ShopByTail />
       <Beginners />
       <Shipping />
-      <WinningHistory />
       <Testimonials />
       <SignupCta />
     </>

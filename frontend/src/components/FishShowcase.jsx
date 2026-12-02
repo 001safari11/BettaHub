@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, Ruler, Trophy } from 'lucide-react';
 import Jar from './art/Jar.jsx';
+import AwardsDialog from './AwardsDialog.jsx';
 import { lotNo, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import { AWARDS } from '../lib/awards.js';
 
@@ -23,6 +24,7 @@ export default function FishShowcase({ products }) {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [awardsOpen, setAwardsOpen] = useState(false);
   const fish = products[index];
   const tail = TAIL_LABEL[fish.fish?.tail] ?? fish.fish?.tail ?? 'Betta';
 
@@ -31,10 +33,10 @@ export default function FishShowcase({ products }) {
   const prev = () => go(index - 1, -1);
 
   useEffect(() => {
-    if (paused || n < 2 || reducedMotion()) return undefined;
+    if (paused || awardsOpen || n < 2 || reducedMotion()) return undefined;
     const t = setTimeout(() => go(index + 1, 1), AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [index, paused, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [index, paused, awardsOpen, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const slide = { '--dir': dir };
 
@@ -149,7 +151,7 @@ export default function FishShowcase({ products }) {
       <div className="mt-4 grid grid-cols-2 items-stretch gap-2 [@media(max-height:600px)]:mt-2.5 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
         {/* The trophy card: both show photos and what they won. A full-width strip on phones, so it is never
             hidden under the chat button. */}
-        <a href="#winning-history" className="group order-first col-span-2 flex items-center gap-3 rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-r from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-2 pr-3 backdrop-blur transition-colors hover:border-[#d6b26e]/70 lg:order-none lg:col-span-1 lg:w-[22rem] lg:p-2.5">
+        <button type="button" onClick={() => setAwardsOpen(true)} aria-haspopup="dialog" className="group order-first text-left col-span-2 flex items-center gap-3 rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-r from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-2 pr-3 backdrop-blur transition-colors hover:border-[#d6b26e]/70 lg:order-none lg:col-span-1 lg:w-[22rem] lg:p-2.5">
           <span className="flex shrink-0 -space-x-3">
             {AWARDS.slice(0, 2).map((a) => (
               <img key={a.photo} src={a.photo} alt="" className="size-11 rounded-xl border-2 border-ink object-cover transition-transform duration-500 group-hover:scale-105 lg:size-14" />
@@ -162,7 +164,7 @@ export default function FishShowcase({ products }) {
             <span className="mt-0.5 block text-xs leading-snug text-[#d6b26e] lg:text-sm">{bestOfShow}× Best of Show · {AWARDS.map((a) => a.short).join(', ')}</span>
           </span>
           <ArrowRight className="ml-auto size-4 shrink-0 text-[#d6b26e] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </a>
+        </button>
 
         <div className="hidden lg:block">{controls}</div>
 
@@ -176,6 +178,7 @@ export default function FishShowcase({ products }) {
           ))}
         </div>
       </div>
+      <AwardsDialog open={awardsOpen} onClose={() => setAwardsOpen(false)} />
     </div>
   );
 }
