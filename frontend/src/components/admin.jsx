@@ -16,6 +16,7 @@ export const ADMIN_AREAS = [
   { to: '/admin/appointments', label: 'Appointments', about: 'Pickup and care consultation bookings, and your opening days.' },
   { to: '/admin/refunds', label: 'Refunds', about: 'Refund requests from buyers (for example a fish that arrived dead).' },
   { to: '/admin/reviews', label: 'Reviews', about: 'Approve or hide buyer reviews.' },
+  { to: '/admin/ratings', label: 'Ratings', about: 'Star ratings of the shop and of this website.' },
   { to: '/admin/promo-codes', label: 'Promos', about: 'Discount codes buyers type in the cart.' },
   { to: '/admin/customers', label: 'Customers', about: 'Buyer accounts and what each has ordered.' },
   { to: '/admin/payments', label: 'Online payments', about: 'Card and e-wallet payments made through Xendit (once it is turned on).' },

@@ -11,7 +11,7 @@ import AdminScheduleSettings from './AdminScheduleSettings.jsx';
 import AdminShipping from './AdminShipping.jsx';
 import AdminStore from './AdminStore.jsx';
 import AdminPromoCodes from './AdminPromoCodes.jsx';
-import { AdminMessages, AdminRefunds, AdminReviews } from './AdminService.jsx';
+import { AdminMessages, AdminRatings, AdminRefunds, AdminReviews } from './AdminService.jsx';
 
 /**
  * Every admin page, in its own download: App loads this file only when someone opens /admin,
@@ -34,6 +34,7 @@ export default function AdminApp() {
         <Route path="promo-codes" element={<AdminPromoCodes />} />
         <Route path="refunds" element={<AdminRefunds />} />
         <Route path="reviews" element={<AdminReviews />} />
+        <Route path="ratings" element={<AdminRatings />} />
         <Route path="messages" element={<AdminMessages />} />
         <Route path="customers" element={<AdminCustomers />} />
         <Route path="payments" element={<AdminPayments />} />

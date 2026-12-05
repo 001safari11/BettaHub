@@ -1,7 +1,7 @@
 import { AppError } from '../errors.js';
 import { updateProfile } from './users.js';
 import {
-  INSERT_PAYMENT, INSERT_PRODUCT, insertAppointmentRows, insertEntry, insertHistory, insertMessage, insertOrderRows,
+  INSERT_PAYMENT, INSERT_PRODUCT, insertAppointmentRows, insertEntry, insertHistory, insertMessage, insertOrderRows, insertRating,
   insertFaq, insertPromo, insertRefundRows, insertReview, paymentParams, productParams, selectOrders, toAppointments,
 } from './mirror.js';
 
@@ -290,6 +290,16 @@ export function createWrites(db) {
     updateReview: (r) => q.query('UPDATE reviews SET status = $2, moderation_note = $3 WHERE id = $1', [r.id, r.status, r.moderationNote ?? null]),
 
     insertMessage: (m) => insertMessage(q, m),
+    /** Saves a star rating; a second shop rating for the same order is a 409. */
+    async insertRating(r) {
+      try {
+        await insertRating(q, r);
+      } catch (err) {
+        if (err.code === '23505') throw alreadyRated();
+        throw err;
+      }
+    },
+    updateRating: (r) => q.query('UPDATE ratings SET status = $2 WHERE id = $1', [r.id, r.status]),
 
     saveStoreInfo: (info) => q.query('UPDATE store_settings SET info = $1, updated_at = now() WHERE id = 1', [JSON.stringify(info)]),
     insertFaq: (f) => insertFaq(q, f),
@@ -398,6 +408,7 @@ export const appointmentChanged = () => new AppError(409, 'APPOINTMENT_CHANGED',
 export const refundChanged = () => new AppError(409, 'REFUND_CHANGED', 'This refund request was just changed. Reload the page and try again.');
 const refundOpen = () => new AppError(409, 'REFUND_OPEN', 'This order already has a refund request in progress.');
 const alreadyReviewed = () => new AppError(409, 'ALREADY_REVIEWED', "You've already reviewed this product.");
+export const alreadyRated = () => new AppError(409, 'ALREADY_RATED', "You've already rated this order.");
 
 export const promoTaken = () => new AppError(409, 'PROMO_TAKEN', 'That code already exists.', { code: 'Already exists.' });
 
@@ -458,6 +469,8 @@ const nullWrites = {
   insertReview: async () => {},
   updateReview: async () => {},
   insertMessage: async () => {},
+  insertRating: async () => {},
+  updateRating: async () => {},
   saveStoreInfo: async () => {},
   insertFaq: async () => {},
   updateFaq: async () => {},

@@ -59,6 +59,8 @@ export function publicOrder(store, o) {
       ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }
       : null,
     refund: latestRefund(store, o.id),
+    shopRating: (({ rating, body, createdAt } = {}) => (rating ? { rating, body, createdAt } : null))(
+      store.ratings?.find((r) => r.kind === 'shop' && r.orderId === o.id)),
   };
 }
 

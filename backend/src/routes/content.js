@@ -39,13 +39,17 @@ export function contentRouter(store, writes) {
   router.get('/faqs', (_req, res) => res.json({ items: store.faqs }));
   // The newest good reviews from real buyers; the sample quotes only while there are none (never mixed in with real ones).
   router.get('/testimonials', (_req, res) => {
-    const real = store.reviews
-      .filter((r) => r.status === 'approved' && !r.sample && r.rating >= 4 && r.body?.trim().length >= 20)
+    // Shop ratings with a comment count as reviews of the shop.
+    const shop = (store.ratings ?? [])
+      .filter((r) => r.kind === 'shop' && r.status === 'approved' && r.rating >= 4 && r.body.trim().length >= 20)
+      .map((r) => ({ ...r, shop: true }));
+    const real = [...store.reviews.filter((r) => r.status === 'approved' && !r.sample && r.rating >= 4 && r.body?.trim().length >= 20), ...shop]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 3)
       .map((r) => {
-        const product = store.products.find((p) => p.id === r.productId && p.status === 'active'); // no link to a hidden lot
-        return { id: r.id, quote: r.body, name: r.authorName, role: product ? `Bought ${product.name}` : 'Verified buyer', productSlug: product?.slug ?? null, rating: r.rating };
+        const product = !r.shop && store.products.find((p) => p.id === r.productId && p.status === 'active'); // no link to a hidden lot
+        const role = product ? `Bought ${product.name}` : r.shop ? 'Rated the shop' : 'Verified buyer';
+        return { id: r.id, quote: r.body, name: r.authorName, role, productSlug: product?.slug ?? null, rating: r.rating };
       });
     if (real.length) return res.json({ sample: false, items: real });
     res.json({ sample: true, items: store.testimonials.map((t) => ({ ...t, sample: true })) });

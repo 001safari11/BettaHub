@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone } from 'lucide-react';
+import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
+import { RatingForm } from './ReviewForm.jsx';
 import { Wordmark } from './Layout.jsx';
 import SocialIcon from './art/SocialIcon.jsx';
 
@@ -40,7 +42,14 @@ export default function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm text-mute sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>© {YEAR} BettaHub. All rights reserved.</p>
+          <div>
+            <p>© {YEAR} BettaHub. All rights reserved.</p>
+            <details className="mt-2">
+              <summary className="cursor-pointer text-mute hover:text-tag">Rate this website</summary>
+              <RatingForm className="mt-3 max-w-md text-base" label="What could be better? (optional)" maxLength={500} submitLabel="Send rating"
+                hint="Only the shop sees this." doneText="Thanks! That helps us improve the site." send={(body) => api.post('/site-rating', body)} />
+            </details>
+          </div>
           <ul className="flex gap-2" aria-label="Social media">
             {info?.social.map((s) => (
               <li key={s.platform}>

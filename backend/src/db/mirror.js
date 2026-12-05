@@ -240,6 +240,16 @@ export const toReview = (r) => ({
   status: r.status, sample: r.sample, moderationNote: r.moderation_note, createdAt: iso(r.created_at),
 });
 
+export const toRating = (r) => ({
+  id: r.id, kind: r.kind, userId: r.user_id, orderId: r.order_id, authorName: r.author_name, rating: r.rating, body: r.body,
+  status: r.status, createdAt: iso(r.created_at),
+});
+
+export const insertRating = (q, r) => q.query(
+  'INSERT INTO ratings (id, kind, user_id, order_id, author_name, rating, body, status, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+  [r.id, r.kind, r.userId ?? null, r.orderId ?? null, r.authorName ?? '', r.rating, r.body ?? '', r.status, r.createdAt],
+);
+
 export const toMessage = (r) => ({
   id: r.id, name: r.name, email: r.email, subject: r.subject, message: r.message, status: r.status,
   createdAt: iso(r.created_at), ...(r.handled_at && { handledAt: iso(r.handled_at), handledBy: r.handled_by }),
@@ -329,7 +339,7 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   await seedPromoCodes(db, store, seedDemo);
 
   const [categories, products, movements, payments, addresses, settings, appointments, appointmentHistory,
-    refunds, refundItems, refundHistory, reviews, messages, shipping, storeInfo, faqs, promos] = await Promise.all([
+    refunds, refundItems, refundHistory, reviews, messages, ratings, shipping, storeInfo, faqs, promos] = await Promise.all([
     db.query('SELECT * FROM categories ORDER BY position'),
     db.query('SELECT * FROM products ORDER BY lot'),
     db.query('SELECT * FROM stock_movements ORDER BY at, id'),
@@ -343,6 +353,7 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     db.query('SELECT * FROM refund_history ORDER BY id'),
     db.query('SELECT * FROM reviews ORDER BY created_at, id'),
     db.query('SELECT * FROM contact_messages ORDER BY created_at, id'),
+    db.query('SELECT * FROM ratings ORDER BY created_at, id'),
     db.query('SELECT * FROM shipping_methods ORDER BY position'),
     db.query('SELECT info FROM store_settings WHERE id = 1'),
     db.query('SELECT * FROM faqs ORDER BY position'),
@@ -367,6 +378,7 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   store.refundRequests = toRefunds(refunds.rows, refundItems.rows, refundHistory.rows);
   store.reviews = reviews.rows.map(toReview);
   store.contactMessages = messages.rows.map(toMessage);
+  store.ratings = ratings.rows.map(toRating);
   store.categories = categories.rows.map(toCategory);
   store.products = products.rows.map(toProduct);
   store.stockMovements = movements.rows.map(toMovement);

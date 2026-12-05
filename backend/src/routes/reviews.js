@@ -10,6 +10,18 @@ const reviewBody = z.object({
   body: z.string().trim().min(10, 'Write at least a sentence (10 characters).').max(1000),
 });
 
+/** Star ratings of the shop (per delivered order) and of the website: a comment is optional. */
+const ratingBody = (max) => z.object({
+  rating: z.number({ error: 'Choose 1 to 5 stars.' }).int().min(1, 'Choose 1 to 5 stars.').max(5, 'Choose 1 to 5 stars.'),
+  body: z.string().trim().max(max).default(''),
+});
+const RATING_KINDS = ['shop', 'site'];
+/** Average and count of the visible ratings of one kind; average to one decimal. */
+const ratingSummary = (list) => ({
+  count: list.length,
+  average: list.length ? Math.round((list.reduce((s, r) => s + r.rating, 0) / list.length) * 10) / 10 : null,
+});
+
 /** "Demo Customer" -> "Demo C." so reviews never show a full name. */
 const displayName = (fullName) => {
   const [first, ...rest] = fullName.trim().split(/\s+/);
@@ -89,6 +101,54 @@ export function reviewsRouter(store, config, writes) {
     Object.assign(review, changes);
     const { userId: _u, ...pub } = review;
     res.json({ review: { ...pub, productName: productName(store, review.productId) } });
+  });
+
+  // The buyer rates the whole shop experience, once per delivered order.
+  router.post('/account/orders/:number/rating', ...customer, async (req, res) => {
+    const order = store.orders.find((o) => o.number === req.params.number && o.userId === req.user.id);
+    if (!order) throw new AppError(404, 'NOT_FOUND', 'We could not find that order.');
+    if (order.status !== 'delivered') throw new AppError(409, 'NOT_DELIVERED', 'You can rate the shop once your order has been delivered.');
+    if (store.ratings.some((r) => r.kind === 'shop' && r.orderId === order.id)) throw new AppError(409, 'ALREADY_RATED', "You've already rated this order.");
+    const body = parse(ratingBody(1000), req.body);
+    const user = store.users.find((u) => u.id === req.user.id);
+    const rating = {
+      id: `rat-${randomUUID()}`, kind: 'shop', userId: user.id, orderId: order.id, authorName: displayName(user.fullName),
+      rating: body.rating, body: body.body, status: 'approved', createdAt: new Date().toISOString(),
+    };
+    await writes.insertRating(rating); // one per order is enforced there too
+    store.ratings.push(rating);
+    res.status(201).json({ rating: { rating: rating.rating, body: rating.body, createdAt: rating.createdAt } });
+  });
+
+  // Anyone may rate the website itself; only the shop sees these. Rate-limited in app.js.
+  router.post('/site-rating', async (req, res) => {
+    const body = parse(ratingBody(500), req.body);
+    const rating = {
+      id: `rat-${randomUUID()}`, kind: 'site', userId: null, orderId: null, authorName: '',
+      rating: body.rating, body: body.body, status: 'approved', createdAt: new Date().toISOString(),
+    };
+    await writes.insertRating(rating);
+    store.ratings.push(rating);
+    res.status(201).json({ ok: true });
+  });
+
+  router.get('/admin/ratings', ...admin, (req, res) => {
+    const q = parse(z.object({ kind: z.enum(RATING_KINDS).optional() }), req.query);
+    const visible = (kind) => store.ratings.filter((r) => r.kind === kind && r.status === 'approved');
+    const items = store.ratings
+      .filter((r) => !q.kind || r.kind === q.kind)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(({ userId: _u, orderId, ...r }) => ({ ...r, orderNumber: store.orders.find((o) => o.id === orderId)?.number ?? null }));
+    res.json({ items, summary: { shop: ratingSummary(visible('shop')), site: ratingSummary(visible('site')) } });
+  });
+
+  router.patch('/admin/ratings/:id', ...admin, async (req, res) => {
+    const rating = store.ratings.find((r) => r.id === req.params.id);
+    if (!rating) throw new AppError(404, 'NOT_FOUND', 'No rating with that id.');
+    const { status } = parse(z.object({ status: z.enum(['approved', 'hidden']) }), req.body);
+    await writes.updateRating({ ...rating, status });
+    rating.status = status;
+    res.json({ rating: { id: rating.id, status } });
   });
 
   // Contact inbox

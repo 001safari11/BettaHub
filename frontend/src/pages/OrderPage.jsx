@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Check, CheckCircle2, ChevronLeft, Copy } from 'lucide-react';
+import { Check, CheckCircle2, ChevronLeft, Copy, Star } from 'lucide-react';
 import PaymentPanel from '../components/PaymentPanel.jsx';
 import RefundPanel from '../components/RefundPanel.jsx';
+import { RatingForm } from '../components/ReviewForm.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, isMapLink, ORDER_STATUS, peso } from '../lib/format.js';
@@ -152,6 +153,19 @@ export default function OrderPage() {
           {o.paymentStatus === 'paid' && o.status === 'processing' && (
             <p className="text-mute">Rather collect it yourself? <Link to={`/appointments?type=pickup&order=${o.number}`} className={btn.link}>Book a pickup time</Link></p>
           )}
+          {o.status === 'delivered' && (o.shopRating ? (
+            <section aria-label="Your rating of the shop" className="rounded-tag border border-line p-5">
+              <p className="font-semibold text-tag">You rated the shop</p>
+              <span className="mt-1 inline-flex" role="img" aria-label={`${o.shopRating.rating} out of 5`}>
+                {Array.from({ length: 5 }, (_, i) => <Star key={i} aria-hidden="true" className={`size-5 ${i < o.shopRating.rating ? 'fill-warn text-warn' : 'text-line'}`} />)}
+              </span>
+              {o.shopRating.body && <p className="mt-2 text-glass">“{o.shopRating.body}”</p>}
+            </section>
+          ) : (
+            <RatingForm title="Rate the shop" label="Comment (optional)" maxLength={1000} submitLabel="Send rating"
+              hint="How were the replies, packing and delivery? Good comments may show on the home page with your first name and last initial."
+              doneText="Thanks for rating us!" send={(body) => api.post(`/account/orders/${o.number}/rating`, body)} onDone={reload} />
+          ))}
           <RefundPanel key={o.refund?.status ?? 'none'} order={o} onChange={() => { setUpdated(null); reload(); }} />
           {cancellable && <CancelOrder order={o} onCancelled={setUpdated} />}
         </aside>

@@ -136,6 +136,62 @@ export function AdminReviews() {
   );
 }
 
+const stars = (n, size = 'size-4') => (
+  <span className="inline-flex" role="img" aria-label={`${n} out of 5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} aria-hidden="true" className={`${size} ${i < n ? 'fill-warn text-warn' : 'text-line'}`} />)}</span>
+);
+
+export function AdminRatings() {
+  const { get, set } = useListParams();
+  const { data, loading, error, reload } = useApi('/admin/ratings', { kind: get('kind') || undefined });
+  const [busy, setBusy] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const toggle = async (r) => {
+    setBusy(r.id); setSaveError(null);
+    try { await api.patch(`/admin/ratings/${r.id}`, { status: r.status === 'approved' ? 'hidden' : 'approved' }); reload(); }
+    catch (err) { setSaveError(errorMessage(err)); }
+    finally { setBusy(null); }
+  };
+  return (
+    <div>
+      <h1 className="sr-only">Ratings</h1>
+      {data && (
+        <div className="mb-5 grid gap-4 sm:grid-cols-2">
+          {[['shop', 'The shop', 'From buyers, once per delivered order'], ['site', 'The website', 'From any visitor, only you see these']].map(([k, title, about]) => (
+            <div key={k} className="rounded-tag border border-line p-5">
+              <p className="font-semibold text-tag">{title}</p>
+              {data.summary[k].count
+                ? <p className="mt-1 flex items-center gap-2 text-mute">{stars(Math.round(data.summary[k].average), 'size-5')}<span className="tabular">{data.summary[k].average} · {data.summary[k].count} {data.summary[k].count === 1 ? 'rating' : 'ratings'}</span></p>
+                : <p className="mt-1 text-mute">No ratings yet</p>}
+              <p className="mt-1 text-sm text-mute">{about}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mb-5"><Select label="Show" value={get('kind')} onChange={(v) => set('kind', v)} options={[['', 'All'], ['shop', 'Shop'], ['site', 'Website']]} /></div>
+      <p className="mb-4 text-sm text-mute">Good shop ratings with a comment can show on the home page. Hide spam, personal details or abuse. Hidden ratings don't count in the average.</p>
+      {loading && !data && <LoadingBlock label="Loading ratings" />}
+      {error && <ErrorBlock message={error} onRetry={reload} />}
+      {saveError && <div className="mb-4"><ErrorBlock message={saveError} /></div>}
+      {data?.items.length === 0 && <EmptyBlock title="No ratings here" />}
+      <ul className="space-y-4">
+        {data?.items.map((r) => (
+          <li key={r.id} className="rounded-tag border border-line p-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="font-semibold text-tag">{r.kind === 'shop' ? 'Shop' : 'Website'}</p>
+              {stars(r.rating)}
+              {r.status === 'hidden' ? pill('text-mute border-line', 'Hidden') : pill('text-ok border-ok/40', 'Visible')}
+              {r.orderNumber && <Link to={`/admin/orders/${r.orderNumber}`} className="text-mute underline tabular">{r.orderNumber}</Link>}
+              <p className="ml-auto text-sm text-mute">{r.authorName || 'Visitor'} · {dateShort(r.createdAt)}</p>
+            </div>
+            {r.body ? <p className="mt-2 max-w-prose text-glass">{r.body}</p> : <p className="mt-2 text-sm text-mute">No comment</p>}
+            <button type="button" className={`${btn.ghost} mt-3`} disabled={busy === r.id} onClick={() => toggle(r)}>{r.status === 'approved' ? 'Hide' : 'Show again'}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function AdminMessages() {
   const { get, set } = useListParams();
   const status = get('status') || 'new';
