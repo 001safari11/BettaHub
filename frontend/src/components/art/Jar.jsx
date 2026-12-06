@@ -34,9 +34,10 @@ export default function Jar({ product, lit = false, className = '' }) {
           style={{ background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgb(240 245 247 / 0.45), transparent 70%)' }} />
       </div>
       {framed ? (
-        // Fish sit in a rounded frame that tilts toward the pointer (3D); the whole photo shows, centred and never cropped.
+        // Fish sit in a frosted-glass frame that tilts toward the pointer (3D); the whole photo shows, centred and never
+        // cropped. The photo's black background is see-through (the alive filter), so the fish stands on the glass.
         <div onPointerMove={tilt} onPointerLeave={untilt}
-          className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border-2 bg-black shadow-[0_28px_40px_-14px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.04)] transition-[transform,border-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-glass/70' : 'border-glass/40'}`}>
+          className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_40px_-16px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.18)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-white/35 bg-white/[0.18]' : 'border-white/15 bg-white/[0.07]'}`}>
           {product.type !== 'fish' ? (
             // Supplies hold still: the whole photo, centred.
             <img src={product.photo} alt="" className="size-full object-contain object-center" />
@@ -54,7 +55,7 @@ export default function Jar({ product, lit = false, className = '' }) {
                     <img src={product.photo} alt="" className="fish-front alive-photo relative size-full object-contain object-center" />
                   </div>
                 ) : (
-                  <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className={`w-[92%] ${dim}`} />
+                  <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className="w-[92%] brightness-110" />
                 )}
               </div>
             </div>
