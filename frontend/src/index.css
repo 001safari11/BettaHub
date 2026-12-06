@@ -78,278 +78,54 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A live fish, built from layers moving at different speeds so it never looks mechanical:
-   - swim: one slow 40-second lap round all four corners, evenly (a rounded rectangle, generated and sampled
-     every 0.5%), head first, with a gentle bob; the body is a little plump (scaled 0.6 wide, 0.64 tall) and the
-     nose follows its travel;
-   - fish-turn: down the right side and up the left the body swings slowly round in depth (3.2 s, up to 68 degrees, never edge-on),
-     and face-r / face-l switch to the mirror image in an instant at the narrowest point;
-   - tail-wag: the rear half of the fish (tail and back fins) swings from the body joint while the head leads;
-   - fin-beat: a calm breath and breath: the body bends, swells and flexes slightly in 3D;
+/* A live fish, copied from a slow-motion halfmoon clip: the fish hovers in place while its fins billow,
+   built from layers on different, unrelated periods so the motion never visibly repeats:
+   - fish-hover: it drifts a little and slowly comes closer and backs off, like the camera easing in (17 s);
+   - fish-yaw: the body slowly turns toward you and away in depth (13 s, never past 24 degrees);
+   - fin-beat: a slow breath: the body bends, swells and flexes slightly in 3D;
+   - tail-wag: the rear half of the fish (tail and back fins) sways from the body joint, unhurried;
    - fish-shade: light along the back and shadow on the belly, so the body reads as rounded;
    - fin-billow: a soft, glowing copy behind the fish swells and settles, for silky, full fins;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
-   Every photo is stored facing right. At 60% size the fish stays inside the frame. */
-@keyframes swim {
-  0% { transform: translate(0%, -9.6%) rotate(4.21deg) scale(0.6, 0.64); }
-  0.5% { transform: translate(0.39%, -9.51%) rotate(5.78deg) scale(0.6, 0.64); }
-  1% { transform: translate(0.78%, -9.43%) rotate(5.64deg) scale(0.6, 0.64); }
-  1.5% { transform: translate(1.18%, -9.34%) rotate(5.43deg) scale(0.6, 0.64); }
-  2% { transform: translate(1.57%, -9.26%) rotate(5.12deg) scale(0.6, 0.64); }
-  2.5% { transform: translate(1.96%, -9.19%) rotate(4.74deg) scale(0.6, 0.64); }
-  3% { transform: translate(2.35%, -9.12%) rotate(4.29deg) scale(0.6, 0.64); }
-  3.5% { transform: translate(2.73%, -9.06%) rotate(3.76deg) scale(0.6, 0.64); }
-  4% { transform: translate(3.12%, -9.01%) rotate(3.17deg) scale(0.6, 0.64); }
-  4.5% { transform: translate(3.51%, -8.97%) rotate(2.53deg) scale(0.6, 0.64); }
-  5% { transform: translate(3.89%, -8.93%) rotate(1.84deg) scale(0.6, 0.64); }
-  5.5% { transform: translate(4.27%, -8.91%) rotate(1.41deg) scale(0.6, 0.64); }
-  6% { transform: translate(4.65%, -8.89%) rotate(2.02deg) scale(0.6, 0.64); }
-  6.5% { transform: translate(5.02%, -8.85%) rotate(3.02deg) scale(0.6, 0.64); }
-  7% { transform: translate(5.39%, -8.8%) rotate(4.01deg) scale(0.6, 0.64); }
-  7.5% { transform: translate(5.76%, -8.74%) rotate(4.98deg) scale(0.6, 0.64); }
-  8% { transform: translate(6.11%, -8.66%) rotate(5.95deg) scale(0.6, 0.64); }
-  8.5% { transform: translate(6.45%, -8.57%) rotate(6.93deg) scale(0.6, 0.64); }
-  9% { transform: translate(6.78%, -8.47%) rotate(7.91deg) scale(0.6, 0.64); }
-  9.5% { transform: translate(7.1%, -8.36%) rotate(8.92deg) scale(0.6, 0.64); }
-  10% { transform: translate(7.4%, -8.23%) rotate(9deg) scale(0.6, 0.64); }
-  10.5% { transform: translate(7.69%, -8.1%) rotate(9deg) scale(0.6, 0.64); }
-  11% { transform: translate(7.96%, -7.95%) rotate(9deg) scale(0.6, 0.64); }
-  11.5% { transform: translate(8.21%, -7.79%) rotate(9deg) scale(0.6, 0.64); }
-  12% { transform: translate(8.45%, -7.63%) rotate(9deg) scale(0.6, 0.64); }
-  12.5% { transform: translate(8.66%, -7.45%) rotate(9deg) scale(0.6, 0.64); }
-  13% { transform: translate(8.86%, -7.26%) rotate(9deg) scale(0.6, 0.64); }
-  13.5% { transform: translate(9.04%, -7.06%) rotate(9deg) scale(0.6, 0.64); }
-  14% { transform: translate(9.2%, -6.86%) rotate(9deg) scale(0.6, 0.64); }
-  14.5% { transform: translate(9.34%, -6.64%) rotate(9deg) scale(0.6, 0.64); }
-  15% { transform: translate(9.46%, -6.41%) rotate(9deg) scale(0.6, 0.64); }
-  15.5% { transform: translate(9.56%, -6.17%) rotate(9deg) scale(0.6, 0.64); }
-  16% { transform: translate(9.65%, -5.92%) rotate(9deg) scale(0.6, 0.64); }
-  16.5% { transform: translate(9.71%, -5.66%) rotate(9deg) scale(0.6, 0.64); }
-  17% { transform: translate(9.76%, -5.39%) rotate(9deg) scale(0.6, 0.64); }
-  17.5% { transform: translate(9.79%, -5.12%) rotate(9deg) scale(0.6, 0.64); }
-  18% { transform: translate(9.8%, -4.83%) rotate(9deg) scale(0.6, 0.64); }
-  18.5% { transform: translate(9.8%, -4.53%) rotate(9deg) scale(0.6, 0.64); }
-  19% { transform: translate(9.8%, -4.23%) rotate(9deg) scale(0.6, 0.64); }
-  19.5% { transform: translate(9.8%, -3.91%) rotate(9deg) scale(0.6, 0.64); }
-  20% { transform: translate(9.8%, -3.59%) rotate(9deg) scale(0.6, 0.64); }
-  20.5% { transform: translate(9.8%, -3.26%) rotate(9deg) scale(0.6, 0.64); }
-  21% { transform: translate(9.8%, -2.92%) rotate(9deg) scale(0.6, 0.64); }
-  21.5% { transform: translate(9.8%, -2.58%) rotate(7.88deg) scale(0.6, 0.64); }
-  22% { transform: translate(9.8%, -2.22%) rotate(6.75deg) scale(0.6, 0.64); }
-  22.5% { transform: translate(9.8%, -1.86%) rotate(5.62deg) scale(0.6, 0.64); }
-  23% { transform: translate(9.8%, -1.5%) rotate(4.5deg) scale(0.6, 0.64); }
-  23.5% { transform: translate(9.8%, -1.13%) rotate(3.38deg) scale(0.6, 0.64); }
-  24% { transform: translate(9.8%, -0.75%) rotate(2.25deg) scale(0.6, 0.64); }
-  24.5% { transform: translate(9.8%, -0.38%) rotate(1.13deg) scale(0.6, 0.64); }
-  25% { transform: translate(9.8%, 0%) rotate(0deg) scale(0.6, 0.64); }
-  25.5% { transform: translate(9.8%, 0.38%) rotate(-1.13deg) scale(0.6, 0.64); }
-  26% { transform: translate(9.8%, 0.75%) rotate(-2.25deg) scale(0.6, 0.64); }
-  26.5% { transform: translate(9.8%, 1.13%) rotate(-3.38deg) scale(0.6, 0.64); }
-  27% { transform: translate(9.8%, 1.5%) rotate(-4.5deg) scale(0.6, 0.64); }
-  27.5% { transform: translate(9.8%, 1.86%) rotate(-5.63deg) scale(0.6, 0.64); }
-  28% { transform: translate(9.8%, 2.22%) rotate(-6.75deg) scale(0.6, 0.64); }
-  28.5% { transform: translate(9.8%, 2.58%) rotate(-7.87deg) scale(0.6, 0.64); }
-  29% { transform: translate(9.8%, 2.92%) rotate(-9deg) scale(0.6, 0.64); }
-  29.5% { transform: translate(9.8%, 3.26%) rotate(-9deg) scale(0.6, 0.64); }
-  30% { transform: translate(9.8%, 3.59%) rotate(-9deg) scale(0.6, 0.64); }
-  30.5% { transform: translate(9.8%, 3.91%) rotate(-9deg) scale(0.6, 0.64); }
-  31% { transform: translate(9.8%, 4.23%) rotate(-9deg) scale(0.6, 0.64); }
-  31.5% { transform: translate(9.8%, 4.53%) rotate(-9deg) scale(0.6, 0.64); }
-  32% { transform: translate(9.8%, 4.83%) rotate(-9deg) scale(0.6, 0.64); }
-  32.5% { transform: translate(9.79%, 5.12%) rotate(-9deg) scale(0.6, 0.64); }
-  33% { transform: translate(9.76%, 5.39%) rotate(-9deg) scale(0.6, 0.64); }
-  33.5% { transform: translate(9.71%, 5.66%) rotate(-9deg) scale(0.6, 0.64); }
-  34% { transform: translate(9.65%, 5.92%) rotate(-9deg) scale(0.6, 0.64); }
-  34.5% { transform: translate(9.56%, 6.17%) rotate(-9deg) scale(0.6, 0.64); }
-  35% { transform: translate(9.46%, 6.41%) rotate(-9deg) scale(0.6, 0.64); }
-  35.5% { transform: translate(9.34%, 6.64%) rotate(-9deg) scale(0.6, 0.64); }
-  36% { transform: translate(9.2%, 6.86%) rotate(-9deg) scale(0.6, 0.64); }
-  36.5% { transform: translate(9.04%, 7.06%) rotate(-9deg) scale(0.6, 0.64); }
-  37% { transform: translate(8.86%, 7.26%) rotate(-9deg) scale(0.6, 0.64); }
-  37.5% { transform: translate(8.66%, 7.45%) rotate(-9deg) scale(0.6, 0.64); }
-  38% { transform: translate(8.45%, 7.63%) rotate(-9deg) scale(0.6, 0.64); }
-  38.5% { transform: translate(8.21%, 7.79%) rotate(-9deg) scale(0.6, 0.64); }
-  39% { transform: translate(7.96%, 7.95%) rotate(-9deg) scale(0.6, 0.64); }
-  39.5% { transform: translate(7.69%, 8.1%) rotate(-9deg) scale(0.6, 0.64); }
-  40% { transform: translate(7.4%, 8.23%) rotate(-9deg) scale(0.6, 0.64); }
-  40.5% { transform: translate(7.1%, 8.36%) rotate(-8.92deg) scale(0.6, 0.64); }
-  41% { transform: translate(6.78%, 8.47%) rotate(-7.91deg) scale(0.6, 0.64); }
-  41.5% { transform: translate(6.45%, 8.57%) rotate(-6.93deg) scale(0.6, 0.64); }
-  42% { transform: translate(6.11%, 8.66%) rotate(-5.95deg) scale(0.6, 0.64); }
-  42.5% { transform: translate(5.76%, 8.74%) rotate(-4.98deg) scale(0.6, 0.64); }
-  43% { transform: translate(5.39%, 8.8%) rotate(-4.01deg) scale(0.6, 0.64); }
-  43.5% { transform: translate(5.02%, 8.85%) rotate(-3.02deg) scale(0.6, 0.64); }
-  44% { transform: translate(4.65%, 8.89%) rotate(-2.02deg) scale(0.6, 0.64); }
-  44.5% { transform: translate(4.27%, 8.91%) rotate(-1.41deg) scale(0.6, 0.64); }
-  45% { transform: translate(3.89%, 8.93%) rotate(-1.84deg) scale(0.6, 0.64); }
-  45.5% { transform: translate(3.51%, 8.97%) rotate(-2.53deg) scale(0.6, 0.64); }
-  46% { transform: translate(3.12%, 9.01%) rotate(-3.17deg) scale(0.6, 0.64); }
-  46.5% { transform: translate(2.73%, 9.06%) rotate(-3.76deg) scale(0.6, 0.64); }
-  47% { transform: translate(2.35%, 9.12%) rotate(-4.29deg) scale(0.6, 0.64); }
-  47.5% { transform: translate(1.96%, 9.19%) rotate(-4.74deg) scale(0.6, 0.64); }
-  48% { transform: translate(1.57%, 9.26%) rotate(-5.12deg) scale(0.6, 0.64); }
-  48.5% { transform: translate(1.18%, 9.34%) rotate(-5.43deg) scale(0.6, 0.64); }
-  49% { transform: translate(0.78%, 9.43%) rotate(-5.64deg) scale(0.6, 0.64); }
-  49.5% { transform: translate(0.39%, 9.51%) rotate(-5.78deg) scale(0.6, 0.64); }
-  50% { transform: translate(0%, 9.6%) rotate(-5.82deg) scale(0.6, 0.64); }
-  50.5% { transform: translate(-0.39%, 9.69%) rotate(-5.78deg) scale(0.6, 0.64); }
-  51% { transform: translate(-0.78%, 9.77%) rotate(-5.64deg) scale(0.6, 0.64); }
-  51.5% { transform: translate(-1.18%, 9.86%) rotate(-5.43deg) scale(0.6, 0.64); }
-  52% { transform: translate(-1.57%, 9.94%) rotate(-5.12deg) scale(0.6, 0.64); }
-  52.5% { transform: translate(-1.96%, 10.01%) rotate(-4.74deg) scale(0.6, 0.64); }
-  53% { transform: translate(-2.35%, 10.08%) rotate(-4.29deg) scale(0.6, 0.64); }
-  53.5% { transform: translate(-2.73%, 10.14%) rotate(-3.76deg) scale(0.6, 0.64); }
-  54% { transform: translate(-3.12%, 10.19%) rotate(-3.17deg) scale(0.6, 0.64); }
-  54.5% { transform: translate(-3.51%, 10.23%) rotate(-2.53deg) scale(0.6, 0.64); }
-  55% { transform: translate(-3.89%, 10.27%) rotate(-1.84deg) scale(0.6, 0.64); }
-  55.5% { transform: translate(-4.27%, 10.29%) rotate(-0.83deg) scale(0.6, 0.64); }
-  56% { transform: translate(-4.65%, 10.29%) rotate(1.26deg) scale(0.6, 0.64); }
-  56.5% { transform: translate(-5.02%, 10.25%) rotate(3.78deg) scale(0.6, 0.64); }
-  57% { transform: translate(-5.39%, 10.18%) rotate(6.26deg) scale(0.6, 0.64); }
-  57.5% { transform: translate(-5.76%, 10.07%) rotate(8.67deg) scale(0.6, 0.64); }
-  58% { transform: translate(-6.11%, 9.93%) rotate(9deg) scale(0.6, 0.64); }
-  58.5% { transform: translate(-6.45%, 9.75%) rotate(9deg) scale(0.6, 0.64); }
-  59% { transform: translate(-6.78%, 9.55%) rotate(9deg) scale(0.6, 0.64); }
-  59.5% { transform: translate(-7.1%, 9.31%) rotate(9deg) scale(0.6, 0.64); }
-  60% { transform: translate(-7.4%, 9.05%) rotate(9deg) scale(0.6, 0.64); }
-  60.5% { transform: translate(-7.69%, 8.77%) rotate(9deg) scale(0.6, 0.64); }
-  61% { transform: translate(-7.96%, 8.47%) rotate(9deg) scale(0.6, 0.64); }
-  61.5% { transform: translate(-8.21%, 8.14%) rotate(9deg) scale(0.6, 0.64); }
-  62% { transform: translate(-8.45%, 7.8%) rotate(9deg) scale(0.6, 0.64); }
-  62.5% { transform: translate(-8.66%, 7.45%) rotate(9deg) scale(0.6, 0.64); }
-  63% { transform: translate(-8.86%, 7.09%) rotate(9deg) scale(0.6, 0.64); }
-  63.5% { transform: translate(-9.04%, 6.72%) rotate(9deg) scale(0.6, 0.64); }
-  64% { transform: translate(-9.2%, 6.34%) rotate(9deg) scale(0.6, 0.64); }
-  64.5% { transform: translate(-9.34%, 5.96%) rotate(9deg) scale(0.6, 0.64); }
-  65% { transform: translate(-9.46%, 5.59%) rotate(9deg) scale(0.6, 0.64); }
-  65.5% { transform: translate(-9.56%, 5.21%) rotate(9deg) scale(0.6, 0.64); }
-  66% { transform: translate(-9.65%, 4.84%) rotate(9deg) scale(0.6, 0.64); }
-  66.5% { transform: translate(-9.71%, 4.48%) rotate(9deg) scale(0.6, 0.64); }
-  67% { transform: translate(-9.76%, 4.13%) rotate(9deg) scale(0.6, 0.64); }
-  67.5% { transform: translate(-9.79%, 3.78%) rotate(9deg) scale(0.6, 0.64); }
-  68% { transform: translate(-9.8%, 3.45%) rotate(9deg) scale(0.6, 0.64); }
-  68.5% { transform: translate(-9.8%, 3.14%) rotate(9deg) scale(0.6, 0.64); }
-  69% { transform: translate(-9.8%, 2.83%) rotate(9deg) scale(0.6, 0.64); }
-  69.5% { transform: translate(-9.8%, 2.54%) rotate(9deg) scale(0.6, 0.64); }
-  70% { transform: translate(-9.8%, 2.26%) rotate(9deg) scale(0.6, 0.64); }
-  70.5% { transform: translate(-9.8%, 2%) rotate(9deg) scale(0.6, 0.64); }
-  71% { transform: translate(-9.8%, 1.74%) rotate(9deg) scale(0.6, 0.64); }
-  71.5% { transform: translate(-9.8%, 1.5%) rotate(7.88deg) scale(0.6, 0.64); }
-  72% { transform: translate(-9.8%, 1.26%) rotate(6.75deg) scale(0.6, 0.64); }
-  72.5% { transform: translate(-9.8%, 1.04%) rotate(5.63deg) scale(0.6, 0.64); }
-  73% { transform: translate(-9.8%, 0.82%) rotate(4.5deg) scale(0.6, 0.64); }
-  73.5% { transform: translate(-9.8%, 0.61%) rotate(3.38deg) scale(0.6, 0.64); }
-  74% { transform: translate(-9.8%, 0.4%) rotate(2.25deg) scale(0.6, 0.64); }
-  74.5% { transform: translate(-9.8%, 0.2%) rotate(1.13deg) scale(0.6, 0.64); }
-  75% { transform: translate(-9.8%, 0%) rotate(0deg) scale(0.6, 0.64); }
-  75.5% { transform: translate(-9.8%, -0.2%) rotate(-1.13deg) scale(0.6, 0.64); }
-  76% { transform: translate(-9.8%, -0.4%) rotate(-2.25deg) scale(0.6, 0.64); }
-  76.5% { transform: translate(-9.8%, -0.61%) rotate(-3.38deg) scale(0.6, 0.64); }
-  77% { transform: translate(-9.8%, -0.82%) rotate(-4.5deg) scale(0.6, 0.64); }
-  77.5% { transform: translate(-9.8%, -1.04%) rotate(-5.63deg) scale(0.6, 0.64); }
-  78% { transform: translate(-9.8%, -1.26%) rotate(-6.75deg) scale(0.6, 0.64); }
-  78.5% { transform: translate(-9.8%, -1.5%) rotate(-7.88deg) scale(0.6, 0.64); }
-  79% { transform: translate(-9.8%, -1.74%) rotate(-9deg) scale(0.6, 0.64); }
-  79.5% { transform: translate(-9.8%, -2%) rotate(-9deg) scale(0.6, 0.64); }
-  80% { transform: translate(-9.8%, -2.26%) rotate(-9deg) scale(0.6, 0.64); }
-  80.5% { transform: translate(-9.8%, -2.54%) rotate(-9deg) scale(0.6, 0.64); }
-  81% { transform: translate(-9.8%, -2.83%) rotate(-9deg) scale(0.6, 0.64); }
-  81.5% { transform: translate(-9.8%, -3.14%) rotate(-9deg) scale(0.6, 0.64); }
-  82% { transform: translate(-9.8%, -3.45%) rotate(-9deg) scale(0.6, 0.64); }
-  82.5% { transform: translate(-9.79%, -3.78%) rotate(-9deg) scale(0.6, 0.64); }
-  83% { transform: translate(-9.76%, -4.13%) rotate(-9deg) scale(0.6, 0.64); }
-  83.5% { transform: translate(-9.71%, -4.48%) rotate(-9deg) scale(0.6, 0.64); }
-  84% { transform: translate(-9.65%, -4.84%) rotate(-9deg) scale(0.6, 0.64); }
-  84.5% { transform: translate(-9.56%, -5.21%) rotate(-9deg) scale(0.6, 0.64); }
-  85% { transform: translate(-9.46%, -5.59%) rotate(-9deg) scale(0.6, 0.64); }
-  85.5% { transform: translate(-9.34%, -5.96%) rotate(-9deg) scale(0.6, 0.64); }
-  86% { transform: translate(-9.2%, -6.34%) rotate(-9deg) scale(0.6, 0.64); }
-  86.5% { transform: translate(-9.04%, -6.72%) rotate(-9deg) scale(0.6, 0.64); }
-  87% { transform: translate(-8.86%, -7.09%) rotate(-9deg) scale(0.6, 0.64); }
-  87.5% { transform: translate(-8.66%, -7.45%) rotate(-9deg) scale(0.6, 0.64); }
-  88% { transform: translate(-8.45%, -7.8%) rotate(-9deg) scale(0.6, 0.64); }
-  88.5% { transform: translate(-8.21%, -8.14%) rotate(-9deg) scale(0.6, 0.64); }
-  89% { transform: translate(-7.96%, -8.47%) rotate(-9deg) scale(0.6, 0.64); }
-  89.5% { transform: translate(-7.69%, -8.77%) rotate(-9deg) scale(0.6, 0.64); }
-  90% { transform: translate(-7.4%, -9.05%) rotate(-9deg) scale(0.6, 0.64); }
-  90.5% { transform: translate(-7.1%, -9.31%) rotate(-9deg) scale(0.6, 0.64); }
-  91% { transform: translate(-6.78%, -9.55%) rotate(-9deg) scale(0.6, 0.64); }
-  91.5% { transform: translate(-6.45%, -9.75%) rotate(-9deg) scale(0.6, 0.64); }
-  92% { transform: translate(-6.11%, -9.93%) rotate(-9deg) scale(0.6, 0.64); }
-  92.5% { transform: translate(-5.76%, -10.07%) rotate(-8.67deg) scale(0.6, 0.64); }
-  93% { transform: translate(-5.39%, -10.18%) rotate(-6.26deg) scale(0.6, 0.64); }
-  93.5% { transform: translate(-5.02%, -10.25%) rotate(-3.78deg) scale(0.6, 0.64); }
-  94% { transform: translate(-4.65%, -10.29%) rotate(-1.26deg) scale(0.6, 0.64); }
-  94.5% { transform: translate(-4.27%, -10.29%) rotate(0.83deg) scale(0.6, 0.64); }
-  95% { transform: translate(-3.89%, -10.27%) rotate(1.84deg) scale(0.6, 0.64); }
-  95.5% { transform: translate(-3.51%, -10.23%) rotate(2.53deg) scale(0.6, 0.64); }
-  96% { transform: translate(-3.12%, -10.19%) rotate(3.17deg) scale(0.6, 0.64); }
-  96.5% { transform: translate(-2.73%, -10.14%) rotate(3.76deg) scale(0.6, 0.64); }
-  97% { transform: translate(-2.35%, -10.08%) rotate(4.29deg) scale(0.6, 0.64); }
-  97.5% { transform: translate(-1.96%, -10.01%) rotate(4.74deg) scale(0.6, 0.64); }
-  98% { transform: translate(-1.57%, -9.94%) rotate(5.12deg) scale(0.6, 0.64); }
-  98.5% { transform: translate(-1.18%, -9.86%) rotate(5.43deg) scale(0.6, 0.64); }
-  99% { transform: translate(-0.78%, -9.77%) rotate(5.64deg) scale(0.6, 0.64); }
-  99.5% { transform: translate(-0.39%, -9.69%) rotate(5.78deg) scale(0.6, 0.64); }
-  100% { transform: translate(0%, -9.6%) rotate(4.21deg) scale(0.6, 0.64); }
+   Every photo is stored facing right. Up to 90% size the fish and its billow stay inside the frame. */
+@keyframes fish-hover {
+  0%, 100% { transform: translate(0%, 0%) rotate(0deg) scale(0.8); }
+  22% { transform: translate(-2.5%, -3%) rotate(-2.5deg) scale(0.84); }
+  48% { transform: translate(1.5%, -1%) rotate(1.5deg) scale(0.9); }
+  74% { transform: translate(3%, 2.5%) rotate(3deg) scale(0.85); }
 }
 
-@keyframes fish-turn {
-  0% { transform: rotateY(0deg) scale(1); filter: blur(0); }
-  21% { transform: rotateY(0deg) scale(1); filter: blur(0); animation-timing-function: ease-in-out; }
-  24.96% { transform: rotateY(68deg) scale(0.95); filter: blur(0.8px); }
-  25.04% { transform: rotateY(-68deg) scale(0.95); filter: blur(0.8px); animation-timing-function: ease-in-out; }
-  29% { transform: rotateY(0deg) scale(1); filter: blur(0); }
-  71% { transform: rotateY(0deg) scale(1); filter: blur(0); animation-timing-function: ease-in-out; }
-  74.96% { transform: rotateY(-68deg) scale(0.95); filter: blur(0.8px); }
-  75.04% { transform: rotateY(68deg) scale(0.95); filter: blur(0.8px); animation-timing-function: ease-in-out; }
-  79% { transform: rotateY(0deg) scale(1); filter: blur(0); }
-  100% { transform: rotateY(0deg) scale(1); filter: blur(0); }
-}
-
-@keyframes face-r {
-  0% { opacity: 1; }
-  24.99% { opacity: 1; }
-  25.01% { opacity: 0; }
-  74.99% { opacity: 0; }
-  75.01% { opacity: 1; }
-  100% { opacity: 1; }
-}
-
-@keyframes face-l {
-  0% { opacity: 0; }
-  24.99% { opacity: 0; }
-  25.01% { opacity: 1; }
-  74.99% { opacity: 1; }
-  75.01% { opacity: 0; }
-  100% { opacity: 0; }
+@keyframes fish-yaw {
+  0%, 100% { transform: rotateY(0deg) rotateX(0deg); }
+  30% { transform: rotateY(-24deg) rotateX(4deg); }
+  62% { transform: rotateY(10deg) rotateX(-2deg); }
 }
 
 @keyframes fin-beat {
-  0%, 100% { transform: rotateY(-4deg) scale(1, 1); }
-  50% { transform: rotateY(4deg) scale(0.99, 1.025); }
+  0%, 100% { transform: rotateY(-3deg) scale(1, 1); }
+  50% { transform: rotateY(3deg) scale(0.99, 1.03); }
 }
 
 /* The tail: the rear half swings from the joint (46% across, where the body meets the tail). */
 @keyframes tail-wag {
-  0%, 100% { transform: rotate(-6deg) skewY(2deg); }
-  50% { transform: rotate(6deg) skewY(-2deg); }
+  0%, 100% { transform: rotate(-4deg) skewY(1.5deg); }
+  50% { transform: rotate(4deg) skewY(-1.5deg); }
 }
 
-@utility swim {
-  animation: swim 40s linear infinite;
+@utility fish-hover {
+  animation: fish-hover 17s ease-in-out infinite;
 }
 
-@utility fish-turn {
-  animation: fish-turn 40s linear infinite;
+@utility fish-yaw {
+  animation: fish-yaw 13s ease-in-out infinite;
 }
 
 @utility fin-beat {
-  animation: fin-beat 2.4s ease-in-out infinite;
+  animation: fin-beat 4.2s ease-in-out infinite;
 }
 
 @utility tail-wag {
-  animation: tail-wag 1.8s ease-in-out infinite;
+  animation: tail-wag 3.4s ease-in-out infinite;
   transform-origin: 46% 50%;
   mask-image: linear-gradient(to right, #000 36%, transparent 54%);
 }
@@ -357,15 +133,6 @@
 /* The front half (head and body), blended into the tail across the joint. */
 @utility fish-front {
   mask-image: linear-gradient(to right, transparent 38%, #000 52%);
-}
-
-@utility face-r {
-  animation: face-r 40s linear infinite;
-}
-
-@utility face-l {
-  animation: face-l 40s linear infinite;
-  opacity: 0;
 }
 
 /* Soft-light on a black background leaves the black untouched, so only the fish is shaded. */
@@ -378,11 +145,11 @@
 /* Silky, full fins: a blurred, brighter copy behind the fish swells and settles like fins filling with water. */
 @keyframes fin-billow {
   0%, 100% { transform: scale(1); opacity: 0.3; }
-  50% { transform: scale(1.04, 1.06); opacity: 0.5; }
+  50% { transform: scale(1.07, 1.1); opacity: 0.6; }
 }
 
 @utility fin-billow {
-  animation: fin-billow 4.6s ease-in-out infinite;
+  animation: fin-billow 5.6s ease-in-out infinite;
   filter: blur(6px) saturate(1.5) brightness(1.3);
   pointer-events: none;
 }
@@ -472,7 +239,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .swim, .fin-beat, .face-r, .face-l, .fin-billow, .fish-turn, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .fish-hover, .fish-yaw, .fin-beat, .fin-billow, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: url(#deep-black); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
