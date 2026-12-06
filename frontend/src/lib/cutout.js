@@ -26,7 +26,7 @@ export function cutOutPixels(data, width, height) {
 
 const cache = new Map();
 
-/** A blob URL of the photo cut out from its black background and cropped to the fish; the original URL if that fails. */
+/** A data URL of the photo cut out from its black background and cropped to the fish; the original URL if that fails. */
 function cutOut(url) {
   if (!cache.has(url)) {
     cache.set(url, new Promise((resolve) => {
@@ -50,7 +50,7 @@ function cutOut(url) {
           const out = document.createElement('canvas');
           out.width = cw; out.height = ch;
           out.getContext('2d').drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
-          out.toBlob((b) => resolve(b ? URL.createObjectURL(b) : url), 'image/png');
+          resolve(out.toDataURL('image/png')); // a data: URL: the site's CSP allows img-src data:, not blob:
         } catch {
           resolve(url); // a photo from another site without CORS can't be read: show it as it is
         }
