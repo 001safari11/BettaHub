@@ -245,7 +245,7 @@
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
   .fish-clip, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
-  .alive-photo { filter: url(#deep-black); }
+  .alive-photo { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;

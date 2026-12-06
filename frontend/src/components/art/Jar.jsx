@@ -1,5 +1,6 @@
 import BettaArt from './BettaArt.jsx';
 import SupplyArt from './SupplyArt.jsx';
+import { useCutout } from '../../lib/cutout.js';
 
 // Up to 8 degrees of tilt, written straight to CSS variables so moving the pointer never re-renders.
 function tilt(e) {
@@ -21,6 +22,7 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
  */
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
+  const fishPhoto = useCutout(product.type === 'fish' ? product.photo : null); // cut out from its black background
   // A negative delay starts each lot's loop part-way through, so a shelf of fish never moves in step.
   const delay = (step, period) => `-${(((product.lot ?? 0) * step) % period).toFixed(2)}s`;
   const dim = `transition-[filter,opacity] duration-700 ${lit ? 'opacity-100 brightness-110' : 'opacity-70 brightness-[0.6]'}`;
@@ -35,24 +37,28 @@ export default function Jar({ product, lit = false, className = '' }) {
       </div>
       {framed ? (
         // Fish sit in a frosted-glass frame that tilts toward the pointer (3D); the whole photo shows, centred and never
-        // cropped. The photo's black background is see-through (the alive filter), so the fish stands on the glass.
+        // cropped. Fish photos are cut out from their black background, so the fish stands on the glass.
         <div onPointerMove={tilt} onPointerLeave={untilt}
-          className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_40px_-16px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.18)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-white/35 bg-white/[0.18]' : 'border-white/15 bg-white/[0.07]'}`}>
+          className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_40px_-16px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.18)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-white/35 bg-[rgb(118_112_104/0.62)]' : 'border-white/15 bg-[rgb(62_59_56/0.62)]'}`}>
           {product.type !== 'fish' ? (
             // Supplies hold still: the whole photo, centred.
             <img src={product.photo} alt="" className="size-full object-contain object-center" />
           ) : (
           /* The fish moves as in the reference clip (fish-clip) and breathes (fin-beat); each lot starts at a
              different point of the clip (one forward-and-back cycle is 22.2 s) so a shelf never moves in step. */
+          <>
+          {/* A dark stage behind a photographed fish: the photos were shot on black, so their colours stay true,
+              while the glass still shows round the edges. */}
+          {product.photo && <div aria-hidden="true" className="pointer-events-none absolute inset-[3%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.92),rgb(0_0_0/0.7)_55%,transparent)]" />}
           <div className="fish-clip flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 22.2) }}>
             <div className="flex size-full items-center justify-center [perspective:600px]">
               <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: delay(0.53, 4.2) }}>
                 {product.photo ? (
-                  <div className="absolute inset-0 isolate">
+                  fishPhoto && <div className="absolute inset-[7%] isolate">
                     {/* The fish in two halves blended at the body joint: the tail half sways, the head leads. */}
-                    <img src={product.photo} alt="" aria-hidden="true" className="tail-wag alive-photo absolute inset-0 size-full object-contain object-center"
+                    <img src={fishPhoto} alt="" aria-hidden="true" className="tail-wag alive-photo absolute inset-0 size-full object-contain object-center"
                       style={{ animationDelay: delay(0.61, 3.4) }} />
-                    <img src={product.photo} alt="" className="fish-front alive-photo relative size-full object-contain object-center" />
+                    <img src={fishPhoto} alt="" className="fish-front alive-photo relative size-full object-contain object-center" />
                   </div>
                 ) : (
                   <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className="w-[92%] brightness-110" />
@@ -60,6 +66,7 @@ export default function Jar({ product, lit = false, className = '' }) {
               </div>
             </div>
           </div>
+          </>
           )}
           {/* Glass glare across the frame. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgb(255_255_255/0.14),transparent_38%,transparent_70%,rgb(255_255_255/0.05))]" />
