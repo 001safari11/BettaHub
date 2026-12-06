@@ -65,8 +65,8 @@ describe('payment configuration', () => {
     expect(loadPaymentConfig({}).mode).toBe('demo');
   });
 
-  it('refuses demo mode in production', () => {
-    expect(() => loadPaymentConfig({ NODE_ENV: 'production' })).toThrow(/XENDIT_SECRET_KEY/);
+  it('never uses demo payments in production: online payment is off instead', () => {
+    expect(loadPaymentConfig({ NODE_ENV: 'production' }).mode).toBe('unavailable');
   });
 
   it('refuses a live key outside production', () => {

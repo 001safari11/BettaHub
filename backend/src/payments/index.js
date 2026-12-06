@@ -9,7 +9,9 @@ export function loadPaymentConfig(env) {
   const key = env.XENDIT_SECRET_KEY?.trim();
   const isProd = env.NODE_ENV === 'production';
   if (!key) {
-    if (isProd) throw new Error('XENDIT_SECRET_KEY must be set in production; demo payments are for development only.');
+    // Production never uses demo payments (anyone could mark an order paid): online payment is simply off,
+    // and buyers pay by GCash, bank, QR or cash on delivery.
+    if (isProd) return { mode: 'unavailable', reason: 'XENDIT_SECRET_KEY is not set.' };
     return { mode: 'demo' };
   }
   // Something else was pasted here (a password, the public key). The shop still starts, so it can keep

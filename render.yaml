@@ -28,7 +28,7 @@ services:
         sync: false
       - key: MAIL_FROM # a sender address verified in Brevo, e.g. BettaHub <hello@yourdomain.ph>
         sync: false
-      - key: XENDIT_SECRET_KEY # required: production refuses demo payments. A test-mode key (xnd_development_) takes no real money
+      - key: XENDIT_SECRET_KEY # optional: left empty, online payment is off and buyers pay by GCash, bank, QR or cash on delivery. A test-mode key (xnd_development_) takes no real money
         sync: false
-      - key: XENDIT_WEBHOOK_TOKEN # required with the key: Xendit Dashboard > Settings > Webhooks
+      - key: XENDIT_WEBHOOK_TOKEN # required only with the key: Xendit Dashboard > Settings > Webhooks
         sync: false
