@@ -42,10 +42,10 @@ export default function Jar({ product, lit = false, className = '' }) {
             // Supplies hold still: the whole photo, centred.
             <img src={product.photo} alt="" className="size-full object-contain object-center" />
           ) : (
-          /* The fish hovers in place (fish-hover), slowly turns toward you and away (fish-yaw) and breathes (fin-beat);
-             each lot starts at a different point so a shelf never moves in step. */
-          <div className="fish-hover flex size-full items-center justify-center [perspective:900px]" style={{ animationDelay: delay(3.1, 17) }}>
-            <div className="fish-yaw flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: delay(5.3, 13) }}>
+          /* The fish moves as in the reference clip (fish-clip) and breathes (fin-beat); each lot starts at a
+             different point of the clip (one forward-and-back cycle is 22.2 s) so a shelf never moves in step. */
+          <div className="fish-clip flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 22.2) }}>
+            <div className="flex size-full items-center justify-center [perspective:600px]">
               <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: delay(0.53, 4.2) }}>
                 {product.photo ? (
                   /* Photos are cut-outs: behind the fish a soft, glowing copy billows (silky, full fins), and the
