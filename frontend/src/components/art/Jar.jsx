@@ -21,7 +21,6 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
  */
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
-  const fishMask = product.photo && { maskImage: `url("${product.photo}")`, maskSize: 'contain', maskPosition: 'center', maskRepeat: 'no-repeat' };
   // A negative delay starts each lot's loop part-way through, so a shelf of fish never moves in step.
   const delay = (step, period) => `-${(((product.lot ?? 0) * step) % period).toFixed(2)}s`;
   const dim = `transition-[filter,opacity] duration-700 ${lit ? 'opacity-100 brightness-110' : 'opacity-70 brightness-[0.6]'}`;
@@ -48,16 +47,11 @@ export default function Jar({ product, lit = false, className = '' }) {
             <div className="flex size-full items-center justify-center [perspective:600px]">
               <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: delay(0.53, 4.2) }}>
                 {product.photo ? (
-                  /* Photos are cut-outs: behind the fish a soft, glowing copy billows (silky, full fins), and the
-                     shading is masked to the fish's own outline. */
                   <div className="absolute inset-0 isolate">
-                    <img src={product.photo} alt="" aria-hidden="true" className="fin-billow absolute inset-0 size-full object-contain object-center"
-                      style={{ animationDelay: delay(1.7, 5.6) }} />
                     {/* The fish in two halves blended at the body joint: the tail half sways, the head leads. */}
                     <img src={product.photo} alt="" aria-hidden="true" className="tail-wag alive-photo absolute inset-0 size-full object-contain object-center"
                       style={{ animationDelay: delay(0.61, 3.4) }} />
                     <img src={product.photo} alt="" className="fish-front alive-photo relative size-full object-contain object-center" />
-                    <div aria-hidden="true" className="fish-shade absolute inset-0" style={fishMask} />
                   </div>
                 ) : (
                   <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className={`w-[92%] ${dim}`} />

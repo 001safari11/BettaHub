@@ -85,8 +85,6 @@
      backward, so the loop never jumps;
    - fin-beat: a slow breath: the body bends, swells and flexes slightly in 3D;
    - tail-wag: the rear half of the fish (tail and back fins) sways from the body joint, unhurried;
-   - fish-shade: light along the back and shadow on the belly, so the body reads as rounded;
-   - fin-billow: a soft, glowing copy behind the fish swells and settles, for silky, full fins;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
    Every photo is stored facing right. Up to 90% size the fish and its billow stay inside the frame. */
 @keyframes fish-clip {
@@ -159,25 +157,6 @@
 /* The front half (head and body), blended into the tail across the joint. */
 @utility fish-front {
   mask-image: linear-gradient(to right, transparent 38%, #000 52%);
-}
-
-/* Soft-light on a black background leaves the black untouched, so only the fish is shaded. */
-@utility fish-shade {
-  background: radial-gradient(ellipse 55% 38% at 50% 38%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12) 55%, rgb(0 0 0 / 0.55) 100%);
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-}
-
-/* Silky, full fins: a blurred, brighter copy behind the fish swells and settles like fins filling with water. */
-@keyframes fin-billow {
-  0%, 100% { transform: scale(1); opacity: 0.3; }
-  50% { transform: scale(1.07, 1.1); opacity: 0.6; }
-}
-
-@utility fin-billow {
-  animation: fin-billow 5.6s ease-in-out infinite;
-  filter: blur(6px) saturate(1.5) brightness(1.3);
-  pointer-events: none;
 }
 
 @utility alive-photo {
@@ -265,7 +244,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .fish-clip, .fin-beat, .fin-billow, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .fish-clip, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: url(#deep-black); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
