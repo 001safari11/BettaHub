@@ -14,7 +14,7 @@ import AppointmentsPage from './pages/AppointmentsPage.jsx';
 import { LoadingBlock } from './components/ui.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import DemoPayPage from './pages/DemoPayPage.jsx';
-import { FacebookDonePage, ForgotPasswordPage, LoginPage, SignupPage } from './pages/AuthPages.jsx';
+import { ForgotPasswordPage, LoginPage, SignupPage, SocialDonePage } from './pages/AuthPages.jsx';
 import { AboutPage, ContactPage, NotFoundPage, PolicyPage } from './pages/InfoPages.jsx';
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp.jsx')); // customers never download the admin pages
@@ -32,7 +32,8 @@ export default function App() {
               <Route path="cart" element={<CartPage />} />
               <Route path="checkout" element={<CheckoutPage />} />
               <Route path="login" element={<LoginPage />} />
-              <Route path="login/facebook" element={<FacebookDonePage />} />
+              <Route path="login/facebook" element={<SocialDonePage provider="facebook" />} />
+              <Route path="login/google" element={<SocialDonePage provider="google" />} />
               <Route path="signup" element={<SignupPage />} />
               <Route path="forgot-password" element={<ForgotPasswordPage />} />
               <Route path="about" element={<AboutPage />} />

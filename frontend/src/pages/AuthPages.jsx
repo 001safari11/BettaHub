@@ -9,38 +9,57 @@ import SocialIcon from '../components/art/SocialIcon.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
 import { useDemo } from '../lib/useDemo.js';
 
-const FACEBOOK_PROBLEM = {
-  cancelled: 'Facebook login was cancelled. You can try again or use your email.',
-  expired: 'That Facebook login took too long or was opened in another browser. Please try again.',
-  'no-email': 'Your Facebook account has no email address, so we cannot make your account. Please sign up with your email instead.',
-  staff: 'Shop staff log in with their username and password, not Facebook.',
-  failed: 'Facebook did not answer. Please try again, or use your email.',
-};
+const LABEL = { facebook: 'Facebook', google: 'Google' };
+const socialProblem = (name, reason) => ({
+  cancelled: `${LABEL[name]} login was cancelled. You can try again or use your email.`,
+  expired: `That ${LABEL[name]} login took too long or was opened in another browser. Please try again.`,
+  'no-email': `Your ${LABEL[name]} account has no confirmed email address, so we cannot make your account. Please sign up with your email instead.`,
+  staff: `Shop staff log in with their username and password, not ${LABEL[name]}.`,
+  failed: `${LABEL[name]} did not answer. Please try again, or use your email.`,
+})[reason];
 
-/** "Continue with Facebook", shown only once the shop has set up its Facebook app. */
-function FacebookLogin({ next }) {
-  const ready = useApi('/auth/providers').data?.facebook;
-  const [search] = useSearchParams();
-  const problem = FACEBOOK_PROBLEM[search.get('facebook')];
-  if (!ready && !problem) return null;
+/** Google's four-colour "G". */
+function GoogleMark() {
   return (
-    <div className="mb-6 space-y-4">
+    <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
+
+/** "Continue with Google / Facebook", each shown only once the shop has set up its keys. */
+function SocialLogin({ next }) {
+  const ready = useApi('/auth/providers').data ?? {};
+  const [search] = useSearchParams();
+  const problem = ['google', 'facebook'].map((n) => search.get(n) && socialProblem(n, search.get(n))).find(Boolean);
+  if (!ready.google && !ready.facebook && !problem) return null;
+  const href = (name) => `/api/auth/${name}?next=${encodeURIComponent(next)}`;
+  const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  return (
+    <div className="mb-6 space-y-3">
       {problem && <ErrorBlock message={problem} />}
-      {ready && (
-        <>
-          <a href={`/api/auth/facebook?next=${encodeURIComponent(next)}`}
-            className="flex w-full items-center justify-center gap-2 rounded-tag bg-[#1877F2] px-4 py-3 font-semibold text-white hover:bg-[#166fe5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <SocialIcon platform="facebook" className="size-5" />Continue with Facebook
-          </a>
-          <p className="flex items-center gap-3 text-sm text-mute before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
-        </>
+      {ready.google && (
+        <a href={href('google')} className={`flex w-full items-center justify-center gap-2.5 rounded-tag bg-white px-4 py-3 font-semibold text-[#1f1f1f] hover:bg-[#f1f3f4] ${focus}`}>
+          <GoogleMark />Continue with Google
+        </a>
+      )}
+      {ready.facebook && (
+        <a href={href('facebook')} className={`flex w-full items-center justify-center gap-2 rounded-tag bg-[#1877F2] px-4 py-3 font-semibold text-white hover:bg-[#166fe5] ${focus}`}>
+          <SocialIcon platform="facebook" className="size-5" />Continue with Facebook
+        </a>
+      )}
+      {(ready.google || ready.facebook) && (
+        <p className="flex items-center gap-3 pt-1 text-sm text-mute before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
       )}
     </div>
   );
 }
 
-/** Facebook sends the buyer back here with a session cookie: swap it for a login, then go on. */
-export function FacebookDonePage() {
+/** Google or Facebook sends the buyer back here with a session cookie: swap it for a login, then go on. */
+export function SocialDonePage({ provider }) {
   const { acceptSession } = useAuth();
   const navigate = useNavigate();
   const [search] = useSearchParams();
@@ -51,9 +70,9 @@ export function FacebookDonePage() {
         acceptSession(data);
         navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
       })
-      .catch(() => navigate('/login?facebook=failed', { replace: true }));
-  }, [acceptSession, navigate, search]);
-  return <div className="mx-auto max-w-md px-4 py-20"><LoadingBlock label="Logging you in with Facebook" /></div>;
+      .catch(() => navigate(`/login?${provider}=failed`, { replace: true }));
+  }, [acceptSession, navigate, search, provider]);
+  return <div className="mx-auto max-w-md px-4 py-20"><LoadingBlock label={`Logging you in with ${LABEL[provider]}`} /></div>;
 }
 
 function AuthShell({ title, sub, eyebrow, children, footer, aside }) {
@@ -148,7 +167,7 @@ export function LoginPage() {
 
   return (
     <AuthShell eyebrow="Welcome back" title="Log in" sub="Track your orders, saved addresses and bookings." aside={<TrustPanel />} footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
-      <FacebookLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/'} />
+      <SocialLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/'} />
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <ErrorBlock message={error} />}
         <Field label="Username or email" name="identifier" autoComplete="username" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />
@@ -194,7 +213,7 @@ export function SignupPage() {
 
   return (
     <AuthShell title="Create an account" sub="Save addresses, track orders and book pickup or a care consultation." footer={<>Already have an account? <Link to="/login" className={btn.link}>Log in</Link></>}>
-      <FacebookLogin next="/account" />
+      <SocialLogin next="/account" />
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <ErrorBlock message={error} />}
         <Field label="Full name" name="fullName" autoComplete="name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} />

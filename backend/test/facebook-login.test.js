@@ -33,15 +33,15 @@ const refreshCookie = (res) => res.headers['set-cookie']?.find((c) => c.startsWi
 describe('Facebook login', () => {
   it('stays hidden until the app keys are set', async () => {
     const { app } = await makePgApp(await createTestDb());
-    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: false });
+    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: false, google: false });
     expect((await request(app).get('/api/auth/facebook')).status).toBe(404);
     const mock = (await makeApp({ config: { facebook: { appId: 'a', appSecret: 'b' } } })).app;
-    expect((await request(mock).get('/api/auth/providers')).body).toEqual({ facebook: false }); // needs the database
+    expect((await request(mock).get('/api/auth/providers')).body).toEqual({ facebook: false, google: false }); // needs the database
   });
 
   it('creates a customer from a new Facebook account and lands back where they were', async () => {
     const { app, fake } = await fbApp({ id: '42', name: 'Juan Dela Cruz', email: 'Juan@Example.com' });
-    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: true });
+    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: true, google: false });
     const { sent, back } = await loginWithFacebook(app);
     expect(sent.origin + sent.pathname).toBe('https://www.facebook.com/v21.0/dialog/oauth');
     expect(sent.searchParams.get('scope')).toBe('email,public_profile');

@@ -51,6 +51,8 @@ const config = {
   xenditWebhookToken: paymentConfig.webhookToken,
   // Facebook login appears once both are set in Render (from developers.facebook.com).
   facebook: { appId: env.FACEBOOK_APP_ID?.trim(), appSecret: env.FACEBOOK_APP_SECRET?.trim() },
+  // Google login appears once both are set in Render (from console.cloud.google.com).
+  google: { clientId: env.GOOGLE_CLIENT_ID?.trim(), clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() },
   staticDir: frontendDist(),
 };
 
