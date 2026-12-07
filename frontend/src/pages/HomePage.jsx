@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Copy, Droplets, Fish, Home as HomeIcon, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, Droplets, Fish, Home as HomeIcon, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { useCutout } from '../lib/cutout.js';
 import Jar from '../components/art/Jar.jsx';
 import { useApi } from '../lib/useApi.js';
@@ -197,12 +197,15 @@ function Beginners() {
         <div>
           <ul className="divide-y divide-line border-y border-line">
             {needs.map((s) => (
-              <li key={s.title} className="flex gap-3 py-4 sm:gap-4 sm:py-6">
-                <s.icon className="mt-0.5 size-5 shrink-0 text-mute" aria-hidden="true" />
-                <div>
-                  <h3 className="text-[15px] font-bold text-tag sm:text-lg">{s.title}</h3>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-mute sm:mt-1 sm:text-base">{s.body}</p>
-                </div>
+              <li key={s.title}>
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 py-3 hover:text-tag-2 sm:gap-4 sm:py-4 [&::-webkit-details-marker]:hidden">
+                    <s.icon className="size-5 shrink-0 text-mute" aria-hidden="true" />
+                    <h3 className="flex-1 text-[15px] font-bold text-tag sm:text-lg">{s.title}</h3>
+                    <ChevronDown className="size-4 shrink-0 text-mute transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <p className="-mt-1 pb-3 pl-8 text-[13px] leading-relaxed text-mute sm:pb-4 sm:pl-9 sm:text-base">{s.body}</p>
+                </details>
               </li>
             ))}
           </ul>
