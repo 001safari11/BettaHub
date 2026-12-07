@@ -112,9 +112,17 @@ export default function CheckoutPage() {
   };
 
   const isAdmin = user?.role === 'admin';
+  // A picked saved address shows as a short card; the fields open for a new address, an edit, or a mistake to fix.
+  const showFields = !pickedId || ADDRESS_FIELDS.some(([k]) => errors[k]);
+  const step = (n, title) => (
+    <legend className="mb-4 flex items-center gap-2.5 font-condensed text-lg font-extrabold uppercase text-tag sm:text-xl">
+      <span className="flex size-6 items-center justify-center rounded-full bg-[#d6b26e] font-sans text-xs font-bold text-tag-ink">{n}</span>{title}
+    </legend>
+  );
+  const panel = 'rounded-2xl border border-line bg-shelf-2/40 p-4 sm:p-6';
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <PageTitle sub="Check your delivery details. Prices and stock are confirmed by the server when you place the order.">Checkout</PageTitle>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <PageTitle sub="Where to send your fish, and how you'll pay.">Checkout</PageTitle>
       {!user && (
         <p className="mb-8 flex items-center gap-2 rounded-tag border border-line p-4 text-mute">
           <Info className="size-5 shrink-0" aria-hidden="true" />
@@ -126,51 +134,63 @@ export default function CheckoutPage() {
           <Info className="size-5 shrink-0" aria-hidden="true" />Admin accounts can't place orders. Log in with a customer account to buy.
         </p>
       )}
-      <form noValidate onSubmit={submit} className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
-        <fieldset className="grid gap-5 sm:grid-cols-2" disabled={busy}>
-          <legend className="mb-5 font-condensed text-xl font-extrabold uppercase text-tag">Delivery address</legend>
-          {savedList.length > 0 && (
-            <div className="sm:col-span-2">
-              <label htmlFor="saved-address" className="mb-1.5 block text-sm font-semibold text-tag">Saved addresses</label>
-              <select id="saved-address" value={pickedId} onChange={pick} className="w-full rounded-tag border border-line bg-shelf px-3.5 py-2.5 text-tag focus:outline-none focus-visible:border-glass">
+      <form noValidate onSubmit={submit} className="grid items-start gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
+        <div className="space-y-4 sm:space-y-6">
+          <fieldset className={panel} disabled={busy}>
+            {step(1, 'Delivery address')}
+            {savedList.length > 0 && (
+              <select id="saved-address" aria-label="Saved addresses" value={pickedId} onChange={pick} className="mb-4 w-full rounded-tag border border-line bg-shelf px-3 py-2.5 text-sm text-tag focus:outline-none focus-visible:border-glass">
                 {savedList.map((a) => <option key={a.id} value={a.id}>{a.label}{a.isDefault ? ' (default)' : ''}: {a.line1}, {a.city}</option>)}
                 <option value="">A different address</option>
               </select>
-            </div>
-          )}
-          {ADDRESS_FIELDS.map(([key, label, ac]) => (
-            <Field key={key} label={label} name={key} autoComplete={ac} value={form[key] ?? ''} onChange={update(key)} error={errors[key]}
-              className={key === 'line1' ? 'sm:col-span-2' : ''} inputMode={key === 'postalCode' ? 'numeric' : key === 'phone' ? 'tel' : undefined} />
-          ))}
-          {canSave && (
-            <div className="space-y-3 sm:col-span-2">
-              <label className="flex items-center gap-2 text-tag">
-                <input type="checkbox" checked={saveIt} onChange={(e) => setSaveIt(e.target.checked)} className="size-4 accent-glass" />
-                Save this address to my account
-              </label>
-              {saveIt && <Field label="Name it" value={saveLabel} onChange={(e) => setSaveLabel(e.target.value)} error={errors.saveLabel} hint="Like Home or Office." maxLength={30} />}
-            </div>
-          )}
+            )}
+            {showFields ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {ADDRESS_FIELDS.map(([key, label, ac]) => (
+                  <Field key={key} label={label} name={key} autoComplete={ac} value={form[key] ?? ''} onChange={update(key)} error={errors[key]}
+                    className={key === 'line1' ? 'sm:col-span-2' : ''} inputMode={key === 'postalCode' ? 'numeric' : key === 'phone' ? 'tel' : undefined} />
+                ))}
+                {canSave && (
+                  <div className="space-y-3 sm:col-span-2">
+                    <label className="flex items-center gap-2 text-sm text-tag">
+                      <input type="checkbox" checked={saveIt} onChange={(e) => setSaveIt(e.target.checked)} className="size-4 accent-glass" />
+                      Save this address to my account
+                    </label>
+                    {saveIt && <Field label="Name it" value={saveLabel} onChange={(e) => setSaveLabel(e.target.value)} error={errors.saveLabel} hint="Like Home or Office." maxLength={30} />}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-start justify-between gap-3 rounded-tag border border-line bg-shelf px-4 py-3 text-sm">
+                <address className="not-italic leading-relaxed text-mute">
+                  <span className="font-semibold text-tag">{form.fullName}</span> · {form.phone}<br />
+                  {form.line1}, {form.city}, {form.province} {form.postalCode}
+                </address>
+                <button type="button" onClick={() => setPickedId('')} className="shrink-0 font-semibold text-tag underline underline-offset-4 hover:text-tag-2">Edit</button>
+              </div>
+            )}
+          </fieldset>
+
           {choices.length > 0 && (
-            <fieldset className="mt-4 sm:col-span-2">
-              <legend className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Payment method</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+            <fieldset className={panel} disabled={busy}>
+              {step(2, 'Payment method')}
+              <div className="divide-y divide-line overflow-hidden rounded-tag border border-line">
                 {choices.map(([k, label, about, Icon]) => (
-                  <label key={k} className="cursor-pointer rounded-tag border border-line p-4 has-[:checked]:border-glass has-[:checked]:bg-shelf">
-                    <span className="flex items-center gap-2 font-semibold text-tag">
-                      <input type="radio" name="payment-method" value={k} checked={pickedMethod === k} onChange={() => setMethod(k)} className="size-4 accent-glass" />
-                      <PaymentIcon icon={Icon} className="h-7 w-12 text-glass" />{label}
+                  <label key={k} className="flex cursor-pointer items-start gap-3 px-3 py-2.5 transition-colors hover:bg-shelf has-[:checked]:bg-[#d6b26e]/10 sm:px-4">
+                    <input type="radio" name="payment-method" value={k} checked={pickedMethod === k} onChange={() => setMethod(k)} className="mt-2 size-4 shrink-0 accent-[#d6b26e]" />
+                    <PaymentIcon icon={Icon} className="h-7 w-11 shrink-0 text-glass" />
+                    <span className="min-w-0 pt-1">
+                      <span className="block text-sm font-semibold text-tag">{label}</span>
+                      {pickedMethod === k && <span className="mt-0.5 block text-xs text-mute">{about}</span>}
                     </span>
-                    <span className="mt-1 block text-sm text-mute">{about}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
           )}
-          <p className="sm:col-span-2"><Link to="/cart" className={btn.link}>Back to cart</Link> to change items, delivery or promo code.</p>
-        </fieldset>
+        </div>
 
-        <div className="lg:sticky lg:top-24">
+        <div className="space-y-3 lg:sticky lg:top-24">
           <OrderSummary quote={quote} loading={loading}>
             {failure && (
               <div className="mt-5">
@@ -189,6 +209,7 @@ export default function CheckoutPage() {
               ? 'You pay the courier in cash when your order arrives.'
               : 'The payment details show on the next screen. Placing the order holds the stock for 24 hours.'}</p>
           </OrderSummary>
+          <p className="text-center text-xs text-mute"><Link to="/cart" className={btn.link}>Back to cart</Link> to change items, courier or promo code.</p>
         </div>
       </form>
     </div>
