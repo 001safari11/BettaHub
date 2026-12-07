@@ -118,8 +118,8 @@ export default function ChatWidget() {
   return (
     <>
       {!open && (
-        <button ref={launcher} type="button" onClick={() => setOpen(true)} className={`${btn.tag} fixed bottom-4 right-4 z-40 rounded-full px-4 py-3`}>
-          <MessageCircle className="size-5" aria-hidden="true" />Chat
+        <button ref={launcher} type="button" onClick={() => setOpen(true)} className={`${btn.tag} fixed bottom-4 right-4 z-40 rounded-full px-4 py-3 max-sm:bottom-3 max-sm:right-3 max-sm:gap-1.5 max-sm:px-3.5 max-sm:py-2 max-sm:text-sm`}>
+          <MessageCircle className="size-4 sm:size-5" aria-hidden="true" />Chat
         </button>
       )}
       {open && (

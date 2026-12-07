@@ -20,7 +20,7 @@ const navCls = ({ isActive }) =>
 
 export function Wordmark() {
   return (
-    <Link to="/" className="font-expanded text-xl font-black uppercase tracking-tight text-tag" aria-label="BettaHub home">
+    <Link to="/" className="shrink-0 font-expanded text-lg font-black uppercase tracking-tight text-tag max-[380px]:text-base sm:text-xl" aria-label="BettaHub home">
       Betta<span className="text-mute">Hub</span>
     </Link>
   );
@@ -41,26 +41,27 @@ export default function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only z-50 bg-tag px-4 py-2 text-tag-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/92 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-7xl sm:h-16 items-center gap-3 px-4 max-[380px]:px-3 sm:gap-6 sm:px-6">
           <Wordmark />
           <nav aria-label="Main" className="ml-6 hidden items-center gap-6 whitespace-nowrap lg:flex">
             {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={navCls}>{n.label}</NavLink>)}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          {/* Phones: three evenly spaced 32px controls; a bordered cart with its count from tablets up. */}
+          <div className="ml-auto flex items-center gap-3 max-[380px]:gap-2.5 sm:gap-2">
             <Link to={accountTo} className="hidden items-center gap-2 rounded-tag px-3 py-2 text-[15px] font-semibold text-mute hover:text-tag whitespace-nowrap lg:inline-flex">
               <User className="size-4" aria-hidden="true" />{accountLabel}
             </Link>
             {!user && (
-              <Link to="/signup" className="inline-flex items-center whitespace-nowrap rounded-tag bg-tag px-3 py-2 font-semibold text-tag-ink hover:bg-tag-2">
+              <Link to="/signup" className="inline-flex h-8 items-center whitespace-nowrap rounded-tag bg-tag px-3 text-[13px] font-semibold text-tag-ink hover:bg-tag-2 sm:h-auto sm:py-2 sm:text-base">
                 <span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Create account</span>
               </Link>
             )}
-            <Link to="/cart"className="relative inline-flex items-center gap-2 rounded-tag border border-line px-3 py-2 font-semibold text-tag hover:border-glass/50">
-              <ShoppingBag className="size-4" aria-hidden="true" />
-              <span className="tabular">{count}</span>
+            <Link to="/cart" className="relative inline-flex size-8 items-center justify-center rounded-tag font-semibold text-tag hover:text-tag-2 sm:size-auto sm:gap-2 sm:border sm:border-line sm:px-3 sm:py-2 sm:hover:border-glass/50">
+              <ShoppingBag className="size-5 sm:size-4" aria-hidden="true" />
+              <span className="tabular absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d6b26e] px-1 text-[10px] font-bold leading-none text-tag-ink sm:static sm:h-auto sm:min-w-0 sm:bg-transparent sm:p-0 sm:text-base sm:font-semibold sm:text-tag">{count}</span>
               <span className="sr-only">{count === 1 ? 'item' : 'items'} in cart</span>
             </Link>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-tag text-tag lg:hidden" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)}>
+            <button type="button" className="-mr-1 inline-flex size-8 items-center justify-center rounded-tag text-tag sm:mr-0 sm:size-10 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)}>
               {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
               <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
             </button>

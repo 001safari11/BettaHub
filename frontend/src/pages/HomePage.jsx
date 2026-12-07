@@ -61,7 +61,7 @@ function CodeChip({ code }) {
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
   return (
-    <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#d6b26e]/70 bg-[#d6b26e]/10 px-3 py-1.5 font-condensed text-base font-extrabold tracking-widest text-[#e3c68c] transition-colors hover:bg-[#d6b26e]/20">
+    <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#d6b26e]/70 bg-[#d6b26e]/10 px-2.5 py-1 font-condensed text-sm font-extrabold sm:px-3 sm:py-1.5 sm:text-base tracking-widest text-[#e3c68c] transition-colors hover:bg-[#d6b26e]/20">
       {code}
       {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5 opacity-70" aria-hidden="true" />}
       <span className="sr-only">{copied ? 'copied' : 'copy code'}</span>
@@ -125,7 +125,7 @@ function BestSellers() {
   if (data?.items.length === 0) return null; // no fish yet: no empty heading
   return (
     <Section title="Best seller fish" sub="Our top 10 best-selling bettas."
-      action={<Link to="/shop?type=fish&sort=best-selling" className="inline-flex items-center gap-2 rounded-full border border-[#d6b26e]/50 px-5 py-2.5 text-sm font-semibold text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
+      action={<Link to="/shop?type=fish&sort=best-selling" className="inline-flex items-center gap-1.5 rounded-full border border-[#d6b26e]/50 px-3.5 py-1.5 text-xs font-semibold sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
       {loading && <LoadingBlock />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
@@ -280,7 +280,7 @@ function SignupCta() {
           <h2 className="font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">Get first pick of new spawns.</h2>
           <p className="mt-3 max-w-xl text-mute">An account saves your addresses, tracks your orders and lets you book pickup or a care consultation.</p>
         </div>
-        <Link to="/signup" className={btn.tag}>Create an account</Link>
+        <Link to="/signup" className={`${btn.tag} max-sm:px-4 max-sm:py-2 max-sm:text-sm`}>Create an account</Link>
       </div>
     </section>
   );
