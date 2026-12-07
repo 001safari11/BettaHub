@@ -186,10 +186,10 @@ export default function FishShowcase({ products }) {
 
         <div key={`facts-${fish.id}`} className="flex gap-2 lg:justify-end lg:gap-3">
           {[[Ruler, fish.fish?.sizeCm && `${fish.fish.sizeCm} cm`, 'Body size'], [Calendar, fish.fish?.ageMonths && `${fish.fish.ageMonths} mo`, 'Age']].filter(([, v]) => v).map(([Icon, v, label], k) => (
-            <div key={label} className="showcase-rise w-16 rounded-xl border border-glass/15 bg-shelf-2/70 p-2 backdrop-blur sm:w-24 sm:p-3 lg:w-32 lg:rounded-2xl lg:p-4" style={{ animationDelay: `${200 + k * 80}ms` }}>
-              <Icon className="size-3.5 text-[#d6b26e] sm:size-5" aria-hidden="true" />
-              <p className="mt-1 whitespace-nowrap font-condensed text-base font-extrabold text-tag tabular sm:mt-1.5 sm:text-2xl lg:mt-3 lg:text-3xl">{v}</p>
-              <p className="text-[10px] text-mute sm:text-xs lg:text-sm">{label}</p>
+            <div key={label} className="showcase-rise flex w-16 flex-col justify-center rounded-xl border border-glass/15 bg-shelf-2/70 p-2 backdrop-blur lg:w-32 lg:rounded-2xl lg:p-4" style={{ animationDelay: `${200 + k * 80}ms` }}>
+              <Icon className="size-3.5 text-[#d6b26e] lg:size-5" aria-hidden="true" />
+              <p className="mt-1 whitespace-nowrap font-condensed text-base font-extrabold text-tag tabular lg:mt-3 lg:text-3xl">{v}</p>
+              <p className="text-[10px] text-mute lg:text-sm">{label}</p>
             </div>
           ))}
         </div>

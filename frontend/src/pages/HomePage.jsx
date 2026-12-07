@@ -25,11 +25,11 @@ const SILHOUETTE = { body: '#3a3d44', fin: '#5b606a', edge: '#2b2d33' };
 
 function Section({ title, sub, action, children, id }) {
   return (
-    <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-24">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-10 sm:gap-4">
         <div>
-          <h2 className="font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">{title}</h2>
-          {sub && <p className="mt-3 max-w-xl text-mute">{sub}</p>}
+          <h2 className="font-condensed text-[1.75rem] font-extrabold uppercase leading-none text-tag sm:text-5xl">{title}</h2>
+          {sub && <p className="mt-2 max-w-xl text-sm text-mute sm:mt-3 sm:text-base">{sub}</p>}
         </div>
         {action}
       </div>
@@ -147,10 +147,10 @@ function ShopByTail() {
       <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
         {tails.map((t) => (
           <li key={t.tail} className="bg-ink">
-            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full flex-col p-5 hover:bg-shelf">
+            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full flex-col p-3 hover:bg-shelf sm:p-5">
               <BettaArt art={SILHOUETTE} tail={t.tail} className="mx-auto w-full max-w-48 transition-transform duration-500 group-hover:scale-105" />
-              <span className="mt-3 font-condensed text-2xl font-extrabold uppercase text-tag">{t.label}</span>
-              <span className="text-sm text-mute">{t.note}</span>
+              <span className="mt-2 font-condensed text-lg sm:mt-3 sm:text-2xl font-extrabold uppercase text-tag">{t.label}</span>
+              <span className="text-xs text-mute sm:text-sm">{t.note}</span>
             </Link>
           </li>
         ))}
@@ -197,16 +197,16 @@ function Beginners() {
         <div>
           <ul className="divide-y divide-line border-y border-line">
             {needs.map((s) => (
-              <li key={s.title} className="flex gap-4 py-6">
+              <li key={s.title} className="flex gap-3 py-4 sm:gap-4 sm:py-6">
                 <s.icon className="mt-0.5 size-5 shrink-0 text-mute" aria-hidden="true" />
                 <div>
-                  <h3 className="text-lg font-bold text-tag">{s.title}</h3>
-                  <p className="mt-1 text-mute">{s.body}</p>
+                  <h3 className="text-[15px] font-bold text-tag sm:text-lg">{s.title}</h3>
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-mute sm:mt-1 sm:text-base">{s.body}</p>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-mute">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
+          <p className="mt-5 text-[13px] text-mute sm:mt-6 sm:text-base">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
         </div>
         {hasKit && <KitCard product={kit.data.product} />}
       </div>
@@ -227,20 +227,20 @@ function Shipping() {
           <tbody className="divide-y divide-line">
             {data?.items.map((m) => (
               <tr key={m.id}>
-                <th scope="row" className="px-5 py-4">
-                  <span className="block font-condensed text-2xl font-extrabold uppercase text-tag">{m.provider}</span>
-                  <span className="block text-sm font-normal text-mute">{m.name}</span>
+                <th scope="row" className="px-4 py-3 sm:px-5 sm:py-4">
+                  <span className="block font-condensed text-lg sm:text-2xl font-extrabold uppercase text-tag">{m.provider}</span>
+                  <span className="block text-xs font-normal sm:text-sm text-mute">{m.name}</span>
                   <span className="mt-1 block text-sm font-normal text-glass sm:hidden">{m.etaText} · {m.coverage}</span>
                 </th>
                 <td className="hidden px-5 py-4 text-glass sm:table-cell">{m.etaText}</td>
                 <td className="hidden px-5 py-4 text-glass sm:table-cell">{m.coverage}</td>
-                <td className="px-5 py-4 text-right font-condensed text-2xl font-extrabold text-tag tabular">{peso(m.fee)}</td>
+                <td className="px-4 py-3 text-right font-condensed text-lg sm:px-5 sm:py-4 sm:text-2xl font-extrabold text-tag tabular">{peso(m.fee)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-6 flex items-start gap-3 text-mute">
+      <p className="mt-5 flex items-start gap-3 text-[13px] text-mute sm:mt-6 sm:text-base">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
         <span>Live arrival guarantee: if a fish arrives dead, send an unboxing video with a refund request and we refund or replace it. <Link to="/policies/returns" className={btn.link}>Read the policy</Link></span>
       </p>
@@ -255,11 +255,11 @@ function Testimonials() {
   if (!data || (data.sample && user?.role !== 'admin')) return null;
   return (
     <Section title="From the tank side" action={data.sample ? <SampleNote>Only you see these samples. Buyers see this once real reviews come in</SampleNote> : <span className="text-sm text-mute">From verified buyers' reviews</span>}>
-      <div className="grid gap-10 md:grid-cols-3">
+      <div className="grid gap-6 sm:gap-10 md:grid-cols-3">
         {data.items.map((t) => (
           <figure key={t.id} className="border-t border-line pt-6">
             {t.rating && <p className="mb-3"><Stars value={t.rating} label={`${t.rating} out of 5`} /></p>}
-            <blockquote className="text-xl leading-snug text-tag">“{t.quote}”</blockquote>
+            <blockquote className="text-base leading-snug sm:text-xl text-tag">“{t.quote}”</blockquote>
             <figcaption className="mt-4 text-sm text-mute">
               {t.productSlug ? <Link to={`/shop/${t.productSlug}`} className="font-semibold text-glass hover:underline">{t.role}</Link> : <span className="font-semibold text-glass">{t.role}</span>} · {t.name}
             </figcaption>
