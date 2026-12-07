@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Copy, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import { useCutout } from '../lib/cutout.js';
 import Jar from '../components/art/Jar.jsx';
 import { useApi } from '../lib/useApi.js';
-import { useDemo } from '../lib/useDemo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { lotNo, peso, TAIL_LABEL } from '../lib/format.js';
 import FishShowcase from '../components/FishShowcase.jsx';
@@ -49,6 +50,53 @@ function Hero() {
         {loading && <LoadingBlock label="Setting out the jars" />}
         {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
         {data?.items.length > 0 && <FishShowcase products={data.items} />}
+      </div>
+    </section>
+  );
+}
+
+/** One promo code as a chip; tapping it copies the code for the cart. */
+function CodeChip({ code }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  return (
+    <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#d6b26e]/70 bg-[#d6b26e]/10 px-3 py-1.5 font-condensed text-base font-extrabold tracking-widest text-[#e3c68c] transition-colors hover:bg-[#d6b26e]/20">
+      {code}
+      {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5 opacity-70" aria-hidden="true" />}
+      <span className="sr-only">{copied ? 'copied' : 'copy code'}</span>
+    </button>
+  );
+}
+
+/** A small strip under the stage: the codes the shop chose to advertise, beside a fish. Hidden when there are none. */
+function PromoBanner() {
+  const { data } = useApi('/promo-codes');
+  const { data: fish } = useApi('/products', { type: 'fish', sort: 'best-selling', limit: 10 });
+  const photo = useCutout(fish?.items.find((p) => p.photo)?.photo ?? null);
+  const codes = data?.items ?? [];
+  if (!codes.length) return null;
+  const off = (c) => (c.type === 'percent' ? `${c.value}% off` : `${peso(c.value)} off`);
+  return (
+    <section aria-label="Promo codes" className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+      <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#d6b26e]/30 bg-[linear-gradient(100deg,rgb(214_178_110/0.14),rgb(214_178_110/0.03)_55%,transparent)] p-3 sm:gap-5 sm:p-4">
+        <div aria-hidden="true" className="relative size-16 shrink-0 rounded-xl bg-[radial-gradient(closest-side,rgb(0_0_0/0.85),rgb(0_0_0/0.4))] sm:size-20">
+          {photo && <img src={photo} alt="" className="fin-beat size-full object-contain p-1" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">Promo</p>
+          <ul className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            {codes.map((c) => (
+              <li key={c.code} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-condensed text-lg font-extrabold uppercase leading-none text-tag sm:text-xl">{off(c)}</span>
+                <CodeChip code={c.code} />
+                <span className="w-full text-xs text-mute sm:w-auto">{c.minSubtotal ? `On orders of ${peso(c.minSubtotal)} or more` : c.description}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Link to="/shop" className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c] md:inline-flex">
+          Shop now <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );
@@ -112,7 +160,6 @@ function ShopByTail() {
 
 function Beginners() {
   const kit = useApi('/products/starter-tank-kit-5l');
-  const demo = useDemo();
   const hasKit = Boolean(kit.data); // the kit is a demo lot; the shop may not sell one
   const needs = [
     { icon: HomeIcon, title: 'A 5-litre home', body: 'Bowls are for holding. A filtered tank of 5 L or more keeps water stable.' },
@@ -134,13 +181,7 @@ function Beginners() {
               </li>
             ))}
           </ul>
-          {demo && ( // WELCOME10 exists only in the demo data
-            <p className="mt-6 text-mute">
-              First order? Use code <strong className="font-condensed text-xl tracking-wide text-tag">WELCOME10</strong> in your cart for 10% off orders of {peso(500)} or more.{' '}
-              <SampleNote>Sample promo</SampleNote>
-            </p>
-          )}
-          <p className="mt-3 text-mute">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
+          <p className="mt-6 text-mute">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
         </div>
         {hasKit && <div className="mx-auto w-full max-w-xs"><ProductLot product={kit.data.product} /></div>}
       </div>
@@ -224,6 +265,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <PromoBanner />
       <BestSellers />
       <SignupCta />
       <ShopByTail />

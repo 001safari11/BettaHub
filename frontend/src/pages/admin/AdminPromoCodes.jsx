@@ -12,6 +12,7 @@ function PromoForm({ initial, onDone }) {
   const [form, setForm] = useState({
     code: initial?.code ?? '', type: initial?.type ?? 'percent', value: String(initial?.value ?? ''),
     minSubtotal: String(initial?.minSubtotal ?? 0), description: initial?.description ?? '', active: initial?.active ?? true,
+    showOnHome: initial?.showOnHome ?? false,
   });
   const [state, setState] = useState({ busy: false, error: null, fields: {} });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -50,6 +51,11 @@ function PromoForm({ initial, onDone }) {
         <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="size-4 accent-glass" />
         Customers can use this code
       </label>
+      <label className="flex items-center gap-2 text-tag sm:col-span-2">
+        <input type="checkbox" checked={form.showOnHome} onChange={(e) => setForm({ ...form, showOnHome: e.target.checked })} className="size-4 accent-glass" />
+        Show on the home page banner
+        <span className="text-sm text-mute">(leave off for private codes)</span>
+      </label>
       <div className="flex gap-3 sm:col-span-2">
         <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save code'}</button>
         <button type="button" onClick={() => onDone(false)} className={btn.ghost}>Cancel</button>
@@ -81,6 +87,7 @@ export default function AdminPromoCodes() {
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="font-condensed text-2xl font-extrabold uppercase text-tag">{c.code}</span>
                   <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${c.active ? 'border-glass/40 text-glass' : 'border-line text-mute'}`}>{c.active ? 'Active' : 'Off'}</span>
+                  {c.showOnHome && <span className="rounded-full border border-[#d6b26e]/50 px-2 py-0.5 text-xs font-semibold text-[#d6b26e]">On home page</span>}
                 </p>
                 <p className="mt-1 text-sm text-tag">{offer(c)}</p>
                 <p className="text-sm text-mute">{c.description}</p>

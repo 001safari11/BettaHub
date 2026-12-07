@@ -30,6 +30,17 @@ describe('promo code management', () => {
     expect(q.body).toMatchObject({ discount: 50, promo: { code: 'BETTA50' } });
   });
 
+  it('the public list shows only active codes marked for the home page', async () => {
+    const ctx = await setup();
+    const shown = async () => (await request(ctx.app).get('/api/promo-codes')).body.items.map((c) => c.code);
+    expect(await shown()).toEqual(['WELCOME10']);
+    await add(ctx, { ...NEW, showOnHome: true });
+    await add(ctx, { ...NEW, code: 'SECRET5' }); // not marked: works in the cart, never listed
+    await edit(ctx, 'WELCOME10', { active: false });
+    expect(await shown()).toEqual(['BETTA50']);
+    expect((await request(ctx.app).get('/api/promo-codes')).body.items[0]).not.toHaveProperty('active');
+  });
+
   it('refuses a duplicate code', async () => {
     const ctx = await setup();
     const res = await add(ctx, { ...NEW, code: 'welcome10' });

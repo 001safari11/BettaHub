@@ -134,6 +134,7 @@ const promoBody = z.object({
   minSubtotal: peso('Enter the minimum subtotal, or 0.').min(0, 'The minimum cannot be negative.').max(1_000_000).default(0),
   description: z.string().trim().min(1, 'Describe the offer for customers.').max(120),
   active: z.boolean().default(true),
+  showOnHome: z.boolean().default(false), // advertised in the home page's promo banner
 });
 const checkPercent = (p) => {
   if (p.type === 'percent' && p.value > 100) throw new AppError(400, 'VALIDATION', 'Please check the highlighted fields.', { value: 'A percent discount can be at most 100.' });

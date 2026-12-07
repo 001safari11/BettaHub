@@ -339,8 +339,8 @@ export function createWrites(db) {
       }
     },
     updatePromo: (c) => q.query(
-      'UPDATE promo_codes SET type = $2, value = $3, min_subtotal = $4, description = $5, active = $6, updated_at = now() WHERE code = $1',
-      [c.code, c.type, c.value, c.minSubtotal, c.description, c.active],
+      'UPDATE promo_codes SET type = $2, value = $3, min_subtotal = $4, description = $5, active = $6, show_on_home = $7, updated_at = now() WHERE code = $1',
+      [c.code, c.type, c.value, c.minSubtotal, c.description, c.active, c.showOnHome === true],
     ),
 
     /** Saves a courier's details; refuses (409 LAST_COURIER) to leave no courier active. */

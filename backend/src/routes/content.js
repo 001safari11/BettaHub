@@ -54,6 +54,11 @@ export function contentRouter(store, writes) {
     if (real.length) return res.json({ sample: false, items: real });
     res.json({ sample: true, items: store.testimonials.map((t) => ({ ...t, sample: true })) });
   });
+  // Only codes the shop chose to advertise; any other active code still works when typed in the cart.
+  router.get('/promo-codes', (_req, res) => res.json({
+    items: store.promoCodes.filter((c) => c.active && c.showOnHome)
+      .map(({ code, type, value, minSubtotal, description }) => ({ code, type, value, minSubtotal, description })),
+  }));
   router.get('/shipping-methods', (_req, res) => res.json({ items: store.shippingMethods.filter((m) => m.active) }));
 
   router.post('/contact', async (req, res) => {

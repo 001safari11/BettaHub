@@ -203,11 +203,12 @@ async function seedStoreContent(db, store) {
 
 export const toPromo = (r) => ({
   code: r.code, type: r.type, value: r.value, minSubtotal: r.min_subtotal, description: r.description, active: r.active,
+  showOnHome: r.show_on_home,
 });
 
 export const insertPromo = (q, c) => q.query(
-  'INSERT INTO promo_codes (code, type, value, min_subtotal, description, active) VALUES ($1, $2, $3, $4, $5, $6)',
-  [c.code, c.type, c.value, c.minSubtotal, c.description, c.active !== false],
+  'INSERT INTO promo_codes (code, type, value, min_subtotal, description, active, show_on_home) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+  [c.code, c.type, c.value, c.minSubtotal, c.description, c.active !== false, c.showOnHome === true],
 );
 
 /** The sample codes are demo data: saved only outside production, and only into an empty table. */
