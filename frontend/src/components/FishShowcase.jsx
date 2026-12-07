@@ -102,7 +102,7 @@ export default function FishShowcase({ products }) {
             ))}
           </dl>
           {fish.description && (
-            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-sm text-mute [@media(max-height:700px)]:text-xs lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description}</p>
+            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-sm text-mute [@media(max-height:700px)]:text-xs lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description.split(/\n\s*\n/)[0]}</p>
           )}
           <div className="showcase-rise mt-3.5 flex flex-wrap items-center gap-2 lg:mt-6 lg:gap-3" style={{ animationDelay: '320ms' }}>
             <Link to={`/shop/${fish.slug}`} className="inline-flex items-center gap-2 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase lg:px-5 lg:py-2.5 lg:text-sm tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c]">

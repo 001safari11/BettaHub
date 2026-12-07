@@ -75,15 +75,16 @@ function ShowcaseCard({ product: p, delay = 0 }) {
 }
 
 function BestSellers() {
-  const { data, loading, error, reload } = useApi('/products', { bestSeller: 'true', sort: 'best-selling', limit: 4 });
-  if (data?.items.length === 0) return null; // nothing marked best seller yet: no empty heading
+  // The ten fish sold most, ranked by sales.
+  const { data, loading, error, reload } = useApi('/products', { type: 'fish', sort: 'best-selling', limit: 10 });
+  if (data?.items.length === 0) return null; // no fish yet: no empty heading
   return (
-    <Section title="Moving fastest" sub="The lots and supplies people reorder most."
-      action={<Link to="/shop?sort=best-selling" className="inline-flex items-center gap-2 rounded-full border border-[#d6b26e]/50 px-5 py-2.5 text-sm font-semibold text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
+    <Section title="Best seller fish" sub="Our top 10 best-selling bettas."
+      action={<Link to="/shop?type=fish&sort=best-selling" className="inline-flex items-center gap-2 rounded-full border border-[#d6b26e]/50 px-5 py-2.5 text-sm font-semibold text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
       {loading && <LoadingBlock />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-5">
           {data.items.map((p, k) => <ShowcaseCard key={p.id} product={p} delay={k * 90} />)}
         </div>
       )}
