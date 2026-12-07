@@ -35,13 +35,13 @@ export default function Layout() {
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
 
   const accountTo = user ? (user.role === 'admin' ? '/admin' : '/account') : '/login';
-  const accountLabel = user ? (user.role === 'admin' ? 'Admin' : 'Account') : 'Log in / Sign up';
+  const accountLabel = user ? (user.role === 'admin' ? 'Admin' : 'Account') : 'Log in';
 
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only z-50 bg-tag px-4 py-2 text-tag-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/92 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
           <Wordmark />
           <nav aria-label="Main" className="ml-6 hidden items-center gap-6 whitespace-nowrap lg:flex">
             {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={navCls}>{n.label}</NavLink>)}
@@ -50,7 +50,12 @@ export default function Layout() {
             <Link to={accountTo} className="hidden items-center gap-2 rounded-tag px-3 py-2 text-[15px] font-semibold text-mute hover:text-tag whitespace-nowrap lg:inline-flex">
               <User className="size-4" aria-hidden="true" />{accountLabel}
             </Link>
-            <Link to="/cart" className="relative inline-flex items-center gap-2 rounded-tag border border-line px-3 py-2 font-semibold text-tag hover:border-glass/50">
+            {!user && (
+              <Link to="/signup" className="inline-flex items-center whitespace-nowrap rounded-tag bg-tag px-3 py-2 font-semibold text-tag-ink hover:bg-tag-2">
+                <span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Create account</span>
+              </Link>
+            )}
+            <Link to="/cart"className="relative inline-flex items-center gap-2 rounded-tag border border-line px-3 py-2 font-semibold text-tag hover:border-glass/50">
               <ShoppingBag className="size-4" aria-hidden="true" />
               <span className="tabular">{count}</span>
               <span className="sr-only">{count === 1 ? 'item' : 'items'} in cart</span>
