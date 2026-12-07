@@ -219,12 +219,12 @@
    small frame per step, so the chosen fish always stands first. Widths and the slide ease together. */
 .showcase-track {
   /* The big frame follows the screen's height (svh), so the whole stage fits on one screen. */
-  --big: clamp(8rem, calc((100svh - 34rem) * 0.8), 14rem); --sm: calc(var(--big) * 0.62); --gap: 0.75rem;
+  --big: clamp(7.5rem, calc((100svh - 34rem) * 0.6), 11rem); --sm: calc(var(--big) * 0.6); --gap: 0.625rem;
   transform: translateX(calc(var(--i, 0) * -1 * (var(--sm) + var(--gap))));
   min-height: calc(var(--big) * 1.25); /* the big frame's height, so nothing below jumps while it grows */
   transition: transform 900ms var(--ease-out-expo);
 }
-@media (min-width: 640px) { .showcase-track { --big: clamp(10rem, calc((100svh - 34rem) * 0.8), 17rem); --gap: 1rem; } }
+@media (min-width: 640px) { .showcase-track { --big: clamp(10rem, calc((100svh - 34rem) * 0.8), 17rem); --sm: calc(var(--big) * 0.62); --gap: 1rem; } }
 @media (min-width: 1024px) { .showcase-track { --big: clamp(12rem, calc((100svh - 18rem) * 0.6), 16rem); --sm: calc(var(--big) * 0.45); --gap: 1.25rem; } }
 .showcase-slide {
   width: var(--sm);

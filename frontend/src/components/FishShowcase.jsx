@@ -44,15 +44,15 @@ export default function FishShowcase({ products }) {
   const controls = (
     <div className="flex items-center justify-center gap-4 lg:flex-col lg:gap-3">
       <div className="flex items-center gap-2 font-condensed text-base lg:gap-3 font-bold tracking-widest text-mute tabular">
-        <span>( <span className="text-2xl text-[#d6b26e]">{pad(index + 1)}</span></span>
+        <span>( <span className="text-xl text-[#d6b26e] sm:text-2xl">{pad(index + 1)}</span></span>
         <span className="relative h-0.5 w-12 overflow-hidden lg:w-28 rounded-full bg-line">
           <span key={`bar-${index}-${paused}`} className={`absolute inset-y-0 left-0 bg-[#d6b26e] ${paused ? 'w-full' : 'showcase-progress'}`} style={{ animationDuration: `${AUTOPLAY_MS}ms` }} />
         </span>
         <span>{pad(n)} )</span>
       </div>
       <div className="flex gap-3">
-        <button type="button" onClick={prev} aria-label="Previous fish" className="inline-flex h-9 w-11 items-center lg:h-10 lg:w-14 justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowLeft className="size-5" aria-hidden="true" /></button>
-        <button type="button" onClick={next} aria-label="Next fish" className="inline-flex h-9 w-11 items-center lg:h-10 lg:w-14 justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowRight className="size-5" aria-hidden="true" /></button>
+        <button type="button" onClick={prev} aria-label="Previous fish" className="inline-flex h-8 w-10 items-center sm:h-9 sm:w-11 lg:h-10 lg:w-14 justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowLeft className="size-5" aria-hidden="true" /></button>
+        <button type="button" onClick={next} aria-label="Next fish" className="inline-flex h-8 w-10 items-center sm:h-9 sm:w-11 lg:h-10 lg:w-14 justify-center rounded-xl bg-[#d6b26e] text-tag-ink transition-[background-color,transform] hover:bg-[#e3c68c] active:translate-y-px"><ArrowRight className="size-5" aria-hidden="true" /></button>
       </div>
     </div>
   );
@@ -78,7 +78,7 @@ export default function FishShowcase({ products }) {
 
       {/* The tail type, huge and drawn in a thin gold outline, behind the fish. */}
       <p key={`word-${fish.id}`} aria-hidden="true" style={slide}
-        className="showcase-word pointer-events-none absolute inset-x-0 top-[8%] select-none text-center font-condensed text-[22vw] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.28)] lg:text-[13rem]">
+        className="showcase-word pointer-events-none absolute inset-x-0 top-[8%] select-none text-center font-condensed text-[18vw] sm:text-[22vw] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.28)] lg:text-[13rem]">
         {tail}
       </p>
 
@@ -86,10 +86,10 @@ export default function FishShowcase({ products }) {
       <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-10">
         {/* Left: who this fish is. */}
         <div key={`text-${fish.id}`} aria-live="polite" className="relative order-2 lg:order-1">
-          <p className="showcase-rise font-condensed text-sm font-bold uppercase tracking-[0.2em] text-[#d6b26e]" style={{ animationDelay: '0ms' }}>
+          <p className="showcase-rise font-condensed text-xs font-bold sm:text-sm uppercase tracking-[0.2em] text-[#d6b26e]" style={{ animationDelay: '0ms' }}>
             ( {tail} · {lotNo(fish.lot)} )
           </p>
-          <h2 className="showcase-rise mt-1.5 font-condensed text-4xl [@media(max-height:600px)]:text-3xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
+          <h2 className="showcase-rise mt-1.5 font-condensed text-3xl [@media(max-height:600px)]:text-2xl sm:text-4xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
             <Link to={`/shop/${fish.slug}`} className="hover:underline">{fish.name}</Link>
           </h2>
           <dl className="showcase-rise mt-3 flex flex-wrap gap-1.5 text-xs lg:mt-5 lg:gap-2 lg:text-sm" style={{ animationDelay: '160ms' }}>
@@ -102,7 +102,7 @@ export default function FishShowcase({ products }) {
             ))}
           </dl>
           {fish.description && (
-            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-sm text-mute [@media(max-height:700px)]:text-xs lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description.split(/\n\s*\n/)[0]}</p>
+            <p className="showcase-rise mt-2.5 line-clamp-2 max-w-md text-[13px] text-mute sm:text-sm [@media(max-height:700px)]:text-xs lg:mt-4 lg:line-clamp-3 lg:text-base" style={{ animationDelay: '240ms' }}>{fish.description.split(/\n\s*\n/)[0]}</p>
           )}
           <div className="showcase-rise mt-3.5 flex flex-wrap items-center gap-2 lg:mt-6 lg:gap-3" style={{ animationDelay: '320ms' }}>
             <Link to={`/shop/${fish.slug}`} className="inline-flex items-center gap-2 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase lg:px-5 lg:py-2.5 lg:text-sm tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c]">
@@ -129,8 +129,8 @@ export default function FishShowcase({ products }) {
                     <button type="button" onClick={() => go(i, i > index ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
                       className="block w-full rounded-xl border border-glass/15 bg-shelf-2/70 p-1.5 text-left lg:rounded-2xl lg:p-2 backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60">
                       <span className="pointer-events-none block"><Jar product={p} /></span>
-                      <span className="mt-1.5 block px-0.5 text-[11px] font-semibold leading-tight text-tag sm:text-xs lg:mt-2 lg:truncate lg:px-1 lg:text-sm">{p.name}</span>
-                      <span className="mt-0.5 block px-0.5 font-condensed text-[10px] font-bold uppercase leading-tight tracking-wide text-[#d6b26e] lg:truncate lg:px-1 lg:text-xs lg:tracking-wider">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
+                      <span className="mt-1.5 block truncate px-0.5 text-[11px] font-semibold leading-tight text-tag sm:text-xs lg:mt-2 lg:px-1 lg:text-sm">{p.name}</span>
+                      <span className="mt-0.5 block truncate px-0.5 font-condensed text-[10px] font-bold uppercase leading-tight tracking-wide text-[#d6b26e] lg:px-1 lg:text-xs lg:tracking-wider">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
                     </button>
                   )}
                   {on && (
