@@ -28,7 +28,7 @@ function Section({ title, sub, action, children, id }) {
     <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-24">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-10 sm:gap-4">
         <div>
-          <h2 className="font-condensed text-[1.75rem] font-extrabold uppercase leading-none text-tag sm:text-5xl">{title}</h2>
+          <h2 className="font-condensed text-[1.375rem] font-extrabold uppercase leading-none text-tag sm:text-5xl">{title}</h2>
           {sub && <p className="mt-2 max-w-xl text-sm text-mute sm:mt-3 sm:text-base">{sub}</p>}
         </div>
         {action}
@@ -111,7 +111,7 @@ function ShowcaseCard({ product: p, delay = 0 }) {
     <article className="showcase-rise group relative flex h-full flex-col overflow-hidden rounded-xl border border-glass/10 bg-shelf-2/60 p-3 text-center transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/50" style={{ animationDelay: `${delay}ms` }}>
       <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[8.5rem]"><Jar product={p} /></Link>
       <p className="mt-2 font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6b26e]">{lotNo(p.lot)}</p>
-      <h3 className="mt-0.5 truncate font-condensed text-base font-extrabold uppercase leading-tight text-tag" title={p.name}>
+      <h3 className="mt-0.5 truncate font-condensed text-sm sm:text-base font-extrabold uppercase leading-tight text-tag" title={p.name}>
         <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
       </h3>
       {detail && <p className="mt-0.5 truncate text-xs text-mute">{detail}</p>}
@@ -151,7 +151,7 @@ function ShopByTail() {
             <Link to={`/shop?tail=${t.tail}`} className="group flex h-full items-center gap-3 px-2 py-2 hover:bg-shelf sm:gap-4 sm:py-3">
               <BettaArt art={SILHOUETTE} tail={t.tail} className="w-20 shrink-0 transition-transform duration-500 group-hover:scale-105 sm:w-24" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-condensed text-base font-extrabold uppercase text-tag sm:text-lg">{t.label}</span>
+                <span className="font-condensed text-sm font-extrabold uppercase text-tag sm:text-lg">{t.label}</span>
                 <span className="text-xs text-mute sm:text-sm">{t.note}</span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-mute transition-transform group-hover:translate-x-0.5 group-hover:text-tag" aria-hidden="true" />
@@ -171,12 +171,12 @@ function KitCard({ product: p }) {
       <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="block w-24 shrink-0"><Jar product={p} /></Link>
       <div className="min-w-0 flex-1">
         <p className="font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6b26e]">Starter kit · {lotNo(p.lot)}</p>
-        <h3 className="mt-0.5 truncate font-condensed text-lg font-extrabold uppercase leading-tight text-tag">
+        <h3 className="mt-0.5 truncate font-condensed text-base font-extrabold uppercase leading-tight text-tag">
           <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
         </h3>
         <p className="mt-0.5 text-xs"><StockLine stock={p.stock} /></p>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="font-condensed text-xl font-extrabold text-tag tabular">{peso(p.price)}</span>
+          <span className="font-condensed text-lg font-extrabold text-tag tabular">{peso(p.price)}</span>
           <button type="button" onClick={() => add(p)} disabled={!p.inStock}
             className="inline-flex items-center gap-1.5 rounded-full bg-bid px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-bid-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-mute">
             <ShoppingBag className="size-3.5" aria-hidden="true" />{p.inStock ? 'Add' : 'Sold out'}<span className="sr-only">: {p.name}</span>
@@ -235,13 +235,13 @@ function Shipping() {
             {data?.items.map((m) => (
               <tr key={m.id}>
                 <th scope="row" className="px-4 py-3 sm:px-5 sm:py-4">
-                  <span className="block font-condensed text-lg sm:text-2xl font-extrabold uppercase text-tag">{m.provider}</span>
+                  <span className="block font-condensed text-base sm:text-2xl font-extrabold uppercase text-tag">{m.provider}</span>
                   <span className="block text-xs font-normal sm:text-sm text-mute">{m.name}</span>
-                  <span className="mt-1 block text-sm font-normal text-glass sm:hidden">{m.etaText} · {m.coverage}</span>
+                  <span className="mt-1 block text-xs font-normal text-glass sm:hidden">{m.etaText} · {m.coverage}</span>
                 </th>
                 <td className="hidden px-5 py-4 text-glass sm:table-cell">{m.etaText}</td>
                 <td className="hidden px-5 py-4 text-glass sm:table-cell">{m.coverage}</td>
-                <td className="px-4 py-3 text-right font-condensed text-lg sm:px-5 sm:py-4 sm:text-2xl font-extrabold text-tag tabular">{peso(m.fee)}</td>
+                <td className="px-4 py-3 text-right font-condensed text-base sm:px-5 sm:py-4 sm:text-2xl font-extrabold text-tag tabular">{peso(m.fee)}</td>
               </tr>
             ))}
           </tbody>
@@ -266,7 +266,7 @@ function Testimonials() {
         {data.items.map((t) => (
           <figure key={t.id} className="border-t border-line pt-6">
             {t.rating && <p className="mb-3"><Stars value={t.rating} label={`${t.rating} out of 5`} /></p>}
-            <blockquote className="text-base leading-snug sm:text-xl text-tag">“{t.quote}”</blockquote>
+            <blockquote className="text-sm leading-snug sm:text-xl text-tag">“{t.quote}”</blockquote>
             <figcaption className="mt-4 text-sm text-mute">
               {t.productSlug ? <Link to={`/shop/${t.productSlug}`} className="font-semibold text-glass hover:underline">{t.role}</Link> : <span className="font-semibold text-glass">{t.role}</span>} · {t.name}
             </figcaption>

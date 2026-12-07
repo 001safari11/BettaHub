@@ -61,7 +61,7 @@ export default function FishShowcase({ products }) {
   const controls = (
     <div className="flex flex-col items-center justify-center gap-2 lg:gap-3">
       <div className="flex items-center gap-1.5 font-condensed text-sm font-bold tracking-widest text-mute tabular sm:gap-2 sm:text-base lg:gap-3">
-        <span>( <span className="text-lg text-[#d6b26e] sm:text-2xl">{pad(index + 1)}</span></span>
+        <span>( <span className="text-base text-[#d6b26e] sm:text-2xl">{pad(index + 1)}</span></span>
         <span className="relative h-0.5 w-8 overflow-hidden rounded-full bg-line sm:w-12 lg:w-28">
           <span key={`bar-${index}-${paused}`} className={`absolute inset-y-0 left-0 bg-[#d6b26e] ${paused ? 'w-full' : 'showcase-progress'}`} style={{ animationDuration: `${AUTOPLAY_MS}ms` }} />
         </span>
@@ -107,7 +107,7 @@ export default function FishShowcase({ products }) {
           <p className="showcase-rise font-condensed text-[10px] font-bold uppercase tracking-[0.15em] text-[#d6b26e] sm:text-sm sm:tracking-[0.2em]" style={{ animationDelay: '0ms' }}>
             ( {tail} · {lotNo(fish.lot)} )
           </p>
-          <h2 className="showcase-rise mt-1 font-condensed text-2xl [@media(max-height:600px)]:text-xl sm:mt-1.5 sm:text-4xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
+          <h2 className="showcase-rise mt-1 font-condensed text-xl [@media(max-height:600px)]:text-lg sm:mt-1.5 sm:text-4xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
             <Link to={`/shop/${fish.slug}`} className="hover:underline">{fish.name}</Link>
           </h2>
           <dl className="showcase-rise mt-2 flex flex-wrap gap-1 text-[10px] sm:mt-3 sm:gap-1.5 sm:text-xs lg:mt-5 lg:gap-2 lg:text-sm" style={{ animationDelay: '160ms' }}>

@@ -17,8 +17,8 @@ const COLUMNS = [
 export default function Footer() {
   const { data: info } = useApi('/store-info');
   return (
-    <footer className="mt-24 border-t border-line bg-shelf">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <footer className="mt-16 border-t border-line bg-shelf sm:mt-24">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 text-sm sm:py-14 sm:px-6 sm:text-base md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <Wordmark />
           <p className="mt-3 max-w-xs text-mute">{info?.tagline || 'Live bettas and the supplies to keep them, shipped across the Philippines.'}</p>
