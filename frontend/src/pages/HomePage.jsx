@@ -144,13 +144,17 @@ function ShopByTail() {
   if (!tails.length) return null;
   return (
     <Section title="Shop by tail" sub="Collectors know the shape they want. Start there.">
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+      {/* Phones: a list, picture on the left; tablets and up: tiles. */}
+      <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
         {tails.map((t) => (
           <li key={t.tail} className="bg-ink">
-            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full flex-col p-3 hover:bg-shelf sm:p-5">
-              <BettaArt art={SILHOUETTE} tail={t.tail} className="mx-auto w-full max-w-48 transition-transform duration-500 group-hover:scale-105" />
-              <span className="mt-2 font-condensed text-lg sm:mt-3 sm:text-2xl font-extrabold uppercase text-tag">{t.label}</span>
-              <span className="text-xs text-mute sm:text-sm">{t.note}</span>
+            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full items-center gap-3 px-3 py-2 hover:bg-shelf sm:flex-col sm:items-stretch sm:gap-0 sm:p-5">
+              <BettaArt art={SILHOUETTE} tail={t.tail} className="w-20 shrink-0 transition-transform duration-500 group-hover:scale-105 sm:mx-auto sm:w-full sm:max-w-48" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-condensed text-base font-extrabold uppercase text-tag sm:mt-3 sm:text-2xl">{t.label}</span>
+                <span className="text-xs text-mute sm:text-sm">{t.note}</span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-mute sm:hidden" aria-hidden="true" />
             </Link>
           </li>
         ))}
