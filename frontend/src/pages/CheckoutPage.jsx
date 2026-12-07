@@ -6,7 +6,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useQuote } from '../lib/useQuote.js';
 import { api, errorMessage } from '../lib/api.js';
 import OrderSummary from '../components/OrderSummary.jsx';
-import { btn, ErrorBlock, Field, PageTitle } from '../components/ui.jsx';
+import { btn, ErrorBlock, Field, PageTitle, StepTitle, stepPanel } from '../components/ui.jsx';
 import { CHECKOUT_KEY, loadCheckout } from './CartPage.jsx';
 import { useApi } from '../lib/useApi.js';
 import { ADDRESS_FIELDS, addressOnly, validateAddress } from '../lib/address.js';
@@ -114,12 +114,8 @@ export default function CheckoutPage() {
   const isAdmin = user?.role === 'admin';
   // A picked saved address shows as a short card; the fields open for a new address, an edit, or a mistake to fix.
   const showFields = !pickedId || ADDRESS_FIELDS.some(([k]) => errors[k]);
-  const step = (n, title) => (
-    <legend className="mb-4 flex items-center gap-2.5 font-condensed text-lg font-extrabold uppercase text-tag sm:text-xl">
-      <span className="flex size-6 items-center justify-center rounded-full bg-[#d6b26e] font-sans text-xs font-bold text-tag-ink">{n}</span>{title}
-    </legend>
-  );
-  const panel = 'rounded-2xl border border-line bg-shelf-2/40 p-4 sm:p-6';
+  const step = (n, title) => <StepTitle n={n} as="legend">{title}</StepTitle>;
+  const panel = stepPanel;
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <PageTitle sub="Where to send your fish, and how you'll pay.">Checkout</PageTitle>

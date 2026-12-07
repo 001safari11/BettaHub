@@ -120,3 +120,15 @@ export function Stars({ value, label }) {
     </span>
   );
 }
+
+/** A numbered step heading (cart, checkout); a legend inside a fieldset, a heading elsewhere. */
+export function StepTitle({ n, as: Tag = 'h2', children }) {
+  return (
+    <Tag className="mb-4 flex items-center gap-2.5 font-condensed text-lg font-extrabold uppercase text-tag sm:text-xl">
+      <span className="flex size-6 items-center justify-center rounded-full bg-[#d6b26e] font-sans text-xs font-bold text-tag-ink">{n}</span>{children}
+    </Tag>
+  );
+}
+
+/** The panel each step sits in. */
+export const stepPanel = 'rounded-2xl border border-line bg-shelf-2/40 p-4 sm:p-6';

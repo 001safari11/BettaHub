@@ -8,7 +8,7 @@ import BettaArt from '../components/art/BettaArt.jsx';
 import SupplyArt from '../components/art/SupplyArt.jsx';
 import OrderSummary from '../components/OrderSummary.jsx';
 import ShippingChoice from '../components/ShippingChoice.jsx';
-import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle, QuantityStepper } from '../components/ui.jsx';
+import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle, QuantityStepper, StepTitle, stepPanel } from '../components/ui.jsx';
 
 export const CHECKOUT_KEY = 'bettahub.checkout';
 export const loadCheckout = () => {
@@ -43,28 +43,30 @@ export default function CartPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <PageTitle>Your cart</PageTitle>
       {error && <div className="mb-6"><ErrorBlock message={error} /></div>}
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
-        <div className="space-y-10">
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
+        <div className="space-y-4 sm:space-y-6">
+          <section className={stepPanel} aria-label="Items">
+          <StepTitle n={1}>Your items</StepTitle>
           {!quote && loading && <LoadingBlock label="Pricing your cart" />}
           {quote && (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-line">
               {quote.lines.map((l) => {
                 const issue = issueFor(l.productId);
                 return (
-                  <li key={l.productId} className="flex gap-4 rounded-2xl border border-glass/15 bg-shelf-2/60 p-3 backdrop-blur sm:gap-5 sm:p-4">
-                    <Link to={`/shop/${l.slug}`} className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-glass/15 bg-black sm:size-24 ${l.photo ? '' : 'p-2'}`} tabIndex={-1} aria-hidden="true">
+                  <li key={l.productId} className="flex gap-3 py-3 first:pt-0 last:pb-0 sm:gap-4">
+                    <Link to={`/shop/${l.slug}`} className={`flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-glass/15 bg-black sm:size-20 ${l.photo ? '' : 'p-2'}`} tabIndex={-1} aria-hidden="true">
                       {l.photo ? <img src={l.photo} alt="" className="size-full object-cover" /> : l.art ? <BettaArt art={l.art} /> : <SupplyArt icon={l.supply?.icon} className="text-glass/80" />}
                     </Link>
                     <div className="flex flex-1 flex-col gap-2">
                       <div className="flex flex-wrap justify-between gap-2">
                         <div>
-                          <Link to={`/shop/${l.slug}`} className="text-base font-bold text-tag sm:text-lg hover:underline">{l.name}</Link>
-                          <p className="text-sm text-mute"><span className="font-condensed font-bold tracking-wider text-[#d6b26e]">{l.sku}</span> · {peso(l.unitPrice)} each</p>
+                          <Link to={`/shop/${l.slug}`} className="text-sm font-bold text-tag sm:text-base hover:underline">{l.name}</Link>
+                          <p className="text-xs text-mute"><span className="font-condensed font-bold tracking-wider text-[#d6b26e]">{l.sku}</span> · {peso(l.unitPrice)} each</p>
                         </div>
-                        <p className="font-condensed text-xl font-extrabold text-tag tabular sm:text-2xl">{peso(l.lineTotal)}</p>
+                        <p className="font-condensed text-lg font-extrabold text-tag tabular sm:text-xl">{peso(l.lineTotal)}</p>
                       </div>
                       {issue && <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-bid-text"><AlertTriangle className="size-4" aria-hidden="true" />{issue.message}</p>}
                       <div className="flex items-center gap-4 text-tag">
@@ -79,14 +81,17 @@ export default function CartPage() {
                 );
               })}
               {quote.issues.filter((i) => i.code === 'UNAVAILABLE').map((i) => (
-                <li key={i.productId} className="flex items-center justify-between rounded-2xl border border-line p-4 text-mute">
+                <li key={i.productId} className="flex items-center justify-between py-3 text-sm text-mute">
                   <span>An item in your cart is no longer sold.</span>
                   <button type="button" className={btn.ghost} onClick={() => remove(i.productId)}>Remove it</button>
                 </li>
               ))}
             </ul>
           )}
-          <ShippingChoice value={shippingMethodId} onChange={setShipping} />
+          </section>
+          <div className={stepPanel}>
+            <ShippingChoice value={shippingMethodId} onChange={setShipping} legend={<StepTitle n={2} as="legend">Courier</StepTitle>} />
+          </div>
         </div>
 
         <div className="lg:sticky lg:top-24">
