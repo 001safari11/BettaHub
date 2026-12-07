@@ -270,29 +270,12 @@ function Testimonials() {
   );
 }
 
-function SignupCta() {
-  const { user } = useAuth();
-  if (user) return null;
-  return (
-    <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
-      <div className="flex flex-col items-start justify-between gap-6 border-y border-line py-12 md:flex-row md:items-center">
-        <div>
-          <h2 className="font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">Get first pick of new spawns.</h2>
-          <p className="mt-3 max-w-xl text-mute">An account saves your addresses, tracks your orders and lets you book pickup or a care consultation.</p>
-        </div>
-        <Link to="/signup" className={`${btn.tag} max-sm:px-4 max-sm:py-2 max-sm:text-sm`}>Create an account</Link>
-      </div>
-    </section>
-  );
-}
-
 export default function HomePage() {
   return (
     <>
       <Hero />
       <PromoBanner />
       <BestSellers />
-      <SignupCta />
       <ShopByTail />
       <Beginners />
       <Shipping />
