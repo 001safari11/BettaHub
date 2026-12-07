@@ -41,14 +41,14 @@ function SocialLogin({ next }) {
   return (
     <div className="mb-6 space-y-3">
       {problem && <ErrorBlock message={problem} />}
-      {ready.google && (
-        <a href={href('google')} className={`flex w-full items-center justify-center gap-2.5 rounded-tag bg-white px-4 py-3 font-semibold text-[#1f1f1f] hover:bg-[#f1f3f4] ${focus}`}>
-          <GoogleMark />Continue with Google
-        </a>
-      )}
       {ready.facebook && (
         <a href={href('facebook')} className={`flex w-full items-center justify-center gap-2 rounded-tag bg-[#1877F2] px-4 py-3 font-semibold text-white hover:bg-[#166fe5] ${focus}`}>
           <SocialIcon platform="facebook" className="size-5" />Continue with Facebook
+        </a>
+      )}
+      {ready.google && (
+        <a href={href('google')} className={`flex w-full items-center justify-center gap-2.5 rounded-tag bg-white px-4 py-3 font-semibold text-[#1f1f1f] hover:bg-[#f1f3f4] ${focus}`}>
+          <GoogleMark />Continue with Google
         </a>
       )}
       {(ready.google || ready.facebook) && (
