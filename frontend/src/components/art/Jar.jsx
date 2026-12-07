@@ -31,15 +31,15 @@ export default function Jar({ product, lit = false, className = '' }) {
       {/* The photographer's light: a cone from above and a pool on the shelf. */}
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ease-[var(--ease-out-expo)] ${lit ? 'opacity-100' : 'opacity-0'}`}>
         <div className="absolute inset-x-[-18%] top-[-14%] bottom-[4%]"
-          style={{ background: 'radial-gradient(ellipse 55% 60% at 50% 42%, rgb(232 240 243 / 0.34), rgb(221 231 234 / 0.1) 55%, transparent 75%)' }} />
+          style={{ background: 'radial-gradient(ellipse 55% 60% at 50% 42%, rgb(232 240 243 / 0.1), rgb(221 231 234 / 0.03) 55%, transparent 75%)' }} />
         <div className="absolute inset-x-[-12%] bottom-[-6%] h-[14%]"
-          style={{ background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgb(240 245 247 / 0.45), transparent 70%)' }} />
+          style={{ background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgb(240 245 247 / 0.14), transparent 70%)' }} />
       </div>
       {framed ? (
         // Fish sit in a frosted-glass frame that tilts toward the pointer (3D); the whole photo shows, centred and never
         // cropped. Fish photos are cut out from their black background, so the fish stands on the glass.
         <div onPointerMove={tilt} onPointerLeave={untilt}
-          className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_40px_-16px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.18)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-white/35 bg-[rgb(118_112_104/0.62)]' : 'border-white/15 bg-[rgb(62_59_56/0.62)]'}`}>
+          className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-[0_18px_32px_-18px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-[#d6b26e]/40 bg-[rgb(26_25_24/0.75)]' : 'border-white/10 bg-[rgb(20_20_20/0.6)]'}`}>
           {product.type !== 'fish' ? (
             // Supplies hold still: the whole photo, centred.
             <img src={product.photo} alt="" className="size-full object-contain object-center" />

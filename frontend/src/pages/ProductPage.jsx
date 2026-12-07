@@ -53,8 +53,8 @@ export default function ProductPage() {
           <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[12%] select-none text-center font-condensed text-[24vw] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.25)] lg:text-[9rem]">
             {tail}
           </p>
-          <div className="relative">
-            <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.35),transparent)] blur-2xl" />
+          <div className="relative mx-auto max-w-[20rem]">
+            <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.14),transparent)] blur-2xl" />
             <div className="relative z-10"><Jar product={{ ...p, photo: p.photos?.includes(shown) ? shown : p.photo }} lit /></div>
             <svg aria-hidden="true" viewBox="0 0 400 80" className="absolute -bottom-8 left-1/2 w-[140%] -translate-x-1/2">
               <ellipse cx="200" cy="40" rx="190" ry="26" fill="none" stroke="#d6b26e" strokeOpacity="0.35" strokeWidth="1" />

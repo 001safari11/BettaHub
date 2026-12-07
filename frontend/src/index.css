@@ -225,7 +225,7 @@
   transition: transform 900ms var(--ease-out-expo);
 }
 @media (min-width: 640px) { .showcase-track { --big: clamp(10rem, calc((100svh - 34rem) * 0.8), 17rem); --gap: 1rem; } }
-@media (min-width: 1024px) { .showcase-track { --big: clamp(12rem, calc((100svh - 18rem) * 0.8), 21rem); --sm: calc(var(--big) * 0.45); --gap: 1.25rem; } }
+@media (min-width: 1024px) { .showcase-track { --big: clamp(12rem, calc((100svh - 18rem) * 0.6), 16rem); --sm: calc(var(--big) * 0.45); --gap: 1.25rem; } }
 .showcase-slide {
   width: var(--sm);
   margin-right: var(--gap);

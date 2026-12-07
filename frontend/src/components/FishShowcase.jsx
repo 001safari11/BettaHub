@@ -122,7 +122,7 @@ export default function FishShowcase({ products }) {
               return (
                 <li key={p.id} aria-current={on || undefined}
                   className={`showcase-slide relative shrink-0 ${on ? 'showcase-slide-on' : ''} ${i < index ? 'opacity-0' : on ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}>
-                  {on && <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.35),transparent)] blur-2xl" />}
+                  {on && <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.14),transparent)] blur-2xl" />}
                   {on ? (
                     <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit /></Link>
                   ) : (
