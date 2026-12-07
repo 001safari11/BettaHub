@@ -60,14 +60,15 @@ function cutOut(url) {
   }
   return cache.get(url);
 }
+const made = new Map(); // finished cut-outs, so a newly mounted fish shows at once instead of a frame later
 
 /** The cut-out of a fish photo, or null while it is being made (about a frame per photo, once per page load). */
 export function useCutout(url) {
-  const [state, setState] = useState({ url: null, src: null });
+  const [state, setState] = useState(() => ({ url, src: made.get(url) ?? null }));
   useEffect(() => {
     let live = true;
-    if (url) cutOut(url).then((src) => live && setState({ url, src }));
+    if (url) cutOut(url).then((src) => { made.set(url, src); if (live) setState({ url, src }); });
     return () => { live = false; };
   }, [url]);
-  return state.url === url ? state.src : null;
+  return state.url === url ? state.src : (made.get(url) ?? null);
 }

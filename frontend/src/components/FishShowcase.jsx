@@ -21,22 +21,39 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('
  */
 export default function FishShowcase({ products }) {
   const n = products.length;
-  const [index, setIndex] = useState(0);
+  // An endless loop: the line holds every fish twice, so fish 1 already waits after fish 8. `pos` is the place in
+  // that doubled line; once it moves into the second copy, it jumps unseen (`snap`, no motion) to the same fish in the first.
+  const line = n > 1 ? [...products, ...products] : products;
+  const [pos, setPos] = useState(0);
+  const [snap, setSnap] = useState(false);
   const [dir, setDir] = useState(1);
   const [paused, setPaused] = useState(false);
   const [awardsOpen, setAwardsOpen] = useState(false);
+  const index = pos % n;
   const fish = products[index];
   const tail = TAIL_LABEL[fish.fish?.tail] ?? fish.fish?.tail ?? 'Betta';
 
-  const go = (i, d) => { setDir(d); setIndex(((i % n) + n) % n); };
-  const next = () => go(index + 1, 1);
-  const prev = () => go(index - 1, -1);
+  const go = (p, d) => { setDir(d); setSnap(false); setPos(p); };
+  const next = () => n > 1 && go(pos + 1, 1);
+  const prev = () => {
+    if (n < 2) return;
+    if (pos > 0) { go(pos - 1, -1); return; }
+    // Before fish 1: jump unseen to its copy, then step back to fish 8 with the usual motion.
+    setSnap(true); setPos(n);
+    requestAnimationFrame(() => requestAnimationFrame(() => go(n - 1, -1)));
+  };
+
+  useEffect(() => {
+    if (pos < n) return undefined;
+    const t = setTimeout(() => { setSnap(true); setPos(pos - n); }, 950); // after the 900 ms slide
+    return () => clearTimeout(t);
+  }, [pos, n]);
 
   useEffect(() => {
     if (paused || awardsOpen || n < 2 || reducedMotion()) return undefined;
-    const t = setTimeout(() => go(index + 1, 1), AUTOPLAY_MS);
+    const t = setTimeout(() => go(pos + 1, 1), AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [index, paused, awardsOpen, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pos, paused, awardsOpen, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const slide = { '--dir': dir };
 
@@ -116,17 +133,17 @@ export default function FishShowcase({ products }) {
             large and lit on its ring; the rest wait in smaller frames after it. */}
         <div className="relative order-1 -mx-4 overflow-hidden px-4 pb-7 pt-1 sm:-mx-6 sm:px-6 lg:order-2 lg:mx-0 lg:px-0"
           style={{ maskImage: 'linear-gradient(to right, #000 85%, transparent)' }}>
-          <ol className="showcase-track flex items-center" style={{ '--i': index }}>
-            {products.map((p, i) => {
-              const on = i === index;
+          <ol className={`showcase-track flex items-center ${snap ? 'showcase-snap' : ''}`} style={{ '--i': pos }}>
+            {line.map((p, i) => {
+              const on = i === pos;
               return (
-                <li key={p.id} aria-current={on || undefined}
-                  className={`showcase-slide relative shrink-0 ${on ? 'showcase-slide-on' : ''} ${i < index ? 'opacity-0' : on ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}>
+                <li key={`${p.id}-${i}`} aria-current={on || undefined}
+                  className={`showcase-slide relative shrink-0 ${on ? 'showcase-slide-on' : ''} ${i < pos ? 'opacity-0' : on ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}>
                   {on && <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.14),transparent)] blur-2xl" />}
                   {on ? (
                     <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit /></Link>
                   ) : (
-                    <button type="button" onClick={() => go(i, i > index ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
+                    <button type="button" onClick={() => go(i, i > pos ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
                       className="block w-full rounded-xl border border-glass/15 bg-shelf-2/70 p-1.5 text-left lg:rounded-2xl lg:p-2 backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60">
                       <span className="pointer-events-none block"><Jar product={p} /></span>
                       <span className="mt-1.5 block truncate px-0.5 text-[11px] font-semibold leading-tight text-tag sm:text-xs lg:mt-2 lg:px-1 lg:text-sm">{p.name}</span>

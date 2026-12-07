@@ -232,6 +232,8 @@
   transition: width 900ms var(--ease-out-expo), opacity 700ms ease;
 }
 .showcase-slide-on { width: var(--big); }
+/* The unseen jump between the two copies of the line: no motion, so nothing appears to move. */
+.showcase-snap, .showcase-snap .showcase-slide { transition: none !important; }
 .showcase-fish { animation: showcase-fish 900ms var(--ease-out-expo) both; }
 .showcase-word { animation: showcase-word 1100ms var(--ease-out-expo) both; }
 .showcase-rise { animation: showcase-rise 700ms var(--ease-out-expo) both; }
