@@ -14,7 +14,7 @@ function RefundsAndReviews() {
   return (
     <div className="mt-14 grid gap-12 lg:grid-cols-2">
       <section aria-labelledby="refunds-title">
-        <h2 id="refunds-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Refund requests</h2>
+        <h2 id="refunds-title" className="font-condensed text-2xl font-extrabold uppercase text-tag sm:text-3xl">Refund requests</h2>
         {refunds.error && <ErrorBlock message={refunds.error} onRetry={refunds.reload} />}
         {refunds.data?.items.length === 0 && <p className="mt-3 text-mute">None. To request one, open a delivered order.</p>}
         <ul className="mt-4 divide-y divide-line border-y border-line empty:hidden">
@@ -29,7 +29,7 @@ function RefundsAndReviews() {
         </ul>
       </section>
       <section aria-labelledby="reviews-title">
-        <h2 id="reviews-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Your reviews</h2>
+        <h2 id="reviews-title" className="font-condensed text-2xl font-extrabold uppercase text-tag sm:text-3xl">Your reviews</h2>
         {reviews.error && <ErrorBlock message={reviews.error} onRetry={reviews.reload} />}
         {reviews.data && (
           <>
@@ -59,7 +59,7 @@ function Payments() {
   const { data, loading, error, reload } = useApi('/account/payments');
   return (
     <section className="mt-14" aria-labelledby="payments-title">
-      <h2 id="payments-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Payments</h2>
+      <h2 id="payments-title" className="font-condensed text-2xl font-extrabold uppercase text-tag sm:text-3xl">Payments</h2>
       <div className="mt-5">
         {loading && <LoadingBlock label="Loading payments" />}
         {error && <ErrorBlock message={error} onRetry={reload} />}
@@ -102,7 +102,7 @@ export default function AccountPage() {
       <button type="button" className={btn.ghost} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
 
       <section className="mt-12" aria-labelledby="orders-title">
-        <h2 id="orders-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Your orders</h2>
+        <h2 id="orders-title" className="font-condensed text-2xl font-extrabold uppercase text-tag sm:text-3xl">Your orders</h2>
         <div className="mt-5">
           {loading && <LoadingBlock label="Loading orders" />}
           {error && <ErrorBlock message={error} onRetry={reload} />}
@@ -134,7 +134,7 @@ export default function AccountPage() {
 
       <section className="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-line py-6" aria-labelledby="visit-title">
         <div>
-          <h2 id="visit-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Appointments</h2>
+          <h2 id="visit-title" className="font-condensed text-2xl font-extrabold uppercase text-tag sm:text-3xl">Appointments</h2>
           <p className="text-mute">Book order pickup or a care consultation, and manage your bookings.</p>
         </div>
         <Link to="/appointments" className={btn.tag}>Your appointments</Link>

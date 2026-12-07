@@ -30,7 +30,7 @@ export default function SlotPicker({ type, value, onChange }) {
                 className={`flex w-16 shrink-0 flex-col items-center rounded-tag border py-2 text-center transition-colors disabled:cursor-not-allowed ${
                   selected === d.date ? 'border-tag bg-tag text-tag-ink' : bookable ? 'border-line text-tag hover:border-glass/50' : 'border-line/50 text-mute/60'}`}>
                 <span className="text-xs font-semibold uppercase">{weekday}</span>
-                <span className="font-condensed text-2xl font-extrabold leading-tight tabular">{day}</span>
+                <span className="font-condensed text-xl font-extrabold leading-tight tabular sm:text-2xl">{day}</span>
                 <span className="text-xs">{month}</span>
                 <span className="sr-only">{bookable ? `, ${d.available} times open` : `, ${REASON[d.closedReason ?? d.unavailableReason]}`}</span>
                 {!bookable && <span aria-hidden="true" className="mt-0.5 text-[10px]">{REASON[d.closedReason ?? d.unavailableReason]}</span>}

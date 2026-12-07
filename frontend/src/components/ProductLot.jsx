@@ -22,12 +22,12 @@ export default function ProductLot({ product: p, headingLevel = 3 }) {
         <span className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</span>
         <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">{p.sku}</span>
       </div>
-      <H className="relative mt-1 font-condensed text-xl font-extrabold uppercase leading-tight text-tag sm:text-2xl">
+      <H className="relative mt-1 font-condensed text-base font-extrabold uppercase leading-tight text-tag sm:text-2xl">
         <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
       </H>
       {details && <p className="relative mt-1 line-clamp-2 text-sm text-mute">{details}</p>}
       <div className="relative mt-auto flex items-end justify-between gap-3 pt-3">
-        <span className="font-condensed text-3xl font-extrabold text-tag tabular">{peso(p.price)}</span>
+        <span className="font-condensed text-xl font-extrabold text-tag tabular sm:text-3xl">{peso(p.price)}</span>
         <span className="text-sm"><StockLine stock={p.stock} /></span>
       </div>
       <button type="button" onClick={() => add(p)} disabled={!p.inStock}

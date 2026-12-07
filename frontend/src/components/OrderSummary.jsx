@@ -19,7 +19,7 @@ export default function OrderSummary({ quote, loading, children }) {
           </div>
           <div className="flex items-end justify-between border-t border-line pt-3">
             <dt className="font-bold text-tag">Total</dt>
-            <dd className="font-condensed text-4xl font-extrabold text-[#d6b26e]">{peso(quote.total)}</dd>
+            <dd className="font-condensed text-2xl font-extrabold text-[#d6b26e] sm:text-4xl">{peso(quote.total)}</dd>
           </div>
         </dl>
       )}

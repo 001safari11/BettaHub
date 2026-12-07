@@ -81,7 +81,7 @@ export default function ProductPage() {
 
         <div>
           <p className="font-condensed text-sm font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {tail} · {lotNo(p.lot)} · {p.sku} )</p>
-          <h1 className="mt-2 font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl">{p.name}</h1>
+          <h1 className="mt-2 font-condensed text-3xl font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl">{p.name}</h1>
           <div className="mt-3 flex items-center gap-3 text-mute">
             {p.rating.count > 0
               ? <><Stars value={p.rating.average} label={`Rated ${p.rating.average} out of 5`} /><span className="tabular">{p.rating.average} · {p.rating.count} {p.rating.count === 1 ? 'review' : 'reviews'}</span></>
@@ -99,13 +99,13 @@ export default function ProductPage() {
           {/* Price and buying, on a glass card in the showcase style. The red button stays the one buy action. */}
           <div className="mt-6 rounded-2xl border border-[#d6b26e]/30 bg-gradient-to-br from-[#d6b26e]/10 via-shelf-2/70 to-shelf-2/70 p-5 backdrop-blur sm:p-6">
             <div className="flex items-end justify-between gap-4">
-              <span className="font-condensed text-5xl font-extrabold text-tag tabular">{peso(p.price)}</span>
+              <span className="font-condensed text-3xl font-extrabold text-tag tabular sm:text-5xl">{peso(p.price)}</span>
               <StockLine stock={p.stock} />
             </div>
             {p.inStock && (
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <QuantityStepper value={qty} max={p.stock} onChange={setQty} label="Quantity" />
-                <button type="button" onClick={() => add(p, qty)} className={`${btn.bid} flex-1 rounded-full py-3.5 text-lg`}>
+                <button type="button" onClick={() => add(p, qty)} className={`${btn.bid} flex-1 rounded-full py-3 text-base sm:py-3.5 sm:text-lg`}>
                   <ShoppingBag className="size-5" aria-hidden="true" />Add to cart
                 </button>
               </div>
@@ -123,7 +123,7 @@ export default function ProductPage() {
 
       <section className="mt-20" aria-labelledby="reviews-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="reviews-title" className="font-condensed text-4xl font-extrabold uppercase text-tag">Reviews</h2>
+          <h2 id="reviews-title" className="font-condensed text-2xl sm:text-4xl font-extrabold uppercase text-tag">Reviews</h2>
           {reviews.some((r) => r.sample) && <SampleNote>Reviews marked "Sample" are placeholders</SampleNote>}
         </div>
         <ReviewForm product={p} onPosted={reload} />
@@ -143,7 +143,7 @@ export default function ProductPage() {
 
       {related.length > 0 && (
         <section className="mt-20" aria-labelledby="related-title">
-          <h2 id="related-title" className="mb-10 font-condensed text-4xl font-extrabold uppercase text-tag">Same shelf</h2>
+          <h2 id="related-title" className="mb-6 font-condensed text-2xl sm:mb-10 sm:text-4xl font-extrabold uppercase text-tag">Same shelf</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {related.map((r) => <ProductLot key={r.id} product={r} />)}
           </div>
@@ -176,7 +176,7 @@ function Description({ text }) {
             </dl>
           );
         }
-        return <p key={i} className="text-lg leading-relaxed text-glass">{lines.join(' ')}</p>;
+        return <p key={i} className="text-[15px] leading-relaxed sm:text-lg text-glass">{lines.join(' ')}</p>;
       })}
     </div>
   );

@@ -45,8 +45,8 @@ function Booking({ settings, onBooked }) {
     const a = state.done;
     return (
       <div role="status" className="rounded-2xl border border-[#d6b26e]/35 bg-gradient-to-br from-[#d6b26e]/12 via-shelf-2/80 to-shelf-2/80 p-6 text-tag backdrop-blur">
-        <p className="flex items-center gap-2 font-condensed text-2xl font-extrabold uppercase"><CalendarCheck className="size-6 text-[#d6b26e]" aria-hidden="true" />Request sent · {a.number}</p>
-        <p className="mt-2 text-lg">{a.label} on <strong>{shopDateLong(a.startsAt)}</strong> at <strong>{shopTime(a.startsAt)}</strong>.</p>
+        <p className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase sm:text-2xl"><CalendarCheck className="size-6 text-[#d6b26e]" aria-hidden="true" />Request sent · {a.number}</p>
+        <p className="mt-2 text-base sm:text-lg">{a.label} on <strong>{shopDateLong(a.startsAt)}</strong> at <strong>{shopTime(a.startsAt)}</strong>.</p>
         <p className="mt-1 text-mute">We'll confirm it soon. You'll see the status below.</p>
         <button type="button" className="mt-4 font-semibold text-[#d6b26e] underline" onClick={() => setState({ ...state, done: null })}>Book another</button>
       </div>
@@ -56,7 +56,7 @@ function Booking({ settings, onBooked }) {
   return (
     <form onSubmit={submit} noValidate className="space-y-7">
       <fieldset>
-        <legend className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">What for?</legend>
+        <legend className="mb-3 font-condensed text-lg sm:text-xl font-extrabold uppercase text-tag">What for?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {Object.entries(settings.types).map(([key, t]) => {
             const Icon = TYPE_ICON[key];
@@ -124,11 +124,11 @@ function MyAppointment({ a, settings, onChange }) {
   return (
     <li className="rounded-tag border border-line p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="font-condensed text-2xl font-extrabold text-tag tabular">{a.number}</p>
+        <p className="font-condensed text-xl font-extrabold text-tag tabular sm:text-2xl">{a.number}</p>
         <StatusPill status={a.status} />
         <p className="text-mute">{a.label}{a.orderNumber && ` · ${a.orderNumber}`}</p>
       </div>
-      <p className="mt-2 text-lg text-tag">{shopDateLong(a.startsAt)}, {shopTime(a.startsAt)}–{shopTime(a.endsAt)}</p>
+      <p className="mt-2 text-base text-tag sm:text-lg">{shopDateLong(a.startsAt)}, {shopTime(a.startsAt)}–{shopTime(a.endsAt)}</p>
       {a.adminNote && <p className="mt-1 text-sm text-glass">Note from the shop: {a.adminNote}</p>}
       {state.error && <div className="mt-3"><ErrorBlock message={state.error} /></div>}
       {changeable && !mode && (
@@ -175,7 +175,7 @@ export default function AppointmentsPage() {
       <Booking settings={settings.data} onBooked={mine.reload} />
       {user?.role === 'customer' && (
         <section className="mt-16" aria-labelledby="mine-title">
-          <h2 id="mine-title" className="font-condensed text-3xl font-extrabold uppercase text-tag">Your appointments</h2>
+          <h2 id="mine-title" className="font-condensed text-2xl sm:text-3xl font-extrabold uppercase text-tag">Your appointments</h2>
           <div className="mt-5">
             {mine.loading && <LoadingBlock />}
             {mine.error && <ErrorBlock message={mine.error} onRetry={mine.reload} />}

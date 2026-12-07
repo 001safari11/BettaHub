@@ -106,7 +106,7 @@ export default function OrderPage() {
       )}
 
       <header className="mt-8 flex flex-wrap items-center gap-3">
-        <h1 className="font-condensed text-5xl font-extrabold uppercase text-tag tabular">{o.number}</h1>
+        <h1 className="font-condensed text-3xl font-extrabold uppercase text-tag tabular sm:text-5xl">{o.number}</h1>
         <StatusBadge status={o.status} />
         <StatusBadge status={o.paymentStatus} />
         <p className="w-full text-mute">Placed {dateShort(o.createdAt)}</p>
@@ -129,7 +129,7 @@ export default function OrderPage() {
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{peso(o.subtotal)}</dd></div>
             {o.discount > 0 && <div className="flex justify-between"><dt>Discount{o.promoCode && ` (${o.promoCode})`}</dt><dd>−{peso(o.discount)}</dd></div>}
             <div className="flex justify-between"><dt>Shipping</dt><dd>{peso(o.shippingFee)}</dd></div>
-            <div className="flex items-end justify-between border-t border-line pt-3 text-tag"><dt className="font-bold">Total</dt><dd className="font-condensed text-3xl font-extrabold">{peso(o.total)}</dd></div>
+            <div className="flex items-end justify-between border-t border-line pt-3 text-tag"><dt className="font-bold">Total</dt><dd className="font-condensed text-2xl sm:text-3xl font-extrabold">{peso(o.total)}</dd></div>
           </dl>
         </section>
 

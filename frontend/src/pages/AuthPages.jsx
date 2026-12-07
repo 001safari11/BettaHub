@@ -60,7 +60,7 @@ function AuthShell({ title, sub, eyebrow, children, footer, aside }) {
   const form = (
     <div className="mx-auto w-full max-w-md">
       {eyebrow && <p className="mb-4 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-mute">{eyebrow}</p>}
-      <h1 className="font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag">{title}</h1>
+      <h1 className="font-condensed text-3xl font-extrabold uppercase leading-[0.92] text-tag sm:text-5xl">{title}</h1>
       {sub && <p className="mt-3 text-mute">{sub}</p>}
       <div className="mt-8">{children}</div>
       {footer && <p className="mt-8 border-t border-line pt-6 text-mute">{footer}</p>}
@@ -94,7 +94,7 @@ function TrustPanel() {
     <aside aria-label="Why buyers trust BettaHub" className="relative flex flex-col border-t border-line bg-shelf px-6 py-12 sm:px-12 lg:order-1 lg:border-r lg:border-t-0 lg:py-16" style={STUDIO_LIGHT}>
       <BettaArt art={{ body: '#c0392b', fin: '#2f5fd0', edge: '#1b2a4a' }} tail="halfmoon" className="mx-auto w-56 drop-shadow-[0_0_40px_rgb(221_231_234_/_0.15)]" />
       <p className="mt-8 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-mute">Why buyers come back</p>
-      <h2 className="mt-3 font-condensed text-4xl font-extrabold uppercase leading-none text-tag">Bred with care.<br />Shipped with a guarantee.</h2>
+      <h2 className="mt-3 font-condensed text-2xl sm:text-4xl font-extrabold uppercase leading-none text-tag">Bred with care.<br />Shipped with a guarantee.</h2>
       <ul className="mt-10 grid gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-2">
         {PROMISES.map(([Icon, title, text]) => (
           <li key={title} className="bg-shelf p-5">
@@ -107,7 +107,7 @@ function TrustPanel() {
       {review && (
         <figure className="mt-10">
           <Stars value={review.rating} label={`${review.rating} out of 5`} />
-          <blockquote className="mt-3 text-xl leading-snug text-tag">“{review.quote}”</blockquote>
+          <blockquote className="mt-3 text-base leading-snug sm:text-xl text-tag">“{review.quote}”</blockquote>
           <figcaption className="mt-3 text-sm text-mute">{review.name} · {review.role} · Verified buyer</figcaption>
         </figure>
       )}

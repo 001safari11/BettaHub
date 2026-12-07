@@ -61,10 +61,10 @@ export default function CartPage() {
                     <div className="flex flex-1 flex-col gap-2">
                       <div className="flex flex-wrap justify-between gap-2">
                         <div>
-                          <Link to={`/shop/${l.slug}`} className="text-lg font-bold text-tag hover:underline">{l.name}</Link>
+                          <Link to={`/shop/${l.slug}`} className="text-base font-bold text-tag sm:text-lg hover:underline">{l.name}</Link>
                           <p className="text-sm text-mute"><span className="font-condensed font-bold tracking-wider text-[#d6b26e]">{l.sku}</span> · {peso(l.unitPrice)} each</p>
                         </div>
-                        <p className="font-condensed text-2xl font-extrabold text-tag tabular">{peso(l.lineTotal)}</p>
+                        <p className="font-condensed text-xl font-extrabold text-tag tabular sm:text-2xl">{peso(l.lineTotal)}</p>
                       </div>
                       {issue && <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-bid-text"><AlertTriangle className="size-4" aria-hidden="true" />{issue.message}</p>}
                       <div className="flex items-center gap-4 text-tag">
@@ -103,7 +103,7 @@ export default function CartPage() {
                 {quote?.promo && <span className="text-ok">{quote.promo.description}</span>}
               </p>
             </form>
-            <button type="button" onClick={proceed} disabled={!quote?.canCheckout || loading} className={`${btn.bid} mt-4 w-full rounded-full py-3.5 text-lg`}>Go to checkout</button>
+            <button type="button" onClick={proceed} disabled={!quote?.canCheckout || loading} className={`${btn.bid} mt-4 w-full rounded-full py-3 text-base sm:py-3.5 sm:text-lg`}>Go to checkout</button>
             {quote && !quote.canCheckout && (
               <p className="mt-2 text-sm text-mute">{quote.issues.length > 0 ? 'Fix the items marked above to continue.' : !quote.shippingMethod ? 'Choose a delivery option to continue.' : ''}</p>
             )}

@@ -106,9 +106,9 @@ export function QuantityStepper({ value, max, onChange, label, size = 'md' }) {
 
 export function PageTitle({ children, sub }) {
   return (
-    <header className="mb-8 mt-10 sm:mt-14">
-      <h1 className="font-condensed text-5xl font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl">{children}</h1>
-      {sub && <p className="mt-3 max-w-2xl text-lg text-mute">{sub}</p>}
+    <header className="mb-6 mt-6 sm:mb-8 sm:mt-14">
+      <h1 className="font-condensed text-3xl font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl">{children}</h1>
+      {sub && <p className="mt-2 max-w-2xl text-sm text-mute sm:mt-3 sm:text-lg">{sub}</p>}
     </header>
   );
 }

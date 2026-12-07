@@ -7,7 +7,7 @@ import { btn, EmptyBlock, ErrorBlock, Field, LoadingBlock, PageTitle, SampleNote
 import { openChat } from '../lib/chat.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const prose = 'max-w-prose space-y-4 text-lg leading-relaxed text-glass [&_h2]:mt-10 [&_h2]:font-condensed [&_h2]:text-3xl [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:text-tag';
+const prose = 'max-w-prose space-y-4 text-[15px] leading-relaxed text-glass sm:text-lg [&_h2]:mt-8 sm:[&_h2]:mt-10 [&_h2]:font-condensed [&_h2]:text-xl sm:[&_h2]:text-3xl [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:text-tag';
 
 /** A reminder for the shop owner: shown only to admins, never to buyers. */
 function OwnerNote({ children }) {
@@ -77,7 +77,7 @@ export function ContactPage() {
       <div className="grid gap-14 lg:grid-cols-[1.2fr_1fr]">
         <ContactForm />
         <aside className="h-fit rounded-tag border border-line p-6">
-          <h2 className="flex items-center gap-2 font-condensed text-2xl font-extrabold uppercase text-tag"><MessageCircle className="size-5" aria-hidden="true" />Live chat</h2>
+          <h2 className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase text-tag sm:text-2xl"><MessageCircle className="size-5" aria-hidden="true" />Live chat</h2>
           <p className="mt-2 text-mute">Our assistant answers common questions about shipping, payment, pickups and refunds right away. For anything it cannot answer, send us a message with the form.</p>
           <button type="button" onClick={openChat} className={`${btn.ghost} mt-4`}>Start chat</button>
         </aside>
@@ -85,7 +85,7 @@ export function ContactPage() {
 
       <section id="faq" className="mt-20 scroll-mt-24" aria-labelledby="faq-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="faq-title" className="font-condensed text-4xl font-extrabold uppercase text-tag">Frequently asked</h2>
+          <h2 id="faq-title" className="font-condensed text-2xl sm:text-4xl font-extrabold uppercase text-tag">Frequently asked</h2>
           {isAdmin && faqs.data?.items.some((f) => f.sample) && <SampleNote>Only you see this: some answers are starter text. Edit them in Store & payments to confirm</SampleNote>}
         </div>
         {faqs.loading && <LoadingBlock />}
@@ -93,8 +93,8 @@ export function ContactPage() {
         <div className="mt-6 divide-y divide-line border-y border-line">
           {faqs.data?.items.map((f) => (
             <details key={f.id} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-tag">
-                {f.question}<span className="text-2xl text-mute transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-tag sm:text-lg">
+                {f.question}<span className="text-xl text-mute transition-transform group-open:rotate-45 sm:text-2xl" aria-hidden="true">+</span>
               </summary>
               <p className="mt-3 max-w-prose text-mute">{f.answer}</p>
             </details>
