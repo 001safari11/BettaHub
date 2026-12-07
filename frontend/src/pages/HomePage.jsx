@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Copy, Droplets, Fish, Home as HomeIcon, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Copy, Droplets, Fish, Home as HomeIcon, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { useCutout } from '../lib/cutout.js';
 import Jar from '../components/art/Jar.jsx';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { lotNo, peso, TAIL_LABEL } from '../lib/format.js';
 import FishShowcase from '../components/FishShowcase.jsx';
-import ProductLot from '../components/ProductLot.jsx';
+import { StockLine } from '../components/LotTag.jsx';
+import { useCart } from '../context/CartContext.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
 import { btn, ErrorBlock, LoadingBlock, SampleNote, Stars } from '../components/ui.jsx';
 
@@ -158,6 +159,30 @@ function ShopByTail() {
   );
 }
 
+/** The starter kit as a small side card: the jar on the left, name, price and a compact Add to cart on the right. */
+function KitCard({ product: p }) {
+  const { add } = useCart();
+  return (
+    <article className="relative mx-auto flex w-full max-w-sm items-center gap-4 rounded-2xl border border-[#d6b26e]/25 bg-shelf-2/60 p-3 transition-colors hover:border-[#d6b26e]/50">
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="block w-24 shrink-0"><Jar product={p} /></Link>
+      <div className="min-w-0 flex-1">
+        <p className="font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6b26e]">Starter kit · {lotNo(p.lot)}</p>
+        <h3 className="mt-0.5 truncate font-condensed text-lg font-extrabold uppercase leading-tight text-tag">
+          <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
+        </h3>
+        <p className="mt-0.5 text-xs"><StockLine stock={p.stock} /></p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="font-condensed text-xl font-extrabold text-tag tabular">{peso(p.price)}</span>
+          <button type="button" onClick={() => add(p)} disabled={!p.inStock}
+            className="inline-flex items-center gap-1.5 rounded-full bg-bid px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-bid-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-mute">
+            <ShoppingBag className="size-3.5" aria-hidden="true" />{p.inStock ? 'Add' : 'Sold out'}<span className="sr-only">: {p.name}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function Beginners() {
   const kit = useApi('/products/starter-tank-kit-5l');
   const hasKit = Boolean(kit.data); // the kit is a demo lot; the shop may not sell one
@@ -183,7 +208,7 @@ function Beginners() {
           </ul>
           <p className="mt-6 text-mute">Not sure what you need? <Link to="/contact" className={btn.link}>Ask for a care consultation</Link>.</p>
         </div>
-        {hasKit && <div className="mx-auto w-full max-w-xs"><ProductLot product={kit.data.product} /></div>}
+        {hasKit && <KitCard product={kit.data.product} />}
       </div>
     </Section>
   );
