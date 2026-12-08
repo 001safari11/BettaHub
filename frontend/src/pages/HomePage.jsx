@@ -17,7 +17,7 @@ const TAILS = [
   { tail: 'plakat', label: 'Plakat', note: 'Short fins, fast and hardy', photo: '/fish/plakat.jpg' },
   { tail: 'crowntail', label: 'Crowntail', note: 'Spiky rays fan out like a crown · 6–7.5 cm', photo: '/fish/crowntail.jpg' },
   { tail: 'veiltail', label: 'Veiltail', note: 'Long tail drapes down like a bridal veil · 6.5–7.5 cm', photo: '/fish/veiltail.jpg' },
-  { tail: 'doubletail', label: 'Double tail', note: 'Split caudal, wide dorsal' },
+  { tail: 'doubletail', label: 'Double tail', note: 'Tail split into two lobes, with a wide dorsal fin', photo: '/fish/doubletail.jpg' },
   { tail: 'delta', label: 'Delta', note: 'Triangular tail opening 60–120°', photo: '/fish/delta.jpg' },
   { tail: 'spadetail', label: 'Spade tail', note: 'Rounded tail tapering to a point · 5–6.5 cm', photo: '/fish/spadetail.webp' },
 ];
