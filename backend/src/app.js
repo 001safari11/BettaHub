@@ -75,7 +75,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     appointmentsRouter(store, config, writes),
     refundsRouter(store, config, writes),
     reviewsRouter(store, config, writes),
-    chatRouter(store),
+    chatRouter(store, payments),
     rideRouter(store, config),
     contentRouter(store, writes));
 

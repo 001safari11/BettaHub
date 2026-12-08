@@ -17,9 +17,47 @@ describe('chat assistant (demo)', () => {
   });
 
   it('answers a short one-keyword question from its FAQ', async () => {
-    const res = await ask('how can I pay?');
+    const res = await ask('can I pick up?');
     expect(res.body.handoff).toBe(false);
-    expect(res.body.sources).toEqual([{ type: 'faq', id: 'faq-006', title: 'How can I pay?' }]);
+    expect(res.body.sources).toContainEqual({ type: 'faq', id: 'faq-005', title: 'Can I pick up my order?' });
+  });
+
+  it("answers payment from the shop's current settings, not a stale FAQ", async () => {
+    const { app, store } = await makeApp({ payments: { mode: 'unavailable' } });
+    store.faqs = [{ id: 'faq-pay', question: 'How can I pay?', answer: 'Online through Xendit. Payments are in test mode.' }];
+    store.storeInfo = { ...store.storeInfo, payment: { gcashNumber: '09170000001', banks: [{ bankName: 'BDO' }, { bankName: 'BPI' }], cod: true } };
+    store.storeImages = new Map([['qr0', { label: 'GCash', at: new Date().toISOString() }]]);
+    const chat = async (message) => (await request(app).post('/api/chat').send({ message })).body;
+
+    const en = await chat('how can I pay?');
+    expect(en.reply).toBe('You can pay by GCash, bank transfer (BDO, BPI), scanning our QR code (GCash) or cash on delivery. After you place your order, your order page shows the amount and the account details to pay to.');
+    expect(en.sources).toEqual([{ type: 'store', id: 'payment', title: 'Payment options' }]);
+    expect((await chat('Paano po magbayad?')).reply).toMatch(/^Puwede po kayong magbayad sa GCash, bank transfer \(BDO, BPI\)/);
+
+    store.storeInfo = { ...store.storeInfo, payment: {} };
+    store.storeImages = new Map();
+    expect((await chat('can I pay by gcash?')).reply).toMatch(/not set up yet/);
+  });
+
+  it('offers paying online only when online payment takes money', async () => {
+    expect((await ask('how can I pay?')).body.reply).toMatch(/card or e-wallet online/); // the local demo stands in for it
+    const { app } = await makeApp({ payments: { mode: 'xendit', live: false } });
+    expect((await request(app).post('/api/chat').send({ message: 'how can I pay?' })).body.reply).not.toMatch(/online/);
+  });
+
+  it('does not attach an unrelated answer', async () => {
+    const order = await ask('where is my order?');
+    expect(order.body).toMatchObject({ sources: [], links: [{ label: 'Your orders', href: '/account' }] });
+    const arrive = await ask('what time will my fish arrive?');
+    expect(arrive.body.sources).toEqual([expect.objectContaining({ id: 'shipping' })]); // delivery times, not the dead-on-arrival FAQ
+    expect((await ask('what is the fastest courier?')).body.reply).toMatch(/Same day/);
+    expect((await ask('can I change my address?')).body.sources).toEqual([]); // not the shop's address
+    expect((await ask('ipapadala ba bukas?')).body.sources).toEqual([]); // "bukas" here is "tomorrow", not opening hours
+  });
+
+  it('explains how to order', async () => {
+    expect((await ask('how do I order?')).body).toMatchObject({ handoff: false, links: [{ label: 'Go to the shop', href: '/shop' }] });
+    expect((await ask('paano po bumili?')).body.reply).toMatch(/^Pumili po ng isda o supply sa Shop/);
   });
 
   it('answers opening hours and contact details from the store info', async () => {
@@ -59,10 +97,10 @@ describe('chat assistant (demo)', () => {
   });
 
   it('understands Tagalog and Taglish and answers in Tagalog', async () => {
-    const pay = await ask('Paano po magbayad?');
-    expect(pay.body).toMatchObject({ lang: 'tl', handoff: false });
-    expect(pay.body.sources).toEqual([expect.objectContaining({ id: 'faq-006' })]);
-    expect(pay.body.reply).toMatch(/^Mula sa aming FAQ/);
+    const ship = await ask('pwede ba ipadala ang buhay na isda?');
+    expect(ship.body).toMatchObject({ lang: 'tl', handoff: false });
+    expect(ship.body.sources).toEqual([expect.objectContaining({ id: 'faq-001' })]);
+    expect(ship.body.reply).toMatch(/^Mula sa aming FAQ/);
 
     const fees = await ask('magkano po ang shipping?');
     expect(fees.body.reply).toMatch(/^Mga pagpipiliang delivery:.*Lalamove.*₱180/s);
