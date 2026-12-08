@@ -104,7 +104,12 @@ function Booking({ settings, onBooked }) {
       ) : (
         <Link to="/login" state={{ from: '/appointments' }} className={btn.tag}>Log in to book</Link>
       )}
-      <p className="text-sm text-mute">You can cancel or reschedule up to {settings.changeCutoffHours} hours before.</p>
+      {/* Bookings open sooner than the change cutoff, so a near time can't be changed once booked: say so before they request it. */}
+      <p className="text-sm text-mute">
+        {startsAt && (new Date(startsAt) - Date.now()) / 3_600_000 < settings.changeCutoffHours
+          ? `This time is less than ${settings.changeCutoffHours} hours away, so it can't be cancelled or rescheduled online once booked. Message us if your plans change.`
+          : `You can cancel or reschedule up to ${settings.changeCutoffHours} hours before.`}
+      </p>
     </form>
   );
 }
