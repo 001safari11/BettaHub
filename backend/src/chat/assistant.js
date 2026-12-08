@@ -40,7 +40,8 @@ export function createChatAssistant({ faqs, storeInfo, shippingMethods }) {
     let best = null;
     for (const entry of indexed) {
       const score = words.reduce((s, w) => s + (entry.q.has(w) ? 2 : 0) + (entry.a.has(w) ? 1 : 0), 0);
-      if (score >= 3 && (!best || score > best.score)) best = { faq: entry.faq, score };
+      // Short questions ("how can I pay?") have one keyword, so ask less of them.
+      if (score >= Math.min(3, 2 * words.length) && (!best || score > best.score)) best = { faq: entry.faq, score };
     }
     return best?.faq ?? null;
   }

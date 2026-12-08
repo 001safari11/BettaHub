@@ -16,6 +16,12 @@ describe('chat assistant (demo)', () => {
     expect(res.body.sources).toEqual([{ type: 'faq', id: 'faq-001', title: 'Can live bettas really be shipped?' }]);
   });
 
+  it('answers a short one-keyword question from its FAQ', async () => {
+    const res = await ask('how can I pay?');
+    expect(res.body.handoff).toBe(false);
+    expect(res.body.sources).toEqual([{ type: 'faq', id: 'faq-006', title: 'How can I pay?' }]);
+  });
+
   it('answers opening hours and contact details from the store info', async () => {
     const hours = await ask('What time do you open on Saturday?');
     expect(hours.body.reply).toContain('Mon–Sat, 10 AM – 6 PM');
