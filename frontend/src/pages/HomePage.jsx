@@ -13,13 +13,13 @@ import BettaArt from '../components/art/BettaArt.jsx';
 import { btn, ErrorBlock, LoadingBlock, SampleNote, Stars } from '../components/ui.jsx';
 
 const TAILS = [
-  { tail: 'halfmoon', label: 'Halfmoon', note: 'Fins open to a full half circle' },
-  { tail: 'plakat', label: 'Plakat', note: 'Short fins, fast and hardy' },
-  { tail: 'crowntail', label: 'Crowntail', note: 'Spiky rays past the webbing' },
-  { tail: 'veiltail', label: 'Veiltail', note: 'Long draping tail, easy keeper' },
+  { tail: 'halfmoon', label: 'Halfmoon', note: 'Tail spreads a full 180°, like an open fan · 5–7 cm', photo: '/fish/halfmoon.jpg' },
+  { tail: 'plakat', label: 'Plakat', note: 'Short fins, fast and hardy', photo: '/fish/plakat.jpg' },
+  { tail: 'crowntail', label: 'Crowntail', note: 'Spiky rays fan out like a crown · 6–7.5 cm', photo: '/fish/crowntail.jpg' },
+  { tail: 'veiltail', label: 'Veiltail', note: 'Long tail drapes down like a bridal veil · 6.5–7.5 cm', photo: '/fish/veiltail.jpg' },
   { tail: 'doubletail', label: 'Double tail', note: 'Split caudal, wide dorsal' },
-  { tail: 'delta', label: 'Delta', note: 'Fan-shaped, narrower than halfmoon' },
-  { tail: 'spadetail', label: 'Spade tail', note: 'Rounded, ends in a point' },
+  { tail: 'delta', label: 'Delta', note: 'Triangular tail opening 60–120°', photo: '/fish/delta.jpg' },
+  { tail: 'spadetail', label: 'Spade tail', note: 'Rounded tail tapering to a point · 5–6.5 cm', photo: '/fish/spadetail.webp' },
 ];
 const SILHOUETTE = { body: '#3a3d44', fin: '#5b606a', edge: '#2b2d33' };
 
@@ -149,7 +149,11 @@ function ShopByTail() {
         {tails.map((t) => (
           <li key={t.tail} className="border-b border-line">
             <Link to={`/shop?tail=${t.tail}`} className="group flex h-full items-center gap-3 px-2 py-2 hover:bg-shelf sm:gap-4 sm:py-3">
-              <BettaArt art={SILHOUETTE} tail={t.tail} className="w-20 shrink-0 transition-transform duration-500 group-hover:scale-105 sm:w-24" />
+              {t.photo ? (
+                <img src={t.photo} alt={`${t.label} betta`} loading="lazy" className="aspect-square w-20 shrink-0 rounded-tag object-cover transition-transform duration-500 group-hover:scale-105 sm:w-24" />
+              ) : (
+                <BettaArt art={SILHOUETTE} tail={t.tail} className="w-20 shrink-0 transition-transform duration-500 group-hover:scale-105 sm:w-24" />
+              )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-condensed text-sm font-extrabold uppercase text-tag sm:text-lg">{t.label}</span>
                 <span className="text-xs text-mute sm:text-sm">{t.note}</span>
