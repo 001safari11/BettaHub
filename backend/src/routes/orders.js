@@ -38,6 +38,22 @@ const CANCELLABLE = new Set(['pending', 'processing']);
 
 export const isLink = (s) => /^https:\/\//i.test(s ?? '');
 
+/** Delivery days from the courier's own words: "2–4 days" → [2, 4], "Same day…" → [0, 0], anything else → null. */
+export function etaDays(text = '') {
+  if (/same.?day/i.test(text)) return [0, 0];
+  const n = text.match(/\d+/g)?.map(Number);
+  return n ? [n[0], n[1] ?? n[0]] : null;
+}
+
+/** While the parcel is on its way: the ship date plus the courier's delivery days. */
+function estimatedArrival(o, method) {
+  const shipped = o.statusHistory?.findLast((h) => h.status === 'shipped')?.at;
+  const days = etaDays(method?.etaText);
+  if (!shipped || !days || !['shipped', 'out_for_delivery'].includes(o.status)) return null;
+  const add = (d) => new Date(Date.parse(shipped) + d * 864e5).toISOString();
+  return { from: add(days[0]), to: add(days[1]) };
+}
+
 export function publicOrder(store, o) {
   const method = store.shippingMethods.find((m) => m.id === o.shippingMethodId);
   const { clientRequestId: _c, userId: _u, ...rest } = o;
@@ -55,6 +71,7 @@ export function publicOrder(store, o) {
         : method.trackingUrlTemplate && o.trackingNumber
           ? method.trackingUrlTemplate.replace('{tracking}', encodeURIComponent(o.trackingNumber)) : null,
     } : null,
+    estimatedArrival: estimatedArrival(o, method),
     payment: latest
       ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }
       : null,

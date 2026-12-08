@@ -3,6 +3,8 @@ const pesoFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'P
 export const peso = (n) => pesoFmt.format(n);
 export const lotNo = (n) => `LOT ${String(n).padStart(3, '0')}`;
 export const dateShort = (iso) => new Date(iso).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+export const dateTime = (iso) => new Date(iso).toLocaleString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const dayShort = (iso) => new Date(iso).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' });
 /** Lalamove gives a rider's live-map link instead of a tracking number. */
 export const isMapLink = (s) => /^https:\/\//i.test(s ?? '');
 

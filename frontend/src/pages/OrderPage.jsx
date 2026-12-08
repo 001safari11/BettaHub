@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Check, CheckCircle2, ChevronLeft, Copy, Star } from 'lucide-react';
+import ParcelMap from '../components/ParcelMap.jsx';
 import PaymentPanel from '../components/PaymentPanel.jsx';
 import RefundPanel from '../components/RefundPanel.jsx';
 import { RatingForm } from '../components/ReviewForm.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { dateShort, isMapLink, ORDER_STATUS, peso } from '../lib/format.js';
+import { dateShort, dateTime, dayShort, isMapLink, ORDER_STATUS, peso } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock } from '../components/ui.jsx';
 
@@ -29,15 +30,42 @@ function Progress({ order }) {
     return <p className="text-mute">{lapsed ? 'The checkout link expired before payment, so this order was cancelled.' : 'This order was cancelled.'} Its items went back on the shelf.</p>;
   }
   const at = STEPS.indexOf(order.status);
+  const when = (s) => (s === 'pending' ? order.createdAt : order.statusHistory?.findLast((h) => h.status === s)?.at);
   return (
     <ol className="grid gap-2 sm:grid-cols-5">
       {STEPS.map((s, i) => (
         <li key={s} aria-current={i === at ? 'step' : undefined}
           className={`border-t-2 pt-2 text-sm ${i <= at ? 'border-tag font-semibold text-tag' : 'border-line text-mute'}`}>
           {ORDER_STATUS[s]}{i < at && <span className="sr-only"> (done)</span>}
+          {i <= at && when(s) && <span className="block text-xs font-normal text-mute tabular">{dateTime(when(s))}</span>}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** When the parcel should arrive: a date range while it's on its way, "today" once it's out for delivery. */
+function Arrival({ order }) {
+  const delivered = order.status === 'delivered' && order.statusHistory?.findLast((h) => h.status === 'delivered')?.at;
+  const eta = order.estimatedArrival;
+  let text = null;
+  if (delivered) text = `Delivered ${dateTime(delivered)}`;
+  else if (order.status === 'out_for_delivery') text = 'Arriving today';
+  else if (eta) text = `Estimated arrival: ${dayShort(eta.from)}${eta.to !== eta.from ? ` – ${dayShort(eta.to)}` : ''}`;  return text && <p className="font-condensed text-xl font-extrabold uppercase text-ok sm:text-2xl">{text}</p>;
+}
+
+/** Once the parcel leaves the shop: a map of its way to the buyer and when it should arrive. */
+function Tracking({ order }) {
+  const { data: info } = useApi('/store-info');
+  if (!['shipped', 'out_for_delivery', 'delivered'].includes(order.status)) return null;
+  return (
+    <section aria-label="Parcel tracking" className="mt-8 overflow-hidden rounded-tag border border-line bg-shelf">
+      <ParcelMap order={order} shopAddress={info?.placeholder ? null : info?.address} />
+      <div className="space-y-1 p-4 sm:p-5">
+        <Arrival order={order} />
+        {order.status !== 'delivered' && <p className="text-sm text-mute">The parcel's place on the map is an estimate from the ship date and {order.shippingMethod?.provider ?? 'the courier'}'s delivery time. For its exact place, use the courier's tracking below.</p>}
+      </div>
+    </section>
   );
 }
 
@@ -112,6 +140,7 @@ export default function OrderPage() {
         <p className="w-full text-mute">Placed {dateShort(o.createdAt)}</p>
       </header>
 
+      <Tracking order={o} />
       <section className="mt-8" aria-label="Order progress"><Progress order={o} /></section>
 
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_22rem]">
@@ -138,8 +167,7 @@ export default function OrderPage() {
           <section aria-labelledby="ship-title">
             <h2 id="ship-title" className="font-condensed text-xl font-extrabold uppercase text-tag">Delivery</h2>
             <address className="mt-2 not-italic text-glass">{a.fullName}<br />{a.phone}<br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</address>
-            <p className="mt-3 text-mute">{o.shippingMethod ? `${o.shippingMethod.provider} · ${o.shippingMethod.etaText}` : 'Courier not set'}</p>
-            {isMapLink(o.trackingNumber)
+            <p className="mt-3 text-mute">{o.shippingMethod ? `${o.shippingMethod.provider} · ${o.shippingMethod.etaText}` : 'Courier not set'}</p>            {isMapLink(o.trackingNumber)
               ? <p className="text-mute">Tracking: <span className="font-semibold text-tag">live map from the rider</span></p>
               : <p className="flex flex-wrap items-center gap-x-2 text-mute">Tracking: <span className="font-semibold text-tag tabular">{o.trackingNumber ?? 'Not yet assigned'}</span>
                   {o.trackingNumber && <CopyButton text={o.trackingNumber} label="tracking number" />}</p>}

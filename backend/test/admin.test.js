@@ -50,11 +50,15 @@ describe('admin orders', () => {
     const shipped = await setStatus(ctx, order.number, { status: 'shipped', trackingNumber: ' JT123456789 ' });
     expect(shipped.status).toBe(200);
     expect(shipped.body.order).toMatchObject({ status: 'shipped', trackingNumber: 'JT123456789' });
+    // J&T takes 2–4 days, counted from the moment it shipped.
+    const onWay = (await request(ctx.app).get(`/api/account/orders/${order.number}`).set(auth(ctx.customer))).body.order;
+    const shippedAt = Date.parse(onWay.statusHistory.at(-1).at);
+    expect(onWay.estimatedArrival).toEqual({ from: new Date(shippedAt + 2 * 864e5).toISOString(), to: new Date(shippedAt + 4 * 864e5).toISOString() });
     await setStatus(ctx, order.number, { status: 'out_for_delivery' });
     const done = await setStatus(ctx, order.number, { status: 'delivered' });
     expect(done.body.order.statusHistory.map((h) => h.status)).toEqual(['pending', 'processing', 'shipped', 'out_for_delivery', 'delivered']);
     const seen = await request(ctx.app).get(`/api/account/orders/${order.number}`).set(auth(ctx.customer));
-    expect(seen.body.order).toMatchObject({ status: 'delivered', trackingNumber: 'JT123456789' });
+    expect(seen.body.order).toMatchObject({ status: 'delivered', trackingNumber: 'JT123456789', estimatedArrival: null });
   });
 
   it('refuses skipped or backward steps and shipping an unpaid order', async () => {
