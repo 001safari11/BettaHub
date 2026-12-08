@@ -29,7 +29,7 @@ export default function CartPage() {
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <PageTitle>Your cart</PageTitle>
         <EmptyBlock title="Your cart is empty">
-          <p>Pick a fish from the shelf, or start with the starter tank kit.</p>
+          <p>Pick a fish from the shelf, or the supplies to keep one.</p>
           <Link to="/shop" className={`${btn.tag} mt-5`}>Browse the shop</Link>
         </EmptyBlock>
       </div>

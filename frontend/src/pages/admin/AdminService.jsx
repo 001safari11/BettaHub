@@ -205,7 +205,7 @@ export function AdminMessages() {
     <div>
       <h1 className="sr-only">Inbox</h1>
       <div className="mb-5"><Select label="Show" value={status} onChange={(v) => set('status', v)} options={[['new', 'New'], ['handled', 'Handled'], ['all', 'All']]} /></div>
-      <p className="mb-4 text-sm text-mute">Messages from the contact form. Reply by email, then mark them handled. Messages reset when the backend restarts until the database is set up.</p>
+      <p className="mb-4 text-sm text-mute">Messages from the contact form. Reply by email, then mark them handled.</p>
       {loading && !data && <LoadingBlock label="Loading messages" />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data?.items.length === 0 && <EmptyBlock title={status === 'new' ? 'Inbox zero' : 'No messages here'} />}
