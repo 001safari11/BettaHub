@@ -42,6 +42,13 @@ function progress(order) {
   return Math.min(0.85, Math.max(0.1, (Date.now() - shipped) / (by - shipped)));
 }
 
+/** Where the parcel has been, newest first: the courier's scans plus places the shop typed in. */
+export function sightings(order) {
+  const typed = (order.statusHistory ?? []).filter((h) => h.reason === 'location').map((h) => ({ at: h.at, place: h.note, detail: null }));
+  const scanned = (order.courierScans ?? []).map((s) => ({ at: s.at, place: s.place, detail: s.detail }));
+  return [...typed, ...scanned].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const pct = ([x, y]) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
 
@@ -53,9 +60,14 @@ const bend = (a, b) => [(a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.25, (a[1] + b[1]) 
  * shop last set from the courier's tracking; without it the parcel's place is estimated.
  * Each segment is [start, control, end] of a curve: `done` drawn solid, `ahead` dotted.
  */
-function layout(order, from, to, here) {
+function layout(order, from, to, here, live) {
   const p0 = project(from), p1 = project(to), c = bend(p0, p1);
   if (order.status === 'delivered') return { p0, p1, truck: null, done: [p0, c, p1], ahead: null, z: fitZoom(p0, p1), center: lerp(p0, p1, 0.5) };
+  if (live) {
+    // The rider's phone GPS: follow it closely, with the buyer's area in view.
+    const truck = project([live.lat, live.lon]);
+    return { p0, p1, truck, done: [p0, bend(p0, truck), truck], ahead: [truck, lerp(truck, p1, 0.5), p1], z: Math.max(13, fitZoom(truck, p1)), center: truck };
+  }
   if (here) {
     const truck = project(here);
     return { p0, p1, truck, done: [p0, bend(p0, truck), truck], ahead: [truck, bend(truck, p1), p1], z: Math.min(15, fitZoom(truck, p1)), center: lerp(truck, p1, 0.5) };
@@ -71,12 +83,15 @@ function layout(order, from, to, here) {
   return { p0, p1, truck, done: [p0, c0, truck], ahead: [truck, c1, p1], z: fitZoom(p0, p1), center: lerp(p0, p1, 0.5) };
 }
 
-/** A map from the shop to the buyer's city, with the parcel's estimated place on the way. */
-export default function ParcelMap({ order, shopAddress }) {
+/**
+ * A map from the shop to the buyer's city with the parcel on its way: live from the rider's
+ * phone when `live` is set, else where the shop last said it was, else an estimate.
+ */
+export default function ParcelMap({ order, shopAddress, live }) {
   const [places, setPlaces] = useState(null);
   const [view, setView] = useState(null); // { z, center } once the buyer zooms or recentres
   const a = order.shippingAddress;
-  const lastSeen = order.status === 'delivered' ? null : order.statusHistory?.findLast((h) => h.reason === 'location')?.note;
+  const lastSeen = order.status === 'delivered' ? null : sightings(order).find((s) => s.place)?.place;
 
   useEffect(() => {
     let live = true;
@@ -91,7 +106,7 @@ export default function ParcelMap({ order, shopAddress }) {
   if (places === 'none') return null; // the buyer's city wasn't found, or the map service is down
   if (!places) return <div className="aspect-[15/8] w-full animate-pulse bg-shelf-2" aria-hidden="true" />;
 
-  const route = layout(order, places.from, places.to, places.here);
+  const route = layout(order, places.from, places.to, places.here, live);
   const { z, center } = view ?? route;
   const s = 2 ** (z - BASE);
   const left = center[0] * s - W / 2, top = center[1] * s - H / 2;
@@ -99,6 +114,8 @@ export default function ParcelMap({ order, shopAddress }) {
   const [p0, p1] = [at(route.p0), at(route.p1)];
   const truck = route.truck && at(route.truck);
   const curve = ([from, c, to]) => `M${at(from)} Q${at(c)} ${at(to)}`;
+  // How far the GPS fix may be off, drawn as a circle: metres per map pixel at this zoom and latitude.
+  const fuzz = live?.accuracy ? live.accuracy / ((156543.03 * Math.cos((live.lat * Math.PI) / 180)) / 2 ** z) : 0;
 
   const tiles = [];
   for (let x = Math.floor(left / TILE); x <= Math.floor((left + W) / TILE); x++) {
@@ -113,8 +130,9 @@ export default function ParcelMap({ order, shopAddress }) {
   return (
     <div className="relative aspect-[15/8] w-full overflow-hidden bg-[#f2efe9]">
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" role="img"
-        aria-label={`Map from the shop to ${a.city}.${places.here ? ` The parcel was last at ${lastSeen}.` : " The parcel's place on it is an estimate."}`}>
+        aria-label={`Map from the shop to ${a.city}.${live ? " It shows the rider's live location." : places.here ? ` The parcel was last at ${lastSeen}.` : " The parcel's place on it is an estimate."}`}>
         {tiles}
+        {truck && fuzz > 8 && <circle cx={truck[0]} cy={truck[1]} r={Math.min(fuzz, W)} fill="#e0342a" fillOpacity="0.12" stroke="#e0342a" strokeOpacity="0.4" />}
         <path d={curve(route.done)} fill="none" stroke="#e0342a" strokeWidth="5" strokeLinecap="round" />
         {route.ahead && <path d={curve(route.ahead)} fill="none" stroke="#e0342a" strokeWidth="4" strokeDasharray="1 9" strokeLinecap="round" opacity="0.7" />}
       </svg>
@@ -124,8 +142,9 @@ export default function ParcelMap({ order, shopAddress }) {
       <MapPin className="absolute size-9 -translate-x-1/2 -translate-y-full fill-bid text-white drop-shadow" style={pct(p1)} aria-hidden="true" />
       {truck && (
         <span className="absolute flex -translate-x-1/2 -translate-y-[calc(100%-1rem)] flex-col items-center" style={pct(truck)}>
-          <span className="mb-1 whitespace-nowrap rounded-tag bg-white px-2 py-0.5 text-xs font-bold text-bid shadow-tag">
-            {order.status === 'out_for_delivery' ? 'Out for delivery' : 'On the way'}{places.here && ` · ${lastSeen.split(',')[0]}`}
+          <span className="mb-1 flex items-center gap-1.5 whitespace-nowrap rounded-tag bg-white px-2 py-0.5 text-xs font-bold text-bid shadow-tag">
+            {live && <span className="size-2 animate-pulse rounded-full bg-bid" aria-hidden="true" />}
+            {live ? 'Live' : order.status === 'out_for_delivery' ? 'Out for delivery' : 'On the way'}{!live && places.here && ` · ${lastSeen.split(',')[0]}`}
           </span>
           <span className="rounded-full bg-bid p-1.5 text-white shadow-tag ring-2 ring-white"><Truck className="size-4" aria-hidden="true" /></span>
         </span>
@@ -135,7 +154,7 @@ export default function ParcelMap({ order, shopAddress }) {
         <button type="button" className={`${control} border-t border-line/20`} onClick={() => zoom(-1)} disabled={z <= MIN_Z} aria-label="Zoom out"><Minus className="size-4" aria-hidden="true" /></button>
       </div>
       <button type="button" className={`${control} absolute bottom-6 right-2 rounded-full`} aria-label={route.truck ? 'Show the parcel' : 'Show the delivery address'}
-        onClick={() => setView({ z: Math.max(14, z), center: route.truck ?? route.p1 })}>
+        onClick={() => setView(live ? null : { z: Math.max(14, z), center: route.truck ?? route.p1 })}>
         <LocateFixed className="size-4" aria-hidden="true" />
       </button>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"

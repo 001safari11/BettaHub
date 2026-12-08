@@ -15,7 +15,7 @@ api.interceptors.request.use((config) => {
 // Access tokens last 15 minutes. On a 401, trade the httpOnly refresh cookie for a new one
 // once and retry. Parallel 401s share a single refresh, since each refresh rotates the cookie.
 let refreshing = null;
-const NO_REFRESH = /^\/?auth\/(login|signup|refresh|logout|password)/;
+const NO_REFRESH = /^\/?(auth\/(login|signup|refresh|logout|password)|ride\/)/; // a rider link's 401 means the link expired
 api.interceptors.response.use(undefined, async (err) => {
   const req = err.config;
   if (err.response?.status !== 401 || !req || req._retried || NO_REFRESH.test(req.url)) throw err;

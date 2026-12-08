@@ -131,6 +131,41 @@ function ParcelLocation({ order, onChange }) {
   );
 }
 
+/** A private link for whoever delivers: opened on their phone, it shares GPS so the buyer watches the parcel live. */
+function RiderLink({ order }) {
+  const [state, setState] = useState({ busy: false, error: null, url: null, copied: false });
+  if (!['shipped', 'out_for_delivery'].includes(order.status)) return null;
+  const make = async () => {
+    setState({ busy: true, error: null, url: null, copied: false });
+    try {
+      const { data } = await api.post(`/admin/orders/${order.number}/ride-link`);
+      setState({ busy: false, error: null, url: `${window.location.origin}/ride/${data.token}`, copied: false });
+    } catch (err) {
+      setState({ busy: false, error: errorMessage(err), url: null, copied: false });
+    }
+  };
+  const copy = () => navigator.clipboard?.writeText(state.url).then(() => setState((s) => ({ ...s, copied: true })));
+  const share = () => navigator.share?.({ title: `Delivery ${order.number}`, text: 'Open this and press Start sharing location while you deliver.', url: state.url }).catch(() => {});
+  return (
+    <div className="mt-6 space-y-3 border-t border-line pt-6">
+      <p className="text-sm font-semibold text-tag">Live tracking from the rider's phone</p>
+      <p className="text-sm text-mute">Delivering it yourself or with your own rider? Send them this link. While it's open on their phone, the buyer's map shows the parcel moving live. It works for 3 days.</p>
+      {state.url ? (
+        <>
+          <input readOnly value={state.url} aria-label="Rider link" onFocus={(e) => e.target.select()} className="w-full rounded-tag border border-line bg-shelf px-3 py-2 text-sm text-glass" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn.ghost} onClick={copy}>{state.copied ? 'Copied' : 'Copy link'}</button>
+            {navigator.share && <button type="button" className={btn.ghost} onClick={share}>Send…</button>}
+          </div>
+        </>
+      ) : (
+        <button type="button" className={btn.ghost} disabled={state.busy} onClick={make}>{state.busy ? 'Making link…' : 'Get rider link'}</button>
+      )}
+      {state.error && <ErrorBlock message={state.error} />}
+    </div>
+  );
+}
+
 function MarkPaid({ order, onChange }) {
   const claimed = order.paymentStatus === 'unpaid' ? order.paymentReference : null; // the buyer pressed "I've paid"
   const [reference, setReference] = useState(claimed ?? '');
@@ -236,6 +271,7 @@ export default function AdminOrderDetail() {
             <StatusActions key={o.status} order={o} onChange={reload} />
             <TrackingFix key={`t-${o.trackingNumber}`} order={o} onChange={reload} />
             <ParcelLocation order={o} onChange={reload} />
+            <RiderLink order={o} />
           </section>
           <section aria-labelledby="ship-h">
             <h2 id="ship-h" className="font-condensed text-xl font-extrabold uppercase text-tag">Ship to</h2>

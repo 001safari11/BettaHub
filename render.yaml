@@ -32,3 +32,5 @@ services:
         sync: false
       - key: XENDIT_WEBHOOK_TOKEN # required only with the key: Xendit Dashboard > Settings > Webhooks
         sync: false
+      - key: TRACKINGMORE_API_KEY # optional: J&T and LBC scans appear on the buyer's map automatically. TrackingMore > Developer > API Key
+        sync: false

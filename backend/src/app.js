@@ -23,9 +23,11 @@ import { appointmentsRouter } from './routes/appointments.js';
 import { refundsRouter } from './routes/refunds.js';
 import { reviewsRouter } from './routes/reviews.js';
 import { chatRouter } from './routes/chat.js';
+import { rideRouter } from './routes/ride.js';
+import { syncCourierScans } from './tracking/courierTracking.js';
 
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
-export function createApp({ store, db, config, payments, mailer = createMailer(), writes = createWrites(db) }) {
+export function createApp({ store, db, config, payments, mailer = createMailer(), writes = createWrites(db), courierTracking = null }) {
   const notifyOrder = createOrderNotifier(store, mailer, config.appUrl);
   if (config.unpaidOrderHours > 0) {
     // Hourly sweep; unref() so it never keeps the process alive on its own.
@@ -34,6 +36,13 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
       .catch((err) => console.error(`[orders] unpaid-order sweep failed: ${err.message}`));
     setInterval(sweep, 3600_000).unref();
     setTimeout(sweep, 60_000).unref(); // soon after a start too, since free hosting restarts often
+  }
+  if (courierTracking) {
+    // J&T and LBC scans every 10 minutes, so the buyer's map follows the parcel without anyone typing.
+    const sync = () => syncCourierScans(store, courierTracking)
+      .catch((err) => console.error(`[tracking] courier sync failed: ${err.message}`));
+    setInterval(sync, 10 * 60_000).unref();
+    setTimeout(sync, 30_000).unref();
   }
   const app = express();
   app.disable('x-powered-by');
@@ -67,6 +76,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     refundsRouter(store, config, writes),
     reviewsRouter(store, config, writes),
     chatRouter(store),
+    rideRouter(store, config),
     contentRouter(store, writes));
 
   // In production the API also serves the built frontend, so the site and its API share one

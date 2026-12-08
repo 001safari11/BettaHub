@@ -10,6 +10,7 @@ import { createMailer } from './mail/mailer.js';
 import { loadUsers } from './db/users.js';
 import { loadStore } from './db/mirror.js';
 import { createPaymentProvider, loadPaymentConfig } from './payments/index.js';
+import { createCourierTracking } from './tracking/courierTracking.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -73,7 +74,10 @@ if (db) {
   await loadStore(db, store, { seedDemo: !isProd });
 }
 const mailer = createMailer({ brevoApiKey: env.BREVO_API_KEY, mailFrom: env.MAIL_FROM, production: isProd });
-const app = createApp({ store, db, config, payments, mailer });
+// J&T and LBC scans on the buyer's map: on once TRACKINGMORE_API_KEY is set (trackingmore.com > Developer > API Key).
+const courierTracking = createCourierTracking({ apiKey: env.TRACKINGMORE_API_KEY?.trim() });
+if (!courierTracking) console.warn('[config] TRACKINGMORE_API_KEY not set: J&T and LBC locations are not fetched automatically.');
+const app = createApp({ store, db, config, payments, mailer, courierTracking });
 const port = Number(env.PORT ?? 4000);
 
 app.listen(port, () => {

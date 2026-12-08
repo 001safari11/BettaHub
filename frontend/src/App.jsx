@@ -14,6 +14,7 @@ import AppointmentsPage from './pages/AppointmentsPage.jsx';
 import { LoadingBlock } from './components/ui.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import DemoPayPage from './pages/DemoPayPage.jsx';
+import RidePage from './pages/RidePage.jsx';
 import { ForgotPasswordPage, LoginPage, SignupPage, SocialDonePage } from './pages/AuthPages.jsx';
 import { AboutPage, ContactPage, NotFoundPage, PolicyPage } from './pages/InfoPages.jsx';
 
@@ -42,6 +43,7 @@ export default function App() {
               <Route path="policies/:slug" element={<PolicyPage />} />
               <Route path="account" element={<RequireRole role="customer"><AccountPage /></RequireRole>} />
               <Route path="account/orders/:number" element={<RequireRole role="customer"><OrderPage /></RequireRole>} />
+              <Route path="ride/:token" element={<RidePage />} />
               <Route path="pay/demo/:sessionId" element={<RequireRole role="customer"><DemoPayPage /></RequireRole>} />
               <Route path="admin/*" element={<RequireRole role="admin"><Suspense fallback={<LoadingBlock label="Loading admin" />}><AdminApp /></Suspense></RequireRole>} />
               <Route path="*" element={<NotFoundPage />} />

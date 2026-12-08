@@ -77,7 +77,7 @@ export function sitemapXml(store, appUrl) {
 }
 
 /** Keeps crawlers out of accounts, checkout, payment and admin pages, and points them at the sitemap. */
-export const robotsTxt = (appUrl) => ['User-agent: *', ...['/api/', '/admin', '/account', '/cart', '/checkout', '/pay/', '/login', '/signup', '/forgot-password'].map((p) => `Disallow: ${p}`), '', `Sitemap: ${appUrl}/sitemap.xml`, ''].join('\n');
+export const robotsTxt = (appUrl) => ['User-agent: *', ...['/api/', '/admin', '/account', '/cart', '/checkout', '/pay/', '/ride/', '/login', '/signup', '/forgot-password'].map((p) => `Disallow: ${p}`), '', `Sitemap: ${appUrl}/sitemap.xml`, ''].join('\n');
 
 /** index.html with its <title> and description replaced by the page's own tags. */
 export function withPageMeta(html, meta) {

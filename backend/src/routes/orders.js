@@ -8,6 +8,7 @@ import { quoteCart } from './cart.js';
 import { cancelOrder } from '../payments/settle.js';
 import { latestRefund } from './refunds.js';
 import { orderChanged } from '../db/writes.js';
+import { livePosition } from './ride.js';
 
 const required = (msg) => z.string({ error: msg }).trim().min(1, msg);
 
@@ -56,7 +57,7 @@ function estimatedArrival(o, method) {
 
 export function publicOrder(store, o) {
   const method = store.shippingMethods.find((m) => m.id === o.shippingMethodId);
-  const { clientRequestId: _c, userId: _u, ...rest } = o;
+  const { clientRequestId: _c, userId: _u, livePosition: _l, ...rest } = o;
   const latest = store.payments
     .filter((p) => p.orderId === o.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -72,6 +73,7 @@ export function publicOrder(store, o) {
           ? method.trackingUrlTemplate.replace('{tracking}', encodeURIComponent(o.trackingNumber)) : null,
     } : null,
     estimatedArrival: estimatedArrival(o, method),
+    live: livePosition(o),
     payment: latest
       ? { status: latest.status, provider: latest.provider, providerSessionId: latest.providerSessionId, checkoutUrl: latest.status === 'pending' ? latest.checkoutUrl : null, expiresAt: latest.expiresAt, paidAt: latest.paidAt ?? null }
       : null,

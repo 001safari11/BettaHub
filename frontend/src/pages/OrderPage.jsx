@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Check, CheckCircle2, ChevronLeft, Copy, Star } from 'lucide-react';
-import ParcelMap from '../components/ParcelMap.jsx';
+import ParcelMap, { sightings } from '../components/ParcelMap.jsx';
 import PaymentPanel from '../components/PaymentPanel.jsx';
 import RefundPanel from '../components/RefundPanel.jsx';
 import { RatingForm } from '../components/ReviewForm.jsx';
@@ -58,24 +58,47 @@ function Arrival({ order }) {
 /** Once the parcel leaves the shop: a map of its way to the buyer and when it should arrive. */
 function Tracking({ order }) {
   const { data: info } = useApi('/store-info');
-  if (!['shipped', 'out_for_delivery', 'delivered'].includes(order.status)) return null;
-  const seen = (order.statusHistory ?? []).filter((h) => h.reason === 'location').reverse();
+  const onTheWay = ['shipped', 'out_for_delivery'].includes(order.status);
+  const [live, setLive] = useState(order.live);
+  const [, tick] = useState(0);
+
+  // While the parcel is on its way, check every 10 seconds for the rider's live position.
+  useEffect(() => {
+    if (!onTheWay) return undefined;
+    const poll = setInterval(() => {
+      tick((n) => n + 1); // keeps "updated … ago" current
+      if (document.visibilityState !== 'visible') return;
+      api.get(`/account/orders/${order.number}`).then(({ data }) => setLive(data.order.live)).catch(() => {});
+    }, 10_000);
+    return () => clearInterval(poll);
+  }, [onTheWay, order.number]);
+
+  if (!onTheWay && order.status !== 'delivered') return null;
+  const seen = sightings(order);
+  const ago = live && Math.max(0, Math.round((Date.now() - Date.parse(live.at)) / 1000));
   return (
     <section aria-label="Parcel tracking" className="mt-8 overflow-hidden rounded-tag border border-line bg-shelf">
-      <ParcelMap order={order} shopAddress={info?.placeholder ? null : info?.address} />
+      <ParcelMap order={order} shopAddress={info?.placeholder ? null : info?.address} live={onTheWay ? live : null} />
       <div className="space-y-1 p-4 sm:p-5">
         <Arrival order={order} />
+        {onTheWay && live && (
+          <p className="flex items-center gap-2 text-sm font-semibold text-tag" role="status">
+            <span className="size-2.5 animate-pulse rounded-full bg-bid" aria-hidden="true" />
+            Live from the rider's phone · updated {ago < 60 ? `${ago} s` : `${Math.round(ago / 60)} min`} ago
+          </p>
+        )}
         {seen.length > 0 && (
           <ol className="mt-3 space-y-2 border-l-2 border-line pl-4" aria-label="Where the parcel has been">
             {seen.map((h, i) => (
-              <li key={h.at} className={i === 0 ? 'text-tag' : 'text-mute'}>
-                <span className="font-semibold">{h.note}</span>
+              <li key={`${h.at}-${i}`} className={i === 0 ? 'text-tag' : 'text-mute'}>
+                <span className="font-semibold">{h.detail || h.place}</span>
+                {h.detail && h.place && <span className="block text-sm">{h.place}</span>}
                 <span className="block text-xs text-mute tabular">{dateTime(h.at)}</span>
               </li>
             ))}
           </ol>
         )}
-        {order.status !== 'delivered' && !seen.length && <p className="text-sm text-mute">The parcel's place on the map is an estimate from the ship date and {order.shippingMethod?.provider ?? 'the courier'}'s delivery time. We update it as the courier reports where it is.</p>}
+        {order.status !== 'delivered' && !seen.length && !live && <p className="text-sm text-mute">The parcel's place on the map is an estimate from the ship date and {order.shippingMethod?.provider ?? 'the courier'}'s delivery time. We update it as the courier reports where it is.</p>}
       </div>
     </section>
   );
