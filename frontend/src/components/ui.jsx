@@ -32,11 +32,11 @@ export function ErrorBlock({ message, onRetry }) {
   );
 }
 
-export function EmptyBlock({ title, children }) {
+export function EmptyBlock({ title, titleAs: Title = 'p', children }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-tag border border-dashed border-line px-6 py-14 text-center">
       <PackageOpen className="size-8 text-mute" aria-hidden="true" />
-      <p className="text-lg font-semibold text-tag">{title}</p>
+      <Title className="text-lg font-semibold text-tag">{title}</Title>
       {children && <div className="max-w-md text-mute">{children}</div>}
     </div>
   );

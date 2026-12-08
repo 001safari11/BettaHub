@@ -149,7 +149,7 @@ export function PolicyPage() {
 export function NotFoundPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-20">
-      <EmptyBlock title="This jar is empty">
+      <EmptyBlock title="This jar is empty" titleAs="h1">
         <p>The page you're looking for doesn't exist.</p>
         <Link to="/shop" className={`${btn.tag} mt-5`}>Go to the shop</Link>
       </EmptyBlock>
