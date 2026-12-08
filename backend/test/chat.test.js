@@ -58,6 +58,32 @@ describe('chat assistant (demo)', () => {
     expect(res.body.suggestions.length).toBeGreaterThan(0);
   });
 
+  it('understands Tagalog and Taglish and answers in Tagalog', async () => {
+    const pay = await ask('Paano po magbayad?');
+    expect(pay.body).toMatchObject({ lang: 'tl', handoff: false });
+    expect(pay.body.sources).toEqual([expect.objectContaining({ id: 'faq-006' })]);
+    expect(pay.body.reply).toMatch(/^Mula sa aming FAQ/);
+
+    const fees = await ask('magkano po ang shipping?');
+    expect(fees.body.reply).toMatch(/^Mga pagpipiliang delivery:.*Lalamove.*₱180/s);
+    expect((await ask('Anong oras po kayo bukas?')).body.reply).toContain('Bukas po kami Mon–Sat');
+
+    const dead = await ask('namatay po yung isda pagdating');
+    expect(dead.body.links).toEqual([{ label: 'Mga order ko', href: '/account' }]);
+    expect(dead.body.sources).toContainEqual(expect.objectContaining({ id: 'faq-003' }));
+
+    expect((await ask('baguhan lang po ako, ano kailangan ko?')).body.sources).toEqual([expect.objectContaining({ id: 'faq-004' })]);
+    expect((await ask('Alin pong courier ang dapat kong piliin?')).body).toMatchObject({ lang: 'tl', sources: [expect.objectContaining({ id: 'faq-002' })] });
+    expect((await ask('Kumusta po!')).body.reply).toMatch(/^Kumusta po! Ako ang assistant/);
+    expect((await ask('may axolotl ba kayo?')).body).toMatchObject({ lang: 'tl', handoff: true, reply: expect.stringMatching(/^Wala pa po akong sagot/) });
+  });
+
+  it('keeps English questions in English', async () => {
+    for (const q of ['how can I pay?', 'Do you ship to Davao?', 'I want to book a consultation', 'what is your email']) {
+      expect((await ask(q)).body.lang).toBe('en');
+    }
+  });
+
   it('validates the message', async () => {
     expect((await ask('   ')).status).toBe(400);
     expect((await ask('x'.repeat(501))).status).toBe(400);
