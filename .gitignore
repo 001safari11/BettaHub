@@ -12,3 +12,9 @@ coverage/
 .impeccable/config.local.json
 .impeccable/hook.cache.json
 backend/.data/
+
+# Original photos and personal payment QR codes: the site serves shrunk copies or admin uploads, never these
+/fish picture and description/
+/starting kit/
+/qr all banks/
+/gcashqr.jpg
