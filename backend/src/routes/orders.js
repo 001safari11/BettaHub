@@ -47,7 +47,7 @@ export function etaDays(text = '') {
 
 /** While the parcel is on its way: the ship date plus the courier's delivery days. */
 function estimatedArrival(o, method) {
-  const shipped = o.statusHistory?.findLast((h) => h.status === 'shipped')?.at;
+  const shipped = o.statusHistory?.find((h) => h.status === 'shipped')?.at;
   const days = etaDays(method?.etaText);
   if (!shipped || !days || !['shipped', 'out_for_delivery'].includes(o.status)) return null;
   const add = (d) => new Date(Date.parse(shipped) + d * 864e5).toISOString();

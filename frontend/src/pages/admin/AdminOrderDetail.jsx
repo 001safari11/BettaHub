@@ -102,6 +102,35 @@ function TrackingFix({ order, onChange }) {
   );
 }
 
+/** Where the parcel is now, as the courier's tracking page says. The buyer's map moves the truck there. */
+function ParcelLocation({ order, onChange }) {
+  const [place, setPlace] = useState('');
+  const [state, setState] = useState({ busy: false, error: null, done: false });
+  if (!['shipped', 'out_for_delivery'].includes(order.status)) return null;
+  const latest = order.statusHistory?.findLast((h) => h.reason === 'location');
+  const save = async (e) => {
+    e.preventDefault();
+    setState({ busy: true, error: null, done: false });
+    try {
+      await api.post(`/admin/orders/${order.number}/location`, { place });
+      setPlace('');
+      setState({ busy: false, error: null, done: true });
+      onChange();
+    } catch (err) {
+      setState({ busy: false, error: fieldErrors(err).place ?? errorMessage(err), done: false });
+    }
+  };
+  return (
+    <form onSubmit={save} noValidate className="mt-6 space-y-3 border-t border-line pt-6">
+      <Field label="Where is the parcel now?" value={place} onChange={(e) => setPlace(e.target.value)} error={state.error}
+        placeholder="e.g. Mandaue City, Cebu"
+        hint={`Copy the town or city from ${order.shippingMethod?.provider ?? 'the courier'}'s tracking page. The buyer's map moves the truck there.${latest ? ` Last set: ${latest.note}.` : ''}`} />
+      <button type="submit" disabled={state.busy} className={btn.ghost}>{state.busy ? 'Saving…' : 'Update location'}</button>
+      {state.done && <p role="status" className="text-sm text-ok">Location saved. The buyer sees it on their map.</p>}
+    </form>
+  );
+}
+
 function MarkPaid({ order, onChange }) {
   const claimed = order.paymentStatus === 'unpaid' ? order.paymentReference : null; // the buyer pressed "I've paid"
   const [reference, setReference] = useState(claimed ?? '');
@@ -176,7 +205,7 @@ export default function AdminOrderDetail() {
               {(o.statusHistory ?? []).map((h, i) => (
                 <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <StatusBadge status={h.status} />
-                  <span className="text-sm text-mute">{new Date(h.at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}{h.by && ' · by admin'}{h.reason === 'payment_expired' && ' · checkout expired'}</span>
+                  <span className="text-sm text-mute">{new Date(h.at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}{h.by && ' · by admin'}{h.reason === 'payment_expired' && ' · checkout expired'}{h.reason === 'location' && ' · parcel location'}</span>
                   {h.note && <p className="w-full text-sm text-glass">“{h.note}”</p>}
                 </li>
               ))}
@@ -206,6 +235,7 @@ export default function AdminOrderDetail() {
             <MarkPaid key={`p-${o.paymentStatus}`} order={o} onChange={reload} />
             <StatusActions key={o.status} order={o} onChange={reload} />
             <TrackingFix key={`t-${o.trackingNumber}`} order={o} onChange={reload} />
+            <ParcelLocation order={o} onChange={reload} />
           </section>
           <section aria-labelledby="ship-h">
             <h2 id="ship-h" className="font-condensed text-xl font-extrabold uppercase text-tag">Ship to</h2>

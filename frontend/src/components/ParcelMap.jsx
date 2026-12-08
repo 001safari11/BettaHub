@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Store, Truck } from 'lucide-react';
+import { LocateFixed, MapPin, Minus, Plus, Store, Truck } from 'lucide-react';
 
 // The map is drawn in a 600×320 box and scaled to fit, so markers sit at percentages of it.
 const W = 600, H = 320, TILE = 256;
+// Places are kept in world pixels at this zoom; other zooms scale them by a power of two.
+const BASE = 16, MIN_Z = 5, MAX_Z = 18;
 const MANILA = [14.5995, 120.9842];
 
-/** Lat/lon to world pixels at zoom z (Web Mercator, as OpenStreetMap tiles use). */
-function project([lat, lon], z) {
-  const size = TILE * 2 ** z, r = (lat * Math.PI) / 180;
+/** Lat/lon to world pixels at the base zoom (Web Mercator, as OpenStreetMap tiles use). */
+function project([lat, lon]) {
+  const size = TILE * 2 ** BASE, r = (lat * Math.PI) / 180;
   return [((lon + 180) / 360) * size, ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * size];
 }
 
-/** The closest zoom that fits both places with room for their markers, centred between them. */
-function fit(a, b) {
-  for (let z = 14; z > 4; z--) {
-    const [p, q] = [project(a, z), project(b, z)];
-    if (Math.abs(p[0] - q[0]) < W - 140 && Math.abs(p[1] - q[1]) < H - 110) return { z, left: (p[0] + q[0]) / 2 - W / 2, top: (p[1] + q[1]) / 2 - H / 2 };
+/** The closest zoom that fits both points with room for their markers. */
+function fitZoom(a, b) {
+  for (let z = 15; z > MIN_Z; z--) {
+    const s = 2 ** (z - BASE);
+    if (Math.abs(a[0] - b[0]) * s < W - 140 && Math.abs(a[1] - b[1]) * s < H - 110) return z;
   }
-  const p = project(a, 5);
-  return { z: 5, left: p[0] - W / 2, top: p[1] - H / 2 };
+  return MIN_Z;
 }
 
 // Only the city and province leave the browser, never the street address.
@@ -33,74 +34,112 @@ async function geocode(q) {
   return at;
 }
 
-/** How far along the route to draw the truck: from the time since it shipped against the latest arrival date. */
+/** How far along the route the parcel is: from the time since it shipped against the latest arrival date. */
 function progress(order) {
-  if (order.status === 'delivered') return 1;
-  if (order.status === 'out_for_delivery') return 0.9;
-  const shipped = Date.parse(order.statusHistory?.findLast((h) => h.status === 'shipped')?.at ?? '');
+  const shipped = Date.parse(order.statusHistory?.find((h) => h.status === 'shipped')?.at ?? '');
   const by = Date.parse(order.estimatedArrival?.to ?? '');
   if (!shipped || !by || by <= shipped) return 0.5;
-  return Math.min(0.8, Math.max(0.1, (Date.now() - shipped) / (by - shipped)));
+  return Math.min(0.85, Math.max(0.1, (Date.now() - shipped) / (by - shipped)));
 }
 
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const pct = ([x, y]) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
 
-/** A map from the shop to the buyer's city, with the parcel's approximate place on the way. */
+// A gentle bend so the route reads as a journey, not a ruler line; it is not the road taken.
+const bend = (a, b) => [(a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.25, (a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.25];
+
+/**
+ * Route, parcel and the view to open on, all in base-zoom world pixels. `here` is the place the
+ * shop last set from the courier's tracking; without it the parcel's place is estimated.
+ * Each segment is [start, control, end] of a curve: `done` drawn solid, `ahead` dotted.
+ */
+function layout(order, from, to, here) {
+  const p0 = project(from), p1 = project(to), c = bend(p0, p1);
+  if (order.status === 'delivered') return { p0, p1, truck: null, done: [p0, c, p1], ahead: null, z: fitZoom(p0, p1), center: lerp(p0, p1, 0.5) };
+  if (here) {
+    const truck = project(here);
+    return { p0, p1, truck, done: [p0, bend(p0, truck), truck], ahead: [truck, bend(truck, p1), p1], z: Math.min(15, fitZoom(truck, p1)), center: lerp(truck, p1, 0.5) };
+  }
+  if (order.status === 'out_for_delivery') {
+    // With the rider in the buyer's area: about a kilometre out, at street level.
+    const back = [c[0] - p1[0], c[1] - p1[1]], n = Math.hypot(...back) || 1;
+    const truck = [p1[0] + (back[0] / n) * 420, p1[1] + (back[1] / n) * 420];
+    return { p0, p1, truck, done: [p0, c, truck], ahead: [truck, lerp(truck, p1, 0.5), p1], z: 15, center: lerp(truck, p1, 0.5) };
+  }
+  const t = progress(order);
+  const c0 = lerp(p0, c, t), c1 = lerp(c, p1, t), truck = lerp(c0, c1, t);
+  return { p0, p1, truck, done: [p0, c0, truck], ahead: [truck, c1, p1], z: fitZoom(p0, p1), center: lerp(p0, p1, 0.5) };
+}
+
+/** A map from the shop to the buyer's city, with the parcel's estimated place on the way. */
 export default function ParcelMap({ order, shopAddress }) {
   const [places, setPlaces] = useState(null);
+  const [view, setView] = useState(null); // { z, center } once the buyer zooms or recentres
   const a = order.shippingAddress;
+  const lastSeen = order.status === 'delivered' ? null : order.statusHistory?.findLast((h) => h.reason === 'location')?.note;
 
   useEffect(() => {
     let live = true;
     Promise.all([
       shopAddress ? geocode(shopAddress).catch(() => null) : null,
       geocode(`${a.city}, ${a.province}`).catch(() => null),
-    ]).then(([from, to]) => live && setPlaces(to ? { from: from ?? MANILA, to } : 'none'));
+      lastSeen ? geocode(lastSeen).catch(() => null) : null,
+    ]).then(([from, to, here]) => live && setPlaces(to ? { from: from ?? MANILA, to, here } : 'none'));
     return () => { live = false; };
-  }, [shopAddress, a.city, a.province]);
+  }, [shopAddress, a.city, a.province, lastSeen]);
 
   if (places === 'none') return null; // the buyer's city wasn't found, or the map service is down
   if (!places) return <div className="aspect-[15/8] w-full animate-pulse bg-shelf-2" aria-hidden="true" />;
 
-  const { z, left, top } = fit(places.from, places.to);
-  const at = (p) => { const [x, y] = project(p, z); return [x - left, y - top]; };
-  const p0 = at(places.from), p1 = at(places.to);
-  // A gentle bend so the route reads as a journey, not a ruler line; it is not the road taken.
-  const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
-  const c = [(p0[0] + p1[0]) / 2 + ((p1[1] - p0[1]) / (len || 1)) * len * 0.25, (p0[1] + p1[1]) / 2 - ((p1[0] - p0[0]) / (len || 1)) * len * 0.25];
-  const t = progress(order);
-  const c0 = lerp(p0, c, t), c1 = lerp(c, p1, t), truck = lerp(c0, c1, t);
+  const route = layout(order, places.from, places.to, places.here);
+  const { z, center } = view ?? route;
+  const s = 2 ** (z - BASE);
+  const left = center[0] * s - W / 2, top = center[1] * s - H / 2;
+  const at = (p) => [p[0] * s - left, p[1] * s - top];
+  const [p0, p1] = [at(route.p0), at(route.p1)];
+  const truck = route.truck && at(route.truck);
+  const curve = ([from, c, to]) => `M${at(from)} Q${at(c)} ${at(to)}`;
 
   const tiles = [];
   for (let x = Math.floor(left / TILE); x <= Math.floor((left + W) / TILE); x++) {
     for (let y = Math.floor(top / TILE); y <= Math.floor((top + H) / TILE); y++) {
-      tiles.push(<image key={`${x}-${y}`} href={`https://tile.openstreetmap.org/${z}/${x}/${y}.png`} x={x * TILE - left} y={y * TILE - top} width={TILE} height={TILE} />);
+      tiles.push(<image key={`${z}-${x}-${y}`} href={`https://tile.openstreetmap.org/${z}/${x}/${y}.png`} x={x * TILE - left} y={y * TILE - top} width={TILE} height={TILE} />);
     }
   }
 
+  const zoom = (by) => setView({ center, z: Math.min(MAX_Z, Math.max(MIN_Z, z + by)) });
+  const control = 'grid size-9 place-items-center bg-white text-tag-ink shadow-tag hover:bg-tag-2 disabled:opacity-40';
+
   return (
-    <div className="relative aspect-[15/8] w-full overflow-hidden bg-shelf-2">
+    <div className="relative aspect-[15/8] w-full overflow-hidden bg-[#f2efe9]">
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" role="img"
-        aria-label={`Map from the shop to ${a.city}. The parcel's place on it is an estimate.`}>
-        <g style={{ filter: 'invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9)' }}>{tiles}</g>
-        <path d={`M${p0} Q${c0} ${truck}`} fill="none" stroke="var(--color-bid)" strokeWidth="5" strokeLinecap="round" />
-        <path d={`M${truck} Q${c1} ${p1}`} fill="none" stroke="var(--color-bid-text)" strokeWidth="3" strokeDasharray="2 8" strokeLinecap="round" opacity="0.8" />
+        aria-label={`Map from the shop to ${a.city}.${places.here ? ` The parcel was last at ${lastSeen}.` : " The parcel's place on it is an estimate."}`}>
+        {tiles}
+        <path d={curve(route.done)} fill="none" stroke="#e0342a" strokeWidth="5" strokeLinecap="round" />
+        {route.ahead && <path d={curve(route.ahead)} fill="none" stroke="#e0342a" strokeWidth="4" strokeDasharray="1 9" strokeLinecap="round" opacity="0.7" />}
       </svg>
-      <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bid bg-ink p-1.5 text-bid-text" style={pct(p0)}>
+      <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bid bg-white p-1.5 text-bid" style={pct(p0)}>
         <Store className="size-4" aria-hidden="true" />
       </span>
-      <MapPin className="absolute size-8 -translate-x-1/2 -translate-y-full fill-bid text-ink" style={pct(p1)} aria-hidden="true" />
-      {t < 1 && (
-        <span className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={pct(truck)}>
-          <span className="mb-1 whitespace-nowrap rounded-tag bg-tag px-2 py-0.5 text-xs font-semibold text-tag-ink shadow-tag">
-            {order.status === 'out_for_delivery' ? 'Out for delivery' : 'On the way'}
+      <MapPin className="absolute size-9 -translate-x-1/2 -translate-y-full fill-bid text-white drop-shadow" style={pct(p1)} aria-hidden="true" />
+      {truck && (
+        <span className="absolute flex -translate-x-1/2 -translate-y-[calc(100%-1rem)] flex-col items-center" style={pct(truck)}>
+          <span className="mb-1 whitespace-nowrap rounded-tag bg-white px-2 py-0.5 text-xs font-bold text-bid shadow-tag">
+            {order.status === 'out_for_delivery' ? 'Out for delivery' : 'On the way'}{places.here && ` · ${lastSeen.split(',')[0]}`}
           </span>
-          <span className="rounded-full bg-bid p-1.5 text-white shadow-tag"><Truck className="size-4" aria-hidden="true" /></span>
+          <span className="rounded-full bg-bid p-1.5 text-white shadow-tag ring-2 ring-white"><Truck className="size-4" aria-hidden="true" /></span>
         </span>
       )}
+      <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded-tag">
+        <button type="button" className={control} onClick={() => zoom(1)} disabled={z >= MAX_Z} aria-label="Zoom in"><Plus className="size-4" aria-hidden="true" /></button>
+        <button type="button" className={`${control} border-t border-line/20`} onClick={() => zoom(-1)} disabled={z <= MIN_Z} aria-label="Zoom out"><Minus className="size-4" aria-hidden="true" /></button>
+      </div>
+      <button type="button" className={`${control} absolute bottom-6 right-2 rounded-full`} aria-label={route.truck ? 'Show the parcel' : 'Show the delivery address'}
+        onClick={() => setView({ z: Math.max(14, z), center: route.truck ?? route.p1 })}>
+        <LocateFixed className="size-4" aria-hidden="true" />
+      </button>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
-        className="absolute bottom-0 right-0 bg-ink/80 px-1.5 text-[10px] text-mute">© OpenStreetMap</a>
+        className="absolute bottom-0 right-0 bg-white/80 px-1.5 text-[10px] text-tag-mute">© OpenStreetMap</a>
     </div>
   );
 }

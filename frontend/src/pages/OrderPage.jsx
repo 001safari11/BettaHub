@@ -30,7 +30,7 @@ function Progress({ order }) {
     return <p className="text-mute">{lapsed ? 'The checkout link expired before payment, so this order was cancelled.' : 'This order was cancelled.'} Its items went back on the shelf.</p>;
   }
   const at = STEPS.indexOf(order.status);
-  const when = (s) => (s === 'pending' ? order.createdAt : order.statusHistory?.findLast((h) => h.status === s)?.at);
+  const when = (s) => (s === 'pending' ? order.createdAt : order.statusHistory?.find((h) => h.status === s)?.at);
   return (
     <ol className="grid gap-2 sm:grid-cols-5">
       {STEPS.map((s, i) => (
@@ -46,24 +46,36 @@ function Progress({ order }) {
 
 /** When the parcel should arrive: a date range while it's on its way, "today" once it's out for delivery. */
 function Arrival({ order }) {
-  const delivered = order.status === 'delivered' && order.statusHistory?.findLast((h) => h.status === 'delivered')?.at;
+  const delivered = order.status === 'delivered' && order.statusHistory?.find((h) => h.status === 'delivered')?.at;
   const eta = order.estimatedArrival;
   let text = null;
   if (delivered) text = `Delivered ${dateTime(delivered)}`;
   else if (order.status === 'out_for_delivery') text = 'Arriving today';
-  else if (eta) text = `Estimated arrival: ${dayShort(eta.from)}${eta.to !== eta.from ? ` – ${dayShort(eta.to)}` : ''}`;  return text && <p className="font-condensed text-xl font-extrabold uppercase text-ok sm:text-2xl">{text}</p>;
+  else if (eta) text = `Estimated arrival: ${dayShort(eta.from)}${eta.to !== eta.from ? ` – ${dayShort(eta.to)}` : ''}`;
+  return text &&<p className="font-condensed text-xl font-extrabold uppercase text-ok sm:text-2xl">{text}</p>;
 }
 
 /** Once the parcel leaves the shop: a map of its way to the buyer and when it should arrive. */
 function Tracking({ order }) {
   const { data: info } = useApi('/store-info');
   if (!['shipped', 'out_for_delivery', 'delivered'].includes(order.status)) return null;
+  const seen = (order.statusHistory ?? []).filter((h) => h.reason === 'location').reverse();
   return (
     <section aria-label="Parcel tracking" className="mt-8 overflow-hidden rounded-tag border border-line bg-shelf">
       <ParcelMap order={order} shopAddress={info?.placeholder ? null : info?.address} />
       <div className="space-y-1 p-4 sm:p-5">
         <Arrival order={order} />
-        {order.status !== 'delivered' && <p className="text-sm text-mute">The parcel's place on the map is an estimate from the ship date and {order.shippingMethod?.provider ?? 'the courier'}'s delivery time. For its exact place, use the courier's tracking below.</p>}
+        {seen.length > 0 && (
+          <ol className="mt-3 space-y-2 border-l-2 border-line pl-4" aria-label="Where the parcel has been">
+            {seen.map((h, i) => (
+              <li key={h.at} className={i === 0 ? 'text-tag' : 'text-mute'}>
+                <span className="font-semibold">{h.note}</span>
+                <span className="block text-xs text-mute tabular">{dateTime(h.at)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {order.status !== 'delivered' && !seen.length && <p className="text-sm text-mute">The parcel's place on the map is an estimate from the ship date and {order.shippingMethod?.provider ?? 'the courier'}'s delivery time. We update it as the courier reports where it is.</p>}
       </div>
     </section>
   );

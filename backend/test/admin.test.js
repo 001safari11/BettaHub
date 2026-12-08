@@ -61,6 +61,22 @@ describe('admin orders', () => {
     expect(seen.body.order).toMatchObject({ status: 'delivered', trackingNumber: 'JT123456789', estimatedArrival: null });
   });
 
+  it('records where a shipped parcel is, without changing its status or ship time', async () => {
+    const ctx = await setup();
+    const order = await paidOrder(ctx);
+    const setPlace = (place) => request(ctx.app).post(`/api/admin/orders/${order.number}/location`).set(auth(ctx.admin)).send({ place });
+    expect((await setPlace('Cebu City')).status).toBe(409); // not shipped yet
+    await setStatus(ctx, order.number, { status: 'shipped', trackingNumber: 'JT1' });
+    const before = (await request(ctx.app).get(`/api/account/orders/${order.number}`).set(auth(ctx.customer))).body.order.estimatedArrival;
+    expect((await setPlace(' ')).body.error.fields).toHaveProperty('place');
+    expect((await request(ctx.app).post(`/api/admin/orders/${order.number}/location`).set(auth(ctx.customer)).send({ place: 'X' })).status).toBe(403);
+    const res = await setPlace(' Mandaue City, Cebu ');
+    expect(res.status).toBe(200);
+    expect(res.body.order.statusHistory.at(-1)).toMatchObject({ status: 'shipped', note: 'Mandaue City, Cebu', reason: 'location' });
+    const seen = (await request(ctx.app).get(`/api/account/orders/${order.number}`).set(auth(ctx.customer))).body.order;
+    expect(seen).toMatchObject({ status: 'shipped', estimatedArrival: before });
+  });
+
   it('refuses skipped or backward steps and shipping an unpaid order', async () => {
     const ctx = await setup();
     const unpaid = (await placeOrder(ctx.app, ctx.customer)).body.order;

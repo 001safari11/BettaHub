@@ -165,6 +165,7 @@ const statusBody = z.object({
 });
 const qrLabelBody = z.object({ label: z.string({ error: 'Name this QR code, like BPI or QR Ph.' }).trim().min(1, 'Name this QR code, like BPI or QR Ph.').max(40) });
 const paidBody = z.object({ reference: z.string().trim().min(3, 'Enter the GCash or bank reference number.').max(60) });
+const locationBody = z.object({ place: z.string().trim().min(2, 'Enter the town or city the parcel is in.').max(120) });
 const trackingBody = z.object({ trackingNumber: tracking.pipe(z.string().min(3, 'Enter the tracking number.')) });
 const stockBody = z.object({
   change: z.number().int().refine((n) => n !== 0, 'Enter a change other than 0.'),
@@ -261,6 +262,20 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     const { trackingNumber } = parse(trackingBody, req.body);
     if (!(await writes.updateOrder({ ...order, trackingNumber }, undefined, order))) throw orderChanged();
     order.trackingNumber = trackingNumber;
+    res.json({ order: adminOrder(order) });
+  });
+
+  // Where the parcel is now, copied from the courier's tracking page. Kept as a history entry
+  // (status unchanged, reason 'location'), so the buyer's map can put the truck there.
+  router.post('/admin/orders/:number/location', async (req, res) => {
+    const order = findOrder(req.params.number);
+    if (!['shipped', 'out_for_delivery'].includes(order.status)) {
+      throw new AppError(409, 'INVALID_TRANSITION', 'The parcel location can only be set while the order is on its way.');
+    }
+    const { place } = parse(locationBody, req.body);
+    const entry = { status: order.status, at: new Date().toISOString(), by: req.user.id, note: place, reason: 'location' };
+    if (!(await writes.updateOrder(order, entry, order))) throw orderChanged();
+    order.statusHistory = [...(order.statusHistory ?? []), entry];
     res.json({ order: adminOrder(order) });
   });
 
