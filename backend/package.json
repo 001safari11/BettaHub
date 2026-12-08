@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "migrate": "node scripts/migrate.js",
     "create-admin": "node scripts/create-admin.js",
+    "backup": "node scripts/backup.js",
     "test:pg": "vitest run --mode pg"
   },
   "keywords": [],

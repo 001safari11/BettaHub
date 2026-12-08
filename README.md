@@ -124,6 +124,18 @@ What production does differently: it refuses to start without `DATABASE_URL`, ad
 
 To try the one-address setup locally: build the frontend (`cd frontend; npm run build`), then start the backend with `FRONTEND_DIST=../../frontend/dist` and open the backend's port.
 
+## Backing up the shop's data
+
+`npm run backup` saves every table (orders, customers, products, photos, QR codes, settings) as JSON files in `backups/<date-time>/` at the project root. That folder is in `.gitignore`: it holds customer details and password hashes, so keep it on your computer and never upload it.
+
+To back up the **live** shop, for this PowerShell window only:
+
+```powershell
+cd backend; $env:DATABASE_URL = '<the same DATABASE_URL as on Render>'; $env:PGPASSWORD = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Supabase database password')).Password; npm run backup
+```
+
+The last line says which database it read: check it says Postgres, not the local PGlite. Without `DATABASE_URL` it backs up your local copy instead (stop the local backend first: the local database allows one process at a time). This is a copy to keep, not a one-click restore.
+
 ## Turning on Xendit test mode
 
 1. In the Xendit Dashboard, switch to **Test mode** and create a secret API key with write access to payments. Live keys (`xnd_production_…`) are refused outside production.
