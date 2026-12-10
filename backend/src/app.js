@@ -49,15 +49,18 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
   // On Render every request arrives through its proxy; trust that one hop so rate limits count each visitor, not the proxy.
   if (process.env.RENDER) app.set('trust proxy', 1);
   // The order page's parcel map: OpenStreetMap tiles, and its place search for the shop and the buyer's city.
+  // Facebook's JS SDK (automatic sign-in for returning customers): its script, its hidden login-status frame and its calls.
   app.use(helmet({ contentSecurityPolicy: { directives: {
-    'img-src': ["'self'", 'data:', 'https://tile.openstreetmap.org'],
-    'connect-src': ["'self'", 'https://nominatim.openstreetmap.org'],
+    'script-src': ["'self'", 'https://connect.facebook.net'],
+    'frame-src': ["'self'", 'https://www.facebook.com', 'https://web.facebook.com', 'https://staticxx.facebook.com'],
+    'img-src': ["'self'", 'data:', 'https://tile.openstreetmap.org', 'https://www.facebook.com'],
+    'connect-src': ["'self'", 'https://nominatim.openstreetmap.org', 'https://graph.facebook.com', 'https://www.facebook.com', 'https://connect.facebook.net'],
   } } }));
   app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: '100kb' }));
 
   if (config.rateLimit !== false && process.env.NODE_ENV !== 'test') {
-    app.use(['/api/auth/login', '/api/auth/password'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
+    app.use(['/api/auth/login', '/api/auth/password', '/api/auth/facebook/token'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/site-rating', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }));
   }

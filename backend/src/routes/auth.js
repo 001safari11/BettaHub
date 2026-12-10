@@ -175,6 +175,14 @@ export function authRouter(store, config, db, mailer) {
   const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[\w\-/?=&.%]*$/.test(n) && !n.startsWith('/admin') ? n : '/');
   const fetchJson = async (impl, url, init) => (await (impl ?? fetch)(url, init)).json();
 
+  const graph = 'https://graph.facebook.com/v21.0';
+  // Facebook's "who is this?" for a user access token; appsecret_proof proves the call comes from this server.
+  const facebookMe = async (accessToken) => {
+    const proof = createHmac('sha256', fb.appSecret).update(accessToken).digest('hex');
+    const me = await fetchJson(fb.fetchImpl, `${graph}/me?${new URLSearchParams({ fields: 'id,name,email', access_token: accessToken, appsecret_proof: proof })}`);
+    return { name: me.name, email: me.email }; // Facebook only shares an email its owner has confirmed
+  };
+
   // Each provider: its keys, where to send the buyer, and how to turn the code it returns into { name, email }.
   // `email` is set only when the provider says its owner confirmed it, so accounts can be matched by it.
   const PROVIDERS = {
@@ -183,12 +191,8 @@ export function authRouter(store, config, db, mailer) {
       ready: Boolean(fb.appId && fb.appSecret && db),
       authorizeUrl: (state) => `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: fb.appId, redirect_uri: callbackUrl('facebook'), state, scope: 'email,public_profile', response_type: 'code' })}`,
       async profile(code) {
-        const graph = 'https://graph.facebook.com/v21.0';
         const tok = await fetchJson(fb.fetchImpl, `${graph}/oauth/access_token?${new URLSearchParams({ client_id: fb.appId, client_secret: fb.appSecret, redirect_uri: callbackUrl('facebook'), code })}`);
-        if (!tok.access_token) return null;
-        const proof = createHmac('sha256', fb.appSecret).update(tok.access_token).digest('hex');
-        const me = await fetchJson(fb.fetchImpl, `${graph}/me?${new URLSearchParams({ fields: 'id,name,email', access_token: tok.access_token, appsecret_proof: proof })}`);
-        return { name: me.name, email: me.email }; // Facebook only shares an email its owner has confirmed
+        return tok.access_token ? facebookMe(tok.access_token) : null;
       },
     },
     google: {
@@ -208,7 +212,54 @@ export function authRouter(store, config, db, mailer) {
     },
   };
 
-  router.get('/auth/providers', (_req, res) => res.json(Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, p.ready]))));
+  router.get('/auth/providers', (_req, res) => res.json({
+    ...Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, p.ready])),
+    // Public by design: the browser's Facebook SDK needs it to check "already approved this app?".
+    ...(PROVIDERS.facebook.ready && { facebookAppId: fb.appId }),
+  }));
+
+  // The customer for a provider's { name, email }: matched by email, or a new customer account.
+  // Returns a reason string instead when there is no email or the email belongs to shop staff.
+  const socialUser = async (me) => {
+    const email = typeof me.email === 'string' ? me.email.trim().toLowerCase() : '';
+    if (!email) return 'no-email';
+    let user = store.users.find((u) => u.email === email);
+    if (user && user.role !== 'customer') return 'staff'; // shop staff log in with their password
+    if (!user) {
+      const fullName = String(me.name ?? '').trim().slice(0, 100) || email.split('@')[0];
+      const base = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'buyer';
+      let username;
+      do username = `${base}_${randomInt(1000, 10000)}`; while (store.users.some((u) => u.username === username));
+      // No password: this account logs in with Facebook or Google (or sets one later through Forgot password).
+      const fields = { username, email, fullName, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10) };
+      user = await insertUser(db, fields);
+      store.users.push(user);
+    }
+    return user;
+  };
+
+  // Automatic sign-in for returning customers: the site's Facebook SDK found this browser's Facebook
+  // user has already approved the app and hands over its access token. The token is only trusted after
+  // Facebook confirms (debug_token) that it is valid and was issued to this app, not to some other one.
+  router.post('/auth/facebook/token', async (req, res) => {
+    if (!PROVIDERS.facebook.ready) throw new AppError(404, 'NOT_FOUND', 'This login is not set up.');
+    const accessToken = req.body?.accessToken;
+    if (typeof accessToken !== 'string' || !/^[\w-]{20,1024}$/.test(accessToken)) throw new AppError(400, 'VALIDATION_ERROR', 'Facebook did not send a login.');
+    let user;
+    try {
+      const check = await fetchJson(fb.fetchImpl, `${graph}/debug_token?${new URLSearchParams({ input_token: accessToken, access_token: `${fb.appId}|${fb.appSecret}` })}`);
+      if (check.data?.is_valid !== true || String(check.data.app_id) !== String(fb.appId)) throw new AppError(401, 'INVALID_TOKEN', 'That Facebook login is not valid.');
+      user = await socialUser(await facebookMe(accessToken));
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      console.error(`[facebook] automatic login failed: ${err.message}`);
+      throw new AppError(502, 'FACEBOOK_UNAVAILABLE', 'Facebook did not answer. Please try again.');
+    }
+    if (user === 'no-email') throw new AppError(401, 'NO_EMAIL', 'Your Facebook account has no confirmed email address.');
+    if (user === 'staff') throw new AppError(403, 'STAFF', 'Shop staff log in with their username and password.');
+    await startSession(res, user);
+    res.json({ user: publicUser(user), token: sign(user), redirectTo: REDIRECT_BY_ROLE.customer });
+  });
 
   for (const [name, p] of Object.entries(PROVIDERS)) {
     router.get(`/auth/${name}`, (req, res) => {
@@ -229,20 +280,8 @@ export function authRouter(store, config, db, mailer) {
       try {
         const me = await p.profile(req.query.code);
         if (!me) return back('failed');
-        const email = typeof me.email === 'string' ? me.email.trim().toLowerCase() : '';
-        if (!email) return back('no-email');
-        let user = store.users.find((u) => u.email === email);
-        if (user && user.role !== 'customer') return back('staff'); // shop staff log in with their password
-        if (!user) {
-          const fullName = String(me.name ?? '').trim().slice(0, 100) || email.split('@')[0];
-          const base = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'buyer';
-          let username;
-          do username = `${base}_${randomInt(1000, 10000)}`; while (store.users.some((u) => u.username === username));
-          // No password: this account logs in with Facebook or Google (or sets one later through Forgot password).
-          const fields = { username, email, fullName, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10) };
-          user = await insertUser(db, fields);
-          store.users.push(user);
-        }
+        const user = await socialUser(me);
+        if (typeof user === 'string') return back(user);
         await startSession(res, user);
         res.redirect(`${config.appUrl}/login/${name}?next=${encodeURIComponent(saved.next)}`);
       } catch (err) {
