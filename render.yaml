@@ -34,3 +34,11 @@ services:
         sync: false
       - key: TRACKINGMORE_API_KEY # optional: J&T and LBC scans appear on the buyer's map automatically. TrackingMore > Developer > API Key
         sync: false
+      - key: FACEBOOK_APP_ID # optional: "Continue with Facebook" appears once both are set. developers.facebook.com > your app > App settings > Basic
+        sync: false
+      - key: FACEBOOK_APP_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID # optional: "Continue with Google" appears once both are set. console.cloud.google.com > APIs & Services > Credentials
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

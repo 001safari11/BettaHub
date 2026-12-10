@@ -2,19 +2,19 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createTestDb, makeApp, makePgApp } from './helpers.js';
 
-/** A stand-in for Facebook's Graph API: answers the code exchange, then "who is this?". */
-function fakeFacebook(profile) {
+/** A stand-in for Facebook's Graph API: answers the code exchange, the token check, then "who is this?". */
+function fakeFacebook(profile, tokenCheck = { is_valid: true, app_id: 'app-1' }) {
   const calls = [];
   const fetchImpl = async (url) => {
     calls.push(url);
-    const body = url.includes('/oauth/access_token') ? { access_token: 'fb-token' } : profile;
+    const body = url.includes('/oauth/access_token') ? { access_token: 'fb-token' } : url.includes('/debug_token') ? { data: tokenCheck } : profile;
     return { json: async () => body };
   };
   return { calls, fetchImpl };
 }
 
-async function fbApp(profile) {
-  const fake = fakeFacebook(profile);
+async function fbApp(profile, tokenCheck) {
+  const fake = fakeFacebook(profile, tokenCheck);
   const ctx = await makePgApp(await createTestDb(), { config: { facebook: { appId: 'app-1', appSecret: 'secret-1', fetchImpl: fake.fetchImpl } } });
   return { ...ctx, fake };
 }
@@ -41,7 +41,7 @@ describe('Facebook login', () => {
 
   it('creates a customer from a new Facebook account and lands back where they were', async () => {
     const { app, fake } = await fbApp({ id: '42', name: 'Juan Dela Cruz', email: 'Juan@Example.com' });
-    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: true, google: false });
+    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: true, google: false, facebookAppId: 'app-1' });
     const { sent, back } = await loginWithFacebook(app);
     expect(sent.origin + sent.pathname).toBe('https://www.facebook.com/v21.0/dialog/oauth');
     expect(sent.searchParams.get('scope')).toBe('email,public_profile');
@@ -80,5 +80,50 @@ describe('Facebook login', () => {
       const { back } = await loginWithFacebook((await fbApp({ name: 'A', email: 'a@b.co' })).app, { next });
       expect(back.headers.location).toBe('http://localhost:5173/login/facebook?next=%2F');
     }
+  });
+
+  describe('automatic sign-in for returning customers (JS SDK token)', () => {
+    const TOKEN = 'EAAtokenFromTheSdk1234567890';
+    const tokenLogin = (app, accessToken = TOKEN) => request(app).post('/api/auth/facebook/token').send({ accessToken });
+
+    it('signs in a customer whose token Facebook confirms was issued to this app', async () => {
+      const { app, store, fake } = await fbApp({ id: '7', name: 'Someone', email: 'customer@bettahub.test' });
+      const before = store.users.length;
+      const res = await tokenLogin(app);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ user: { username: 'demo_customer', role: 'customer' }, redirectTo: '/' });
+      expect(res.body.token).toBeTruthy();
+      expect(refreshCookie(res)).toBeTruthy();
+      expect(store.users.length).toBe(before);
+      const check = new URL(fake.calls[0]);
+      expect(check.pathname).toBe('/v21.0/debug_token');
+      expect(check.searchParams.get('input_token')).toBe(TOKEN);
+      expect(check.searchParams.get('access_token')).toBe('app-1|secret-1');
+      expect(fake.calls[1]).toContain('appsecret_proof=');
+    });
+
+    it('creates the account when the email is new', async () => {
+      const { app } = await fbApp({ id: '8', name: 'Maria Clara', email: 'maria@example.com' });
+      const res = await tokenLogin(app);
+      expect(res.body.user).toMatchObject({ email: 'maria@example.com', fullName: 'Maria Clara', role: 'customer' });
+    });
+
+    it('refuses tokens that are invalid or belong to another app, staff, no email and junk', async () => {
+      const invalid = await tokenLogin((await fbApp({ email: 'a@b.co' }, { is_valid: false, app_id: 'app-1' })).app);
+      expect(invalid.status).toBe(401);
+      const otherApp = await fbApp({ email: 'a@b.co' }, { is_valid: true, app_id: 'someone-elses-app' });
+      expect((await tokenLogin(otherApp.app)).status).toBe(401);
+      expect(otherApp.fake.calls).toHaveLength(1); // never asked "who is this?" with a foreign token
+      expect((await tokenLogin((await fbApp({ email: 'admin@bettahub.test' })).app)).status).toBe(403);
+      expect((await tokenLogin((await fbApp({ id: '9', name: 'Phone Only' })).app)).status).toBe(401);
+      for (const bad of ['', 'short', 'has spaces and &symbols=1'.repeat(3), 42]) {
+        expect((await tokenLogin((await fbApp({ email: 'a@b.co' })).app, bad)).status).toBe(400);
+      }
+    });
+
+    it('is off until the app keys are set', async () => {
+      const { app } = await makePgApp(await createTestDb());
+      expect((await tokenLogin(app)).status).toBe(404);
+    });
   });
 });

@@ -74,6 +74,7 @@ cd frontend; npm run lint; npm run build
 | ----------- | ------ |
 | Supabase database | Not connected: `DATABASE_URL` is empty, so development uses local PGlite. Everything customers and admins create or change is in the database: accounts, sessions, reset codes, saved addresses, store details and FAQ, promo codes, couriers and fees, categories, products and their photos, stock history, orders, payments, appointments and booking rules, refund requests, reviews and contact messages. Still read from `mock/` (fixed content, not edited in the app): testimonials. See "Connecting Supabase" below |
 | Xendit payments | Code ready, keys not set: runs in demo mode. See "Turning on Xendit test mode" below |
+| Facebook / Google login | Code ready: each button stays hidden until its two keys are set. See "Turning on Facebook login" below |
 | Brevo email | Code ready, key not set: demo mode shows the reset code on the page and only logs order emails. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo) to send real email: password reset codes, and order emails to the customer when an order is paid, shipped (with tracking link), out for delivery, delivered (with a review link for each item) or cancelled by the shop or by an expired payment |
 | Courier APIs (J&T, Lalamove, LBC) | Not connected: admins set fees on the Shipping page and add tracking numbers by hand; a tracking link pattern sends customers to the courier's own tracking page |
 | Live chat | Demo assistant built in (answers from the shop's FAQ and details; `POST /api/chat`). No live agent or hosted chatbot connected: one can replace `backend/src/chat/assistant.js` behind the same reply shape |
@@ -135,6 +136,21 @@ cd backend; $env:DATABASE_URL = '<the same DATABASE_URL as on Render>'; $env:PGP
 ```
 
 The last line says which database it read: check it says Postgres, not the local PGlite. Without `DATABASE_URL` it backs up your local copy instead (stop the local backend first: the local database allows one process at a time). This is a copy to keep, not a one-click restore.
+
+## Turning on Facebook login
+
+"Continue with Facebook" sits on the login and signup pages and stays hidden until `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` are both set. Customers are matched to an existing account by email, or a new customer account is made; staff accounts must use their password. If Facebook shares no email, the buyer is asked to log in another way.
+
+**Automatic sign-in for returning customers.** Once someone has clicked "Continue with Facebook" and approved BettaHub, later visits sign them in by themselves: the site loads Facebook's JS SDK, asks Facebook whether this browser's Facebook user already approved the app, and if so sends the token to `POST /api/auth/facebook/token`. The server only trusts it after Facebook's `debug_token` confirms it is valid and was issued to this app. A brand-new visitor still has to click the button once: Facebook never lets a site log someone in silently the first time. It never happens after the customer clicks Log out (until they log in again), in the admin area, or for staff accounts. It needs https, so it can only be tried on the live site, and it doesn't work in browsers that block Facebook's cookies or scripts (some privacy settings and ad blockers). Those customers just click the button.
+
+1. At [developers.facebook.com](https://developers.facebook.com), **My Apps → Create App**, use case **Authenticate and request data from users with Facebook Login**, type **Consumer**.
+2. Under **Use cases → Facebook Login → Customize**, make sure the `email` permission is added (`public_profile` is there already).
+3. In **Facebook Login → Settings**, add `https://bettahub.onrender.com/api/auth/facebook/callback` to **Valid OAuth Redirect URIs**. For automatic sign-in, also turn on **Login with the JavaScript SDK** and add `https://bettahub.onrender.com` to **Allowed Domains for the JavaScript SDK**. Save. For local testing also add `http://localhost:5173/api/auth/facebook/callback` (Facebook allows `localhost` while the app is in development mode).
+4. In **App settings → Basic**, fill in the **Privacy Policy URL** (`https://bettahub.onrender.com/policies/privacy`), the **User data deletion** instructions URL (the same page: it explains how to ask), a category and an app icon, and add `bettahub.onrender.com` to **App domains**. Copy the **App ID** and **App Secret**.
+5. In Render, **bettahub → Environment**, add `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET`, then save (Render redeploys).
+6. Back in Meta, switch the app from **Development** to **Live** (top of the dashboard). Until then only people with a role on the app can log in.
+
+Google login works the same way with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and the redirect URI `https://bettahub.onrender.com/api/auth/google/callback` (see `backend/.env.example`).
 
 ## Turning on Xendit test mode
 
