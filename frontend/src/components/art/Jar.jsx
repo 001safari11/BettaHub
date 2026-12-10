@@ -44,14 +44,15 @@ export default function Jar({ product, lit = false, className = '' }) {
             // Supplies hold still: the whole photo, centred.
             <img src={product.photo} alt="" className="size-full object-contain object-center" />
           ) : (
-          /* The fish moves as in the reference clip (fish-clip) and breathes (fin-beat); each lot starts at a
-             different point of the clip (one forward-and-back cycle is 22.2 s) so a shelf never moves in step. */
+          /* The fish swims round the frame with a full turn (fish-swim, 18 s), rises and sinks in depth (fish-bob,
+             14.6 s there and back) and breathes (fin-beat); each lot starts at a different point so a shelf never
+             moves in step. */
           <>
           {/* A dark stage behind a photographed fish: the photos were shot on black, so their colours stay true,
               while the glass still shows round the edges. */}
           {product.photo && <div aria-hidden="true" className="pointer-events-none absolute inset-[3%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.92),rgb(0_0_0/0.7)_55%,transparent)]" />}
-          <div className="fish-clip flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 22.2) }}>
-            <div className="flex size-full items-center justify-center [perspective:600px]">
+          <div className="fish-swim flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 18) }}>
+            <div className="fish-bob flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: delay(1.7, 14.6) }}>
               <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: delay(0.53, 4.2) }}>
                 {product.photo ? (
                   fishPhoto && <div className="absolute inset-[7%] isolate">

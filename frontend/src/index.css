@@ -78,54 +78,27 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A live fish, copied from a slow-motion halfmoon clip, in layers:
-   - fish-clip: the clip's own movement, measured frame by frame (0.2 s to 11.3 s, every 0.1 s, smoothed over
-     0.7 s, sampled every 0.3 s): where the fish is (translate), how big (scale: the camera pushes in), and how
-     far it has turned away from side-on (rotateY, from how narrow its outline gets). It plays forward, then
-     backward, so the loop never jumps;
+/* A live fish swimming round its frame, in layers:
+   - fish-swim: it crosses the frame, turns a full half-circle at the far side (rotateY 0 -> 180deg: edge-on
+     mid-turn, then facing back), crosses back and turns again to 360deg, so one loop is a whole turn. Each leg
+     eases in and out, so it slows into every turn like a real betta;
+   - fish-bob: on its own, out-of-step period it rises and sinks, nearer (bigger) low down and farther (smaller)
+     up high, so over a few loops it covers the whole frame in depth;
    - fin-beat: a slow breath: the body bends, swells and flexes slightly in 3D;
    - tail-wag: the rear half of the fish (tail and back fins) sways from the body joint, unhurried;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
-   Every photo is stored facing right. Up to 90% size the fish and its billow stay inside the frame. */
-@keyframes fish-clip {
-  0.0% { transform: perspective(900px) translate(-2.2%, -4.8%) scale(0.686) rotateY(-36.9deg); }
-  2.7% { transform: perspective(900px) translate(-3.0%, -4.6%) scale(0.676) rotateY(-38.6deg); }
-  5.4% { transform: perspective(900px) translate(-4.5%, -4.2%) scale(0.657) rotateY(-42.1deg); }
-  8.1% { transform: perspective(900px) translate(-5.6%, -3.7%) scale(0.643) rotateY(-48.1deg); }
-  10.8% { transform: perspective(900px) translate(-6.2%, -3.3%) scale(0.640) rotateY(-54.2deg); }
-  13.5% { transform: perspective(900px) translate(-6.5%, -2.9%) scale(0.640) rotateY(-58.6deg); }
-  16.2% { transform: perspective(900px) translate(-7.0%, -2.5%) scale(0.639) rotateY(-58.3deg); }
-  18.9% { transform: perspective(900px) translate(-7.4%, -1.9%) scale(0.628) rotateY(-55.3deg); }
-  21.6% { transform: perspective(900px) translate(-7.6%, -1.1%) scale(0.620) rotateY(-49.9deg); }
-  24.3% { transform: perspective(900px) translate(-7.7%, -0.6%) scale(0.627) rotateY(-43.6deg); }
-  27.0% { transform: perspective(900px) translate(-7.7%, -0.1%) scale(0.646) rotateY(-37.3deg); }
-  29.7% { transform: perspective(900px) translate(-7.1%, 0.6%) scale(0.655) rotateY(-31.8deg); }
-  32.4% { transform: perspective(900px) translate(-6.3%, 1.3%) scale(0.664) rotateY(-26.8deg); }
-  35.1% { transform: perspective(900px) translate(-5.5%, 1.7%) scale(0.679) rotateY(-22.7deg); }
-  37.8% { transform: perspective(900px) translate(-4.3%, 2.1%) scale(0.692) rotateY(-19.3deg); }
-  40.5% { transform: perspective(900px) translate(-3.1%, 2.4%) scale(0.705) rotateY(-13.4deg); }
-  43.2% { transform: perspective(900px) translate(-2.2%, 2.6%) scale(0.728) rotateY(-4.4deg); }
-  45.9% { transform: perspective(900px) translate(-1.4%, 2.6%) scale(0.751) rotateY(-4.5deg); }
-  48.6% { transform: perspective(900px) translate(-0.5%, 2.7%) scale(0.764) rotateY(-11.5deg); }
-  51.4% { transform: perspective(900px) translate(0.3%, 2.7%) scale(0.776) rotateY(-15.8deg); }
-  54.1% { transform: perspective(900px) translate(1.2%, 2.7%) scale(0.785) rotateY(-19.4deg); }
-  56.8% { transform: perspective(900px) translate(2.2%, 2.9%) scale(0.789) rotateY(-20.9deg); }
-  59.5% { transform: perspective(900px) translate(2.9%, 3.0%) scale(0.795) rotateY(-21.4deg); }
-  62.2% { transform: perspective(900px) translate(3.3%, 3.1%) scale(0.808) rotateY(-22.3deg); }
-  64.9% { transform: perspective(900px) translate(3.6%, 3.1%) scale(0.822) rotateY(-24.6deg); }
-  67.6% { transform: perspective(900px) translate(4.0%, 3.2%) scale(0.833) rotateY(-27.2deg); }
-  70.3% { transform: perspective(900px) translate(4.5%, 3.2%) scale(0.843) rotateY(-29.6deg); }
-  73.0% { transform: perspective(900px) translate(5.0%, 3.3%) scale(0.853) rotateY(-31.3deg); }
-  75.7% { transform: perspective(900px) translate(5.4%, 3.5%) scale(0.862) rotateY(-32.6deg); }
-  78.4% { transform: perspective(900px) translate(5.7%, 3.6%) scale(0.871) rotateY(-33.9deg); }
-  81.1% { transform: perspective(900px) translate(5.9%, 3.7%) scale(0.882) rotateY(-35.2deg); }
-  83.8% { transform: perspective(900px) translate(6.1%, 3.8%) scale(0.893) rotateY(-36.0deg); }
-  86.5% { transform: perspective(900px) translate(6.2%, 4.0%) scale(0.903) rotateY(-37.0deg); }
-  89.2% { transform: perspective(900px) translate(6.3%, 4.1%) scale(0.911) rotateY(-38.1deg); }
-  91.9% { transform: perspective(900px) translate(6.4%, 4.3%) scale(0.916) rotateY(-38.8deg); }
-  94.6% { transform: perspective(900px) translate(6.6%, 4.4%) scale(0.919) rotateY(-38.7deg); }
-  97.3% { transform: perspective(900px) translate(6.7%, 4.6%) scale(0.920) rotateY(-38.7deg); }
-  100.0% { transform: perspective(900px) translate(6.8%, 4.7%) scale(0.919) rotateY(-38.7deg); }
+   Every photo is stored facing right. Sizes and paths keep the fins inside the frame at every point. */
+@keyframes fish-swim {
+  0% { transform: perspective(900px) translateX(-17%) rotateY(0deg); }
+  42% { transform: perspective(900px) translateX(15%) rotateY(0deg); }
+  50% { transform: perspective(900px) translateX(17%) rotateY(180deg); }
+  92% { transform: perspective(900px) translateX(-15%) rotateY(180deg); }
+  100% { transform: perspective(900px) translateX(-17%) rotateY(360deg); }
+}
+
+@keyframes fish-bob {
+  from { transform: translateY(-12%) scale(0.72); }
+  to { transform: translateY(10%) scale(0.88); }
 }
 
 @keyframes fin-beat {
@@ -139,9 +112,12 @@
   50% { transform: rotate(4deg) skewY(-1.5deg); }
 }
 
-/* Linear between samples taken 0.3 s apart reproduces the clip's own speed; 11.1 s is its length. */
-@utility fish-clip {
-  animation: fish-clip 11.1s linear infinite alternate;
+@utility fish-swim {
+  animation: fish-swim 18s ease-in-out infinite;
+}
+
+@utility fish-bob {
+  animation: fish-bob 7.3s ease-in-out infinite alternate;
 }
 
 @utility fin-beat {
@@ -247,7 +223,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .fish-clip, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
