@@ -80,26 +80,32 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A live fish hovering close to the glass, as in a slow-motion film of a show betta on black, in layers:
-   - fish-swim: it glides slowly across, eases into a long, unhurried turn at the far side (rotateY 0 -> 180deg),
-     glides back and turns again to 360deg, so one loop is a whole turn;
-   - fish-bob: on its own, out-of-step period it rises a little and comes nearer (bigger), then drifts back,
-     so the fish fills most of the frame and never sits still;
+/* A live fish passing through its frame, close to the glass, in layers:
+   - fish-swim: it swims in from the left edge and out past the right, rising and dipping on the way, in
+     pushes and glides as a betta does; out of sight at both ends, so each pass starts unseen from the left;
+   - fish-bob: on its own, out-of-step period it comes nearer (bigger) and drifts back, so passes differ;
+   - fish-yaw: it angles toward and away from the glass (rotateY, never past 30deg), so its body shows
+     the depth Jar builds from stacked copies of the photo, instead of a flat card;
    - fin-beat: a slow breath: the body bends, swells and flexes slightly in 3D;
    - tail-wag: the rear half of the fish (tail and back fins) sways from the body joint, unhurried;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
-   Every photo is stored facing right. Sizes and paths keep the fins inside the frame at every point. */
+   Every photo is stored facing right, the way it swims. */
 @keyframes fish-swim {
-  0% { transform: perspective(1200px) translateX(-7%) rotateY(0deg) rotateZ(-1.5deg); }
-  36% { transform: perspective(1200px) translateX(6%) rotateY(0deg) rotateZ(1deg); }
-  50% { transform: perspective(1200px) translateX(7%) rotateY(180deg) rotateZ(0deg); }
-  86% { transform: perspective(1200px) translateX(-6%) rotateY(180deg) rotateZ(1deg); }
-  100% { transform: perspective(1200px) translateX(-7%) rotateY(360deg) rotateZ(-1.5deg); }
+  0% { transform: translate(-108%, 5%) rotate(3deg); }
+  26% { transform: translate(-42%, -6%) rotate(-4deg); }
+  52% { transform: translate(2%, 4%) rotate(3deg); }
+  77% { transform: translate(44%, -5%) rotate(-3deg); }
+  100% { transform: translate(108%, 5%) rotate(3deg); }
 }
 
 @keyframes fish-bob {
-  from { transform: translateY(-5%) scale(0.84); }
-  to { transform: translateY(5%) scale(0.96); }
+  from { transform: translateY(-3%) scale(0.82); }
+  to { transform: translateY(3%) scale(0.96); }
+}
+
+@keyframes fish-yaw {
+  0%, 100% { transform: rotateY(-26deg) rotateX(4deg); }
+  50% { transform: rotateY(24deg) rotateX(-3deg); }
 }
 
 /* Specks drifting in the water in front of the black, as in the film: two layers at different speeds. */
@@ -129,12 +135,18 @@
   50% { transform: rotate(4deg) skewY(-1.5deg); }
 }
 
+/* Each leg eases out and in: a push, then a glide, four times a pass. */
 @utility fish-swim {
-  animation: fish-swim 30s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: fish-swim 16s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 @utility fish-bob {
   animation: fish-bob 9.7s ease-in-out infinite alternate;
+}
+
+@utility fish-yaw {
+  animation: fish-yaw 7.9s ease-in-out infinite;
+  transform-style: preserve-3d;
 }
 
 @utility water-specks {
@@ -248,7 +260,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .water-specks, .ribbon-drift, .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .water-specks, .ribbon-drift, .fish-swim, .fish-bob, .fish-yaw, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

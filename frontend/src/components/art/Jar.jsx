@@ -20,6 +20,20 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
  * Fish sit in a rounded frame: the product photo when there is one, otherwise a drawing.
  * Supplies without a photo stand in a glass jar as line art.
  */
+/**
+ * The fish's body in depth: copies of the cut-out photo stacked behind it, each a little further back, smaller
+ * (toward the body, so fins thin out before the body does) and darker, like the flank turning away from the
+ * light. Seen face-on they hide behind the photo; as the fish angles away they show as a solid body.
+ */
+const DEPTH = Array.from({ length: 12 }, (_, i) => i + 1);
+function FishDepth({ src }) {
+  return DEPTH.map((i) => (
+    <img key={i} src={src} alt="" aria-hidden="true"
+      className="absolute inset-0 size-full origin-[56%_50%] object-contain object-center"
+      style={{ transform: `translateZ(calc(${-0.85 * i}cqw)) scale(${(1 - i * 0.022).toFixed(3)})`, filter: `brightness(${(0.78 - i * 0.04).toFixed(2)}) saturate(1.15)` }} />
+  ));
+}
+
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
   // An animated GIF (&gif in its URL) already swims round the frame, so it shows as it is: no cut-out, no CSS motion.
@@ -46,27 +60,33 @@ export default function Jar({ product, lit = false, className = '' }) {
             // Supplies hold still and GIF fish move on their own: the whole photo, centred.
             <img src={product.photo} alt="" className={`size-full object-center ${gif ? 'object-cover' : 'object-contain'}`} />
           ) : (
-          /* The fish hovers close to the glass with a slow full turn (fish-swim, 30 s), drifts nearer and back
-             (fish-bob, 19.4 s there and back) and breathes (fin-beat), with specks drifting in the water; each lot
-             starts at a different point so a shelf never moves in step. */
+          /* The fish swims through the frame, out at the right and back in from the left (fish-swim, 16 s), drifts
+             nearer and back (fish-bob), angles toward and away from the glass to show its depth (fish-yaw) and
+             breathes (fin-beat), with specks drifting in the water; each lot starts at a different point so a
+             shelf never moves in step. */
           <>
           {/* A dark stage behind a photographed fish: the photos were shot on black, so their colours stay true,
               while the glass still shows round the edges. */}
           {product.photo && <div aria-hidden="true" className="pointer-events-none absolute inset-[3%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.92),rgb(0_0_0/0.7)_55%,transparent)]" />}
           {product.photo && <div aria-hidden="true" className="water-specks pointer-events-none absolute inset-0 opacity-70" style={{ animationDelay: delay(2.3, 24) }} />}
-          <div className="fish-swim flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 30) }}>
-            <div className="fish-bob flex size-full items-center justify-center [perspective:600px]" style={{ animationDelay: delay(1.7, 19.4) }}>
-              <div className="fin-beat relative flex size-full items-center justify-center" style={{ animationDelay: delay(0.53, 4.2) }}>
+          <div className="fish-swim flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 16) }}>
+            <div className="fish-bob flex size-full items-center justify-center [perspective:900px]" style={{ animationDelay: delay(1.7, 19.4) }}>
+              <div className="fish-yaw relative flex size-full items-center justify-center" style={{ animationDelay: delay(1.3, 7.9) }}>
+              <div className="fin-beat relative flex size-full items-center justify-center [transform-style:preserve-3d]" style={{ animationDelay: delay(0.53, 4.2) }}>
                 {product.photo ? (
-                  fishPhoto && <div className="absolute inset-[7%] isolate">
+                  fishPhoto && <div className="absolute inset-[7%] [container-type:size] [transform-style:preserve-3d]">
+                    <FishDepth src={fishPhoto} />
+                    <div className="absolute inset-0 isolate">
                     {/* The fish in two halves blended at the body joint: the tail half sways, the head leads. */}
                     <img src={fishPhoto} alt="" aria-hidden="true" className="tail-wag alive-photo absolute inset-0 size-full object-contain object-center"
                       style={{ animationDelay: delay(0.61, 3.4) }} />
                     <img src={fishPhoto} alt="" className="fish-front alive-photo relative size-full object-contain object-center" />
+                    </div>
                   </div>
                 ) : (
                   <BettaArt art={product.art} tail={product.fish?.tail} sex={product.fish?.sex} className="w-[92%] brightness-110" />
                 )}
+              </div>
               </div>
             </div>
           </div>
