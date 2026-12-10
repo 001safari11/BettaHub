@@ -20,6 +20,38 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
  * Fish sit in a rounded frame: the product photo when there is one, otherwise a drawing.
  * Supplies without a photo stand in a glass jar as line art.
  */
+/**
+ * A GIF fish shown as a 3D hologram: projected up from a light at the bottom of the frame, glowing cyan at
+ * its edges, with scan lines, a passing light band, a red and cyan fringe and a projector's flicker. The GIF
+ * is on black, so screen blending leaves only the fish, floating in the beam; its true colours stay, since
+ * buyers judge the fish by them.
+ */
+function Hologram({ src }) {
+  const layer = 'absolute inset-0 size-full object-cover object-center mix-blend-screen';
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#03070a]">
+      {/* The beam: a cone of cyan light from the projector up through the frame. */}
+      <div aria-hidden="true" className="absolute inset-x-[-10%] bottom-[4%] top-[-5%] bg-[linear-gradient(to_top,rgb(80_220_255/0.5),rgb(80_220_255/0.14)_50%,transparent_90%)] [clip-path:polygon(38%_100%,62%_100%,100%_0,0_0)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-[4%] top-[20%] bg-[linear-gradient(to_top,rgb(190_248_255/0.35),transparent_70%)] blur-sm [clip-path:polygon(46%_100%,54%_100%,75%_0,25%_0)]" />
+      <div className="holo-flicker absolute inset-0">
+        {/* Fringes first, then the fish: red drifts one way, cyan the other. */}
+        <img src={src} alt="" aria-hidden="true" className={`holo-split ${layer} opacity-60 [filter:url(#holo-r)]`} />
+        <img src={src} alt="" aria-hidden="true" className={`holo-split ${layer} opacity-60 [animation-direction:reverse] [filter:url(#holo-gb)]`} />
+        {/* A cyan glow round the fish: a blurred, brightened cyan copy behind the sharp one. */}
+        <img src={src} alt="" aria-hidden="true" className={`${layer} opacity-90 [filter:url(#holo-gb)_blur(7px)_brightness(1.9)]`} />
+        <img src={src} alt="" className={`${layer} [filter:saturate(1.1)_brightness(1.1)]`} />
+      </div>
+      {/* A light cyan cast over everything: the fish keeps its colours but reads as projected light. */}
+      <div aria-hidden="true" className="absolute inset-0 bg-[rgb(70_215_255/0.3)] mix-blend-color" />
+      {/* Scan lines rolling up, and a brighter band passing now and then. */}
+      <div aria-hidden="true" className="holo-scan absolute inset-0 mix-blend-multiply bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255)_0_2px,rgb(70_100_110/0.65)_2px_4px)] [background-size:100%_8px]" />
+      <div aria-hidden="true" className="holo-sweep absolute inset-x-0 top-0 h-1/4 mix-blend-screen bg-[linear-gradient(to_bottom,transparent,rgb(120_235_255/0.22),transparent)]" />
+      {/* The projector: a glowing ring at the bottom of the frame. */}
+      <div aria-hidden="true" className="absolute bottom-[3%] left-1/2 h-[5%] w-[46%] -translate-x-1/2 rounded-[50%] border border-[rgb(120_235_255/0.7)] bg-[radial-gradient(closest-side,rgb(170_245_255/0.9),rgb(60_200_255/0.35)_60%,transparent)] shadow-[0_0_18px_4px_rgb(60_200_255/0.45)]" />
+    </div>
+  );
+}
+
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
   // An animated GIF (&gif in its URL) already swims round the frame, so it shows as it is: no cut-out, no CSS motion.
@@ -42,9 +74,11 @@ export default function Jar({ product, lit = false, className = '' }) {
         // cropped. Fish photos are cut out from their black background, so the fish stands on the glass.
         <div onPointerMove={tilt} onPointerLeave={untilt}
           className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-[0_18px_32px_-18px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-[#d6b26e]/40 bg-[rgb(26_25_24/0.75)]' : 'border-white/10 bg-[rgb(20_20_20/0.6)]'}`}>
-          {product.type !== 'fish' || gif ? (
-            // Supplies hold still and GIF fish move on their own: the whole photo, centred.
-            <img src={product.photo} alt="" className={`size-full object-center ${gif ? 'object-cover' : 'object-contain'}`} />
+          {gif ? (
+            <Hologram src={product.photo} />
+          ) : product.type !== 'fish' ? (
+            // Supplies hold still: the whole photo, centred.
+            <img src={product.photo} alt="" className="size-full object-contain object-center" />
           ) : (
           /* The fish swims round the frame with a full turn (fish-swim, 18 s), rises and sinks in depth (fish-bob,
              14.6 s there and back) and breathes (fin-beat); each lot starts at a different point so a shelf never

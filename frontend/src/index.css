@@ -103,6 +103,32 @@
   to { transform: translateY(10%) scale(0.88); }
 }
 
+/* The fish as a hologram, projected from a light at the bottom of its frame:
+   - holo-scan: fine scan lines rolling up through the fish;
+   - holo-sweep: a brighter band of light passing up every few seconds;
+   - holo-flicker: the projection dips for a moment now and then, as a projector does;
+   - holo-split: the red and cyan fringes drift apart and back, so the image never sits quite still. */
+@keyframes holo-scan { to { background-position: 0 -8px; } }
+@keyframes holo-sweep {
+  0% { transform: translateY(110%); opacity: 0; }
+  10% { opacity: 1; }
+  45%, 100% { transform: translateY(-110%); opacity: 0; }
+}
+@keyframes holo-flicker {
+  0%, 18%, 20%, 63%, 64.5%, 66%, 100% { opacity: 0.92; }
+  19% { opacity: 0.55; }
+  65% { opacity: 0.7; }
+}
+@keyframes holo-split {
+  0%, 100% { translate: -1.5px 0; }
+  50% { translate: 1.5px 0.5px; }
+}
+
+@utility holo-scan { animation: holo-scan 0.9s linear infinite; }
+@utility holo-sweep { animation: holo-sweep 5.5s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+@utility holo-flicker { animation: holo-flicker 7s steps(1, end) infinite; }
+@utility holo-split { animation: holo-split 3.2s ease-in-out infinite; }
+
 /* The login page's gold ribbons drift and settle, slowly, like silk in water. */
 @keyframes ribbon-drift {
   from { transform: translate3d(-2%, 1%, 0) scale(1.06) rotate(-1deg); }
@@ -235,7 +261,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .ribbon-drift, .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .holo-scan, .holo-sweep, .holo-flicker, .holo-split, .ribbon-drift, .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
