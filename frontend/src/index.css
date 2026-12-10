@@ -81,8 +81,8 @@
 }
 
 /* A live fish passing through its frame, close to the glass, in layers:
-   - fish-swim: it swims in from the left edge and out past the right, rising and dipping on the way, in
-     pushes and glides as a betta does; out of sight at both ends, so each pass starts unseen from the left;
+   - fish-swim: it swims in from the left edge and out past the right, rising and dipping with its nose
+     following the path; it is out of sight only for a moment between passes;
    - fish-bob: on its own, out-of-step period it comes nearer (bigger) and drifts back, so passes differ;
    - fish-yaw: it angles toward and away from the glass (rotateY, never past 30deg), so its body shows
      the depth Jar builds from stacked copies of the photo, instead of a flat card;
@@ -91,11 +91,31 @@
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
    Every photo is stored facing right, the way it swims. */
 @keyframes fish-swim {
-  0% { transform: translate(-108%, 5%) rotate(3deg); }
-  26% { transform: translate(-42%, -6%) rotate(-4deg); }
-  52% { transform: translate(2%, 4%) rotate(3deg); }
-  77% { transform: translate(44%, -5%) rotate(-3deg); }
-  100% { transform: translate(108%, 5%) rotate(3deg); }
+  0% { transform: translate(-102.0%, 2.82%) rotate(6.00deg); }
+  4.17% { transform: translate(-89.4%, 4.51%) rotate(4.77deg); }
+  8.33% { transform: translate(-75.6%, 4.99%) rotate(-0.88deg); }
+  12.5% { transform: translate(-63.9%, 4.13%) rotate(-6.00deg); }
+  16.67% { transform: translate(-53.0%, 2.16%) rotate(-6.00deg); }
+  20.83% { transform: translate(-41.9%, -0.38%) rotate(-6.00deg); }
+  25% { transform: translate(-33.1%, -2.82%) rotate(-6.00deg); }
+  29.17% { transform: translate(-25.6%, -4.51%) rotate(-6.00deg); }
+  33.33% { transform: translate(-18.3%, -4.99%) rotate(1.79deg); }
+  37.5% { transform: translate(-12.9%, -4.13%) rotate(6.00deg); }
+  41.67% { transform: translate(-8.3%, -2.16%) rotate(6.00deg); }
+  45.83% { transform: translate(-3.8%, 0.38%) rotate(6.00deg); }
+  50% { transform: translate(-0.1%, 2.82%) rotate(6.00deg); }
+  54.17% { transform: translate(3.7%, 4.51%) rotate(6.00deg); }
+  58.33% { transform: translate(8.2%, 4.99%) rotate(-2.47deg); }
+  62.5% { transform: translate(12.8%, 4.13%) rotate(-6.00deg); }
+  66.67% { transform: translate(18.3%, 2.16%) rotate(-6.00deg); }
+  70.83% { transform: translate(25.5%, -0.38%) rotate(-6.00deg); }
+  75% { transform: translate(33.1%, -2.82%) rotate(-6.00deg); }
+  79.17% { transform: translate(41.9%, -4.51%) rotate(-6.00deg); }
+  83.33% { transform: translate(53.0%, -4.99%) rotate(1.01deg); }
+  87.5% { transform: translate(63.8%, -4.13%) rotate(6.00deg); }
+  91.67% { transform: translate(75.6%, -2.16%) rotate(6.00deg); }
+  95.83% { transform: translate(89.4%, 0.38%) rotate(6.00deg); }
+  100% { transform: translate(102.0%, 2.82%) rotate(6.00deg); }
 }
 
 @keyframes fish-bob {
@@ -135,9 +155,10 @@
   50% { transform: rotate(4deg) skewY(-1.5deg); }
 }
 
-/* Each leg eases out and in: a push, then a glide, four times a pass. */
+/* Linear between close samples of a smooth path (generated): quick in and out at the edges, slow across the
+   middle with a light push and glide, so the fish comes back into the frame soon after it leaves. */
 @utility fish-swim {
-  animation: fish-swim 16s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: fish-swim 13s linear infinite;
 }
 
 @utility fish-bob {
