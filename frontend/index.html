@@ -18,9 +18,6 @@
         </feTurbulence>
         <feDisplacementMap in="SourceGraphic" in2="water" scale="4" xChannelSelector="R" yChannelSelector="G" />
       </filter>
-      <!-- Hologram colour fringes: the red channel alone, and green and blue alone. -->
-      <filter id="holo-r" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" /></filter>
-      <filter id="holo-gb" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" /></filter>
     </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

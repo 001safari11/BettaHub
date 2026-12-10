@@ -80,54 +80,33 @@
   to { opacity: 1; filter: none; }
 }
 
-/* A live fish swimming round its frame, in layers:
-   - fish-swim: it crosses the frame, turns a full half-circle at the far side (rotateY 0 -> 180deg: edge-on
-     mid-turn, then facing back), crosses back and turns again to 360deg, so one loop is a whole turn. Each leg
-     eases in and out, so it slows into every turn like a real betta;
-   - fish-bob: on its own, out-of-step period it rises and sinks, nearer (bigger) low down and farther (smaller)
-     up high, so over a few loops it covers the whole frame in depth;
+/* A live fish hovering close to the glass, as in a slow-motion film of a show betta on black, in layers:
+   - fish-swim: it glides slowly across, eases into a long, unhurried turn at the far side (rotateY 0 -> 180deg),
+     glides back and turns again to 360deg, so one loop is a whole turn;
+   - fish-bob: on its own, out-of-step period it rises a little and comes nearer (bigger), then drifts back,
+     so the fish fills most of the frame and never sits still;
    - fin-beat: a slow breath: the body bends, swells and flexes slightly in 3D;
    - tail-wag: the rear half of the fish (tail and back fins) sways from the body joint, unhurried;
    - the alive-photo filter (index.html): the fins ripple as if moved by water.
    Every photo is stored facing right. Sizes and paths keep the fins inside the frame at every point. */
 @keyframes fish-swim {
-  0% { transform: perspective(900px) translateX(-17%) rotateY(0deg); }
-  42% { transform: perspective(900px) translateX(15%) rotateY(0deg); }
-  50% { transform: perspective(900px) translateX(17%) rotateY(180deg); }
-  92% { transform: perspective(900px) translateX(-15%) rotateY(180deg); }
-  100% { transform: perspective(900px) translateX(-17%) rotateY(360deg); }
+  0% { transform: perspective(1200px) translateX(-7%) rotateY(0deg) rotateZ(-1.5deg); }
+  36% { transform: perspective(1200px) translateX(6%) rotateY(0deg) rotateZ(1deg); }
+  50% { transform: perspective(1200px) translateX(7%) rotateY(180deg) rotateZ(0deg); }
+  86% { transform: perspective(1200px) translateX(-6%) rotateY(180deg) rotateZ(1deg); }
+  100% { transform: perspective(1200px) translateX(-7%) rotateY(360deg) rotateZ(-1.5deg); }
 }
 
 @keyframes fish-bob {
-  from { transform: translateY(-12%) scale(0.72); }
-  to { transform: translateY(10%) scale(0.88); }
+  from { transform: translateY(-5%) scale(0.84); }
+  to { transform: translateY(5%) scale(0.96); }
 }
 
-/* The fish as a hologram, projected from a light at the bottom of its frame:
-   - holo-scan: fine scan lines rolling up through the fish;
-   - holo-sweep: a brighter band of light passing up every few seconds;
-   - holo-flicker: the projection dips for a moment now and then, as a projector does;
-   - holo-split: the red and cyan fringes drift apart and back, so the image never sits quite still. */
-@keyframes holo-scan { to { background-position: 0 -8px; } }
-@keyframes holo-sweep {
-  0% { transform: translateY(110%); opacity: 0; }
-  10% { opacity: 1; }
-  45%, 100% { transform: translateY(-110%); opacity: 0; }
+/* Specks drifting in the water in front of the black, as in the film: two layers at different speeds. */
+@keyframes water-specks {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: -37px -212px, 61px -141px; }
 }
-@keyframes holo-flicker {
-  0%, 18%, 20%, 63%, 64.5%, 66%, 100% { opacity: 0.92; }
-  19% { opacity: 0.55; }
-  65% { opacity: 0.7; }
-}
-@keyframes holo-split {
-  0%, 100% { translate: -1.5px 0; }
-  50% { translate: 1.5px 0.5px; }
-}
-
-@utility holo-scan { animation: holo-scan 0.9s linear infinite; }
-@utility holo-sweep { animation: holo-sweep 5.5s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-@utility holo-flicker { animation: holo-flicker 7s steps(1, end) infinite; }
-@utility holo-split { animation: holo-split 3.2s ease-in-out infinite; }
 
 /* The login page's gold ribbons drift and settle, slowly, like silk in water. */
 @keyframes ribbon-drift {
@@ -151,11 +130,19 @@
 }
 
 @utility fish-swim {
-  animation: fish-swim 18s ease-in-out infinite;
+  animation: fish-swim 30s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @utility fish-bob {
-  animation: fish-bob 7.3s ease-in-out infinite alternate;
+  animation: fish-bob 9.7s ease-in-out infinite alternate;
+}
+
+@utility water-specks {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.2) 0 0.8px, transparent 1.3px);
+  background-size: 37px 53px, 61px 47px;
+  animation: water-specks 24s linear infinite;
 }
 
 @utility fin-beat {
@@ -261,7 +248,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .holo-scan, .holo-sweep, .holo-flicker, .holo-split, .ribbon-drift, .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .water-specks, .ribbon-drift, .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
