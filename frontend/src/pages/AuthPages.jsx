@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Fish, Info, ShieldCheck, Truck, Wallet } from 'lucide-react';
+import { ArrowRight, Fish, Info, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, errorMessage, fieldErrors } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
@@ -31,13 +31,30 @@ function GoogleMark() {
 }
 
 /** "Continue with Google / Facebook", each shown only once the shop has set up its keys. */
-function SocialLogin({ next }) {
+function SocialLogin({ next, glass = false }) {
   const ready = useApi('/auth/providers').data ?? {};
   const [search] = useSearchParams();
   const problem = ['google', 'facebook'].map((n) => search.get(n) && socialProblem(n, search.get(n))).find(Boolean);
   if (!ready.google && !ready.facebook && !problem) return null;
   const href = (name) => `/api/auth/${name}?next=${encodeURIComponent(next)}`;
   const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  if (glass) {
+    const glassBtn = `flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-tag transition-colors duration-300 hover:border-gold/50 hover:bg-white/[0.08] ${focus}`;
+    return (
+      <div className="mt-7">
+        {problem && <div className="mb-4"><ErrorBlock message={problem} /></div>}
+        {(ready.google || ready.facebook) && (
+          <>
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-mute before:h-px before:flex-1 before:bg-white/10 after:h-px after:flex-1 after:bg-white/10">or continue with</p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              {ready.facebook && <a href={href('facebook')} className={glassBtn}><SocialIcon platform="facebook" className="size-5 text-[#4d8ff7]" />Facebook</a>}
+              {ready.google && <a href={href('google')} className={glassBtn}><GoogleMark />Google</a>}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="mb-6 space-y-3">
       {problem && <ErrorBlock message={problem} />}
@@ -165,20 +182,75 @@ export function LoginPage() {
     } finally { setBusy(false); }
   };
 
+  const next = location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/';
   return (
-    <AuthShell eyebrow="Welcome back" title="Log in" sub="Track your orders, saved addresses and bookings." aside={<TrustPanel />} footer={<>New to BettaHub? <Link to="/signup" className={btn.link}>Create an account</Link></>}>
-      <SocialLogin next={location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/'} />
-      <form noValidate onSubmit={submit} className="space-y-5">
-        {error && <ErrorBlock message={error} />}
-        <Field label="Username or email" name="identifier" autoComplete="username" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />
-        <PasswordField label="Password" name="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} />
-        <div className="flex items-center justify-between">
-          <button type="submit" disabled={busy} className={btn.tag}>{busy ? 'Logging in…' : 'Log in'}</button>
-          <Link to="/forgot-password" className={`${btn.link} text-sm`}>Forgot password?</Link>
+    <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
+      <GoldRibbons />
+      <div className="relative w-full max-w-md">
+        {/* Frosted glass, lit at the top edge like the shop's photo frames; gold brackets at two corners. */}
+        <div className="relative rounded-3xl border border-white/12 bg-[rgb(20_20_22/0.42)] p-7 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-2xl backdrop-saturate-150 sm:p-10">
+          <span aria-hidden="true" className="pointer-events-none absolute -left-px -top-px size-10 rounded-tl-3xl border-l-2 border-t-2 border-gold/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-px -right-px size-10 rounded-br-3xl border-b-2 border-r-2 border-gold/70" />
+          <h1 className="font-condensed text-4xl font-extrabold uppercase leading-[0.92] text-tag sm:text-5xl">Welcome <span className="text-gold">back</span></h1>
+          <p className="mt-3 text-mute">Log in to track your orders, saved addresses and bookings.</p>
+          <form noValidate onSubmit={submit} className="mt-8 space-y-5 [&_input]:rounded-xl [&_input]:bg-white/[0.04] [&_input]:py-3">
+            {error && <ErrorBlock message={error} />}
+            <Field label="Username or email" name="identifier" autoComplete="username" placeholder="you@example.com" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />
+            <div>
+              <PasswordField label="Password" name="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} />
+              <Link to="/forgot-password" className="mt-2 inline-block text-sm font-semibold text-mute underline decoration-white/20 underline-offset-4 hover:text-gold hover:decoration-gold">Forgot password?</Link>
+            </div>
+            <button type="submit" disabled={busy}
+              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 py-3.5 font-condensed text-lg font-extrabold uppercase tracking-[0.04em] text-tag-ink shadow-[0_12px_28px_-12px_rgb(214_178_110/0.7)] transition-colors duration-300 hover:bg-gold-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-70">
+              {busy ? 'Logging in…' : <>Log in<ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" /></>}
+            </button>
+          </form>
+          <SocialLogin next={next} glass />
+          <p className="mt-8 text-center text-mute">New to BettaHub? <Link to="/signup" className="font-semibold text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Create an account</Link></p>
+          {demo && <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>}
         </div>
-      </form>
-      {demo && <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>}
-    </AuthShell>
+        <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mute">
+          {PROMISES.slice(0, 3).map(([Icon, title]) => (
+            <li key={title} className="flex items-center gap-1.5"><Icon className="size-4 text-gold" aria-hidden="true" />{title}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** Gold silk ribbons drifting slowly behind the login card. */
+function GoldRibbons() {
+  const ribbons = [
+    ['M-200 640 C 200 420, 520 760, 900 520 S 1500 260, 1900 380', 150, 0.55],
+    ['M-200 820 C 260 600, 640 900, 1040 680 S 1560 520, 1900 620', 90, 0.4],
+    ['M-200 200 C 300 360, 620 80, 980 240 S 1520 420, 1900 180', 120, 0.35],
+    ['M-200 470 C 240 300, 560 600, 960 380 S 1500 120, 1900 260', 34, 0.8],
+  ];
+  return (
+    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink">
+      <svg viewBox="0 0 1700 1000" preserveAspectRatio="xMidYMid slice" className="ribbon-drift size-full">
+        <defs>
+          <linearGradient id="ribbon-gold" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#0b0b0c" />
+            <stop offset="0.35" stopColor="#8a6a32" />
+            <stop offset="0.5" stopColor="#f0d49a" />
+            <stop offset="0.65" stopColor="#b8893f" />
+            <stop offset="1" stopColor="#0b0b0c" />
+          </linearGradient>
+          <filter id="ribbon-soft"><feGaussianBlur stdDeviation="6" /></filter>
+        </defs>
+        {ribbons.map(([d, w, o]) => (
+          <g key={d} opacity={o}>
+            <path d={d} fill="none" stroke="#000" strokeWidth={w + 30} strokeLinecap="round" opacity="0.7" filter="url(#ribbon-soft)" />
+            <path d={d} fill="none" stroke="url(#ribbon-gold)" strokeWidth={w} strokeLinecap="round" />
+            <path d={d} fill="none" stroke="#fff3d6" strokeWidth={Math.max(2, w * 0.04)} strokeLinecap="round" opacity="0.5" transform={`translate(0 ${-w * 0.3})`} />
+          </g>
+        ))}
+      </svg>
+      {/* Keep the middle dark so the card reads, and fade the edges into the shop's black. */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_45%_55%_at_50%_50%,rgb(11_11_12/0.55),transparent_80%),linear-gradient(to_bottom,rgb(11_11_12/0.6),transparent_25%,transparent_75%,rgb(11_11_12/0.8))]" />
+    </div>
   );
 }
 

@@ -20,6 +20,8 @@
   --color-bid-text: #ff6b5e;
   --color-ok: #7ad6a0;
   --color-warn: #f2c14e;
+  --color-gold: #d6b26e;
+  --color-gold-2: #e3c486;
 
   --radius-tag: 3px;
   --shadow-tag: 0 10px 24px -8px rgb(0 0 0 / 0.65), 0 2px 4px rgb(0 0 0 / 0.4);
@@ -99,6 +101,16 @@
 @keyframes fish-bob {
   from { transform: translateY(-12%) scale(0.72); }
   to { transform: translateY(10%) scale(0.88); }
+}
+
+/* The login page's gold ribbons drift and settle, slowly, like silk in water. */
+@keyframes ribbon-drift {
+  from { transform: translate3d(-2%, 1%, 0) scale(1.06) rotate(-1deg); }
+  to { transform: translate3d(2%, -1.5%, 0) scale(1.1) rotate(1deg); }
+}
+
+@utility ribbon-drift {
+  animation: ribbon-drift 22s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 
 @keyframes fin-beat {
@@ -223,7 +235,7 @@
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow, .showcase-bubble { animation: none !important; }
   .showcase-bubble { display: none; }
-  .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .ribbon-drift, .fish-swim, .fish-bob, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
