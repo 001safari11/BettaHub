@@ -6,6 +6,7 @@ import { useApi } from '../lib/useApi.js';
 import { btn, EmptyBlock, ErrorBlock, Field, LoadingBlock, PageTitle, SampleNote } from '../components/ui.jsx';
 import { openChat } from '../lib/chat.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import SocialIcon from '../components/art/SocialIcon.jsx';
 
 const prose = 'max-w-prose space-y-4 text-[15px] leading-relaxed text-glass sm:text-lg [&_h2]:mt-8 sm:[&_h2]:mt-10 [&_h2]:font-condensed [&_h2]:text-xl sm:[&_h2]:text-3xl [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:text-tag';
 
@@ -71,6 +72,7 @@ function ContactForm() {
 export function ContactPage() {
   const faqs = useApi('/faqs');
   const isAdmin = useAuth().user?.role === 'admin';
+  const social = useApi('/store-info').data?.social ?? [];
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
       <PageTitle sub="Questions about a lot, an order or a sick fish. We usually reply within one business day.">Contact</PageTitle>
@@ -80,6 +82,19 @@ export function ContactPage() {
           <h2 className="flex items-center gap-2 font-condensed text-xl font-extrabold uppercase text-tag sm:text-2xl"><MessageCircle className="size-5" aria-hidden="true" />Live chat</h2>
           <p className="mt-2 text-mute">Our assistant answers common questions about shipping, payment, pickups and refunds right away. For anything it cannot answer, send us a message with the form.</p>
           <button type="button" onClick={openChat} className={`${btn.ghost} mt-4`}>Start chat</button>
+          {social.length > 0 && (
+            <>
+              <h2 className="mt-8 font-condensed text-xl font-extrabold uppercase text-tag sm:text-2xl">Follow us</h2>
+              <p className="mt-2 text-mute">See new fish first and message us on our official pages.</p>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {social.map((s) => (
+                  <li key={s.platform}>
+                    <a href={s.url} target="_blank" rel="noreferrer" className={btn.ghost}><SocialIcon platform={s.platform} />BettaHub on {s.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </aside>
       </div>
 
