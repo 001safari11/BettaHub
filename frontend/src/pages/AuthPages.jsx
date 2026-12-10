@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Fish, Info, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { api, errorMessage, fieldErrors } from '../lib/api.js';
+import { api, errorMessage, fieldErrors, refreshSession } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
 import { btn, ErrorBlock, Field, LoadingBlock, PasswordField, Stars } from '../components/ui.jsx';
 import SocialIcon from '../components/art/SocialIcon.jsx';
@@ -82,8 +82,8 @@ export function SocialDonePage({ provider }) {
   const [search] = useSearchParams();
   useEffect(() => {
     const next = search.get('next') ?? '';
-    api.post('/auth/refresh')
-      .then(({ data }) => {
+    refreshSession() // shared, so a refresh the page starts at the same time cannot end this session
+      .then((data) => {
         acceptSession(data);
         navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
       })
