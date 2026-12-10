@@ -98,7 +98,7 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <PageTitle sub={`Logged in as ${user.username} · ${user.email}`}>Hi, {user.fullName.split(' ')[0]}</PageTitle>
+      <PageTitle sub={`Logged in as ${user.username}${user.email ? ` · ${user.email}` : ' with Facebook'}`}>Hi, {user.fullName.split(' ')[0]}</PageTitle>
       <button type="button" className={btn.ghost} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
 
       <section className="mt-12" aria-labelledby="orders-title">

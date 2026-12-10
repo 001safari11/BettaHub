@@ -60,7 +60,7 @@ export function orderEmail(store, order, kind, appUrl) {
 export function createOrderNotifier(store, mailer, appUrl) {
   return (order, kind) => {
     const user = store.users.find((u) => u.id === order.userId);
-    const mail = user?.email && orderEmail(store, order, kind, appUrl);
+    const mail = user?.email && !user.email.endsWith('.invalid') && orderEmail(store, order, kind, appUrl); // .invalid: Facebook buyer with no email
     if (!mail) return;
     const text = `Hi ${user.fullName},\n\n${mail.body}\n\nSee your order: ${mail.link}\n\nBettaHub`;
     mailer.sendEmail({ to: user.email, name: user.fullName, subject: mail.subject, text })

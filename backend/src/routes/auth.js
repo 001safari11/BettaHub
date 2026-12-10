@@ -14,7 +14,8 @@ const REDIRECT_BY_ROLE = { customer: '/', admin: '/admin' };
 export const signupBody = z.object({
   fullName: z.string().trim().min(1, 'Enter your full name.').max(100),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, 'Use 3–30 letters, numbers or underscores.'),
-  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+  // .invalid addresses stand for Facebook accounts with no email; signing up with one would take that account.
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.').refine((e) => !e.endsWith('.invalid'), 'Enter a valid email address.'),
   password: z.string().min(8, 'Use at least 8 characters.').max(128),
 });
 
@@ -36,7 +37,11 @@ const changeBody = z.object({
   newPassword: z.string().min(8, 'Use at least 8 characters.').max(128),
 });
 
-export const publicUser = ({ id, username, email, fullName, phone, role }) => ({ id, username, email, fullName, phone: phone ?? null, role });
+// A Facebook account with no email (signed up by phone) still gets an account, keyed by its Facebook ID under
+// an address that can never receive mail (.invalid is reserved); the buyer sees no email at all.
+export const noEmailAddress = (facebookId) => `fb-${facebookId}@no-email.invalid`;
+export const realEmail = (email) => (email && !email.endsWith('.invalid') ? email : null);
+export const publicUser = ({ id, username, email, fullName, phone, role }) => ({ id, username, email: realEmail(email), fullName, phone: phone ?? null, role });
 
 export function requireAuth(config) {
   return (req, _res, next) => {
@@ -180,7 +185,7 @@ export function authRouter(store, config, db, mailer) {
   const facebookMe = async (accessToken) => {
     const proof = createHmac('sha256', fb.appSecret).update(accessToken).digest('hex');
     const me = await fetchJson(fb.fetchImpl, `${graph}/me?${new URLSearchParams({ fields: 'id,name,email', access_token: accessToken, appsecret_proof: proof })}`);
-    return { name: me.name, email: me.email }; // Facebook only shares an email its owner has confirmed
+    return { name: me.name, email: me.email, facebookId: me.id }; // Facebook only shares an email its owner has confirmed
   };
 
   // Each provider: its keys, where to send the buyer, and how to turn the code it returns into { name, email }.
@@ -221,12 +226,13 @@ export function authRouter(store, config, db, mailer) {
   // The customer for a provider's { name, email }: matched by email, or a new customer account.
   // Returns a reason string instead when there is no email or the email belongs to shop staff.
   const socialUser = async (me) => {
-    const email = typeof me.email === 'string' ? me.email.trim().toLowerCase() : '';
+    let email = typeof me.email === 'string' ? me.email.trim().toLowerCase() : '';
+    if (!email && /^\d{1,30}$/.test(String(me.facebookId ?? ''))) email = noEmailAddress(me.facebookId);
     if (!email) return 'no-email';
     let user = store.users.find((u) => u.email === email);
     if (user && user.role !== 'customer') return 'staff'; // shop staff log in with their password
     if (!user) {
-      const fullName = String(me.name ?? '').trim().slice(0, 100) || email.split('@')[0];
+      const fullName = String(me.name ?? '').trim().slice(0, 100) || (realEmail(email) ? email.split('@')[0] : 'Facebook buyer');
       const base = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'buyer';
       let username;
       do username = `${base}_${randomInt(1000, 10000)}`; while (store.users.some((u) => u.username === username));

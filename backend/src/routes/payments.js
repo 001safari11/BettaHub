@@ -3,7 +3,7 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
 import { parse } from '../validate.js';
-import { requireAuth } from './auth.js';
+import { realEmail, requireAuth } from './auth.js';
 import { settleSession } from '../payments/settle.js';
 import { publicOrder } from './orders.js';
 
@@ -63,7 +63,7 @@ export function paymentsRouter(store, config, provider, writes, notifyOrder = ()
         amount: order.total,
         currency: 'PHP',
         description: `BettaHub order ${order.number}`,
-        customer: { id: user.id, email: user.email, name: user.fullName },
+        customer: { id: user.id, email: realEmail(user.email), name: user.fullName },
         expiresAt,
         successUrl: back,
         cancelUrl: back,
