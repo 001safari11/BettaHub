@@ -189,7 +189,7 @@ export function authRouter(store, config, db, mailer) {
     facebook: {
       cookie: 'bh_fb',
       ready: Boolean(fb.appId && fb.appSecret && db),
-      authorizeUrl: (state) => `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: fb.appId, redirect_uri: callbackUrl('facebook'), state, scope: 'email,public_profile', response_type: 'code' })}`,
+      authorizeUrl: (state) => `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: fb.appId, redirect_uri: callbackUrl('facebook'), state, scope: 'email,public_profile', response_type: 'code', auth_type: 'rerequest' })}`, // rerequest: ask again for an email the buyer once declined (or had none to give)
       async profile(code) {
         const tok = await fetchJson(fb.fetchImpl, `${graph}/oauth/access_token?${new URLSearchParams({ client_id: fb.appId, client_secret: fb.appSecret, redirect_uri: callbackUrl('facebook'), code })}`);
         return tok.access_token ? facebookMe(tok.access_token) : null;

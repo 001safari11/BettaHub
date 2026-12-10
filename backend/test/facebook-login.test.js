@@ -45,6 +45,7 @@ describe('Facebook login', () => {
     const { sent, back } = await loginWithFacebook(app);
     expect(sent.origin + sent.pathname).toBe('https://www.facebook.com/v21.0/dialog/oauth');
     expect(sent.searchParams.get('scope')).toBe('email,public_profile');
+    expect(sent.searchParams.get('auth_type')).toBe('rerequest');
     expect(back.headers.location).toBe('http://localhost:5173/login/facebook?next=%2Fcheckout');
     expect(fake.calls[1]).toContain('appsecret_proof=');
     expect(fake.calls.join(' ')).not.toContain('secret-1&code'); // the secret goes to the token exchange only
