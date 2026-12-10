@@ -107,7 +107,8 @@ function PhotoPanel({ product, onChange }) {
   const upload = (slot) => (e) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // picking the same file again still uploads
-    if (file) run(slot, async () => api.put(`/admin/products/${product.id}/photos/${slot}`, await shrink(file), { headers: { 'Content-Type': 'image/jpeg' } }));
+    // A GIF goes up as it is: shrinking it would keep only its first frame.
+    if (file) run(slot, async () => api.put(`/admin/products/${product.id}/photos/${slot}`, file.type === 'image/gif' ? file : await shrink(file), { headers: { 'Content-Type': file.type === 'image/gif' ? 'image/gif' : 'image/jpeg' } }));
   };
   return (
     <section aria-labelledby="photo-h" className="rounded-tag border border-line p-5">
@@ -126,7 +127,7 @@ function PhotoPanel({ product, onChange }) {
             <div className="flex flex-wrap gap-x-3 text-sm">
               <label className="cursor-pointer font-semibold text-glass hover:underline has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-glass">
                 {state.busy === slot ? 'Saving…' : url ? 'Replace' : 'Upload'}<span className="sr-only"> photo {slot + 1}</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload(slot)} disabled={state.busy !== null} className="sr-only" />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload(slot)} disabled={state.busy !== null} className="sr-only" />
               </label>
               {url && (
                 <button type="button" className="font-semibold text-glass hover:underline" disabled={state.busy !== null}

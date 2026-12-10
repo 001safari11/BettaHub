@@ -22,7 +22,9 @@ const GLASS ='M30,22 H130 V34 C142,40 146,52 146,66 V176 C146,186 138,192 128,19
  */
 export default function Jar({ product, lit = false, className = '' }) {
   const framed = Boolean(product.photo) || (product.type === 'fish' && product.art);
-  const fishPhoto = useCutout(product.type === 'fish' ? product.photo : null); // cut out from its black background
+  // An animated GIF (&gif in its URL) already swims round the frame, so it shows as it is: no cut-out, no CSS motion.
+  const gif = /[?&]gif\b/.test(product.photo ?? '');
+  const fishPhoto = useCutout(product.type === 'fish' && !gif ? product.photo : null); // cut out from its black background
   // A negative delay starts each lot's loop part-way through, so a shelf of fish never moves in step.
   const delay = (step, period) => `-${(((product.lot ?? 0) * step) % period).toFixed(2)}s`;
   const dim = `transition-[filter,opacity] duration-700 ${lit ? 'opacity-100 brightness-110' : 'opacity-70 brightness-[0.6]'}`;
@@ -40,9 +42,9 @@ export default function Jar({ product, lit = false, className = '' }) {
         // cropped. Fish photos are cut out from their black background, so the fish stands on the glass.
         <div onPointerMove={tilt} onPointerLeave={untilt}
           className={`absolute inset-[5%] flex items-center justify-center overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-[0_18px_32px_-18px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[transform,border-color,background-color] duration-300 ease-out [transform:perspective(900px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] motion-reduce:[transform:none] ${lit ? 'border-[#d6b26e]/40 bg-[rgb(26_25_24/0.75)]' : 'border-white/10 bg-[rgb(20_20_20/0.6)]'}`}>
-          {product.type !== 'fish' ? (
-            // Supplies hold still: the whole photo, centred.
-            <img src={product.photo} alt="" className="size-full object-contain object-center" />
+          {product.type !== 'fish' || gif ? (
+            // Supplies hold still and GIF fish move on their own: the whole photo, centred.
+            <img src={product.photo} alt="" className={`size-full object-center ${gif ? 'object-cover' : 'object-contain'}`} />
           ) : (
           /* The fish swims round the frame with a full turn (fish-swim, 18 s), rises and sinks in depth (fish-bob,
              14.6 s there and back) and breathes (fin-beat); each lot starts at a different point so a shelf never

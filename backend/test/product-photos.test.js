@@ -64,6 +64,20 @@ describe('product photos', () => {
     expect(svg.body.error.code).toBe('BAD_IMAGE');
   });
 
+  it('keeps an animated GIF, marked &gif so the shop shows it as it moves, but not as a QR code', async () => {
+    const db = await createTestDb();
+    const { app } = await makePgApp(db);
+    const admin = await asAdmin(app);
+    const GIF = Buffer.concat([Buffer.from('GIF89a', 'latin1'), Buffer.alloc(200, 3)]);
+    const res = await upload(app, admin, 'prd-001', 0, GIF, 'image/gif');
+    expect(res.status).toBe(200);
+    expect(res.body.photos[0]).toMatch(/^\/api\/products\/prd-001\/photos\/0\?v=\d+&gif$/);
+    expect((await listed((await makePgApp(db)).app, 'prd-001')).photo).toBe(res.body.photos[0]); // saved in Postgres
+    expect((await request(app).get(res.body.photos[0])).headers['content-type']).toBe('image/gif');
+    const qr = await request(app).put('/api/admin/qr-codes/0?label=GCash').set(auth(admin)).set('Content-Type', 'image/gif').send(GIF);
+    expect(qr.status).toBe(400);
+  });
+
   it('refuses files over 1 MB', async () => {
     const { app } = await makeApp();
     const res = await upload(app, await asAdmin(app), 'prd-001', 0, Buffer.concat([JPEG, Buffer.alloc(1024 * 1024)]));

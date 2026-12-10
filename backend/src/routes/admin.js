@@ -117,11 +117,12 @@ const faqBody = z.object({
   answer: z.string().trim().min(5, 'Write the answer (at least 5 characters).').max(2000),
 });
 
-/** The image type from the file's first bytes, or null if it is not a JPEG, PNG or WebP. */
+/** The image type from the file's first bytes, or null if it is not a JPEG, PNG, WebP or GIF. */
 export function imageType(b) {
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
   if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  if (b.length > 6 && /^GIF8[79]a$/.test(b.toString('latin1', 0, 6))) return 'image/gif';
   return null;
 }
 
@@ -371,7 +372,7 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     const product = findProduct(req.params.id);
     const slot = photoSlot(req);
     const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null; // trust the bytes, not the header
-    if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload a JPEG, PNG or WebP photo.');
+    if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload a JPEG, PNG, WebP or GIF photo.');
     const at = await writes.savePhoto(product.id, slot, contentType, req.body);
     const list = (store.productPhotos.get(product.id) ?? []).filter((p) => p.slot !== slot);
     store.productPhotos.set(product.id, [...list, { slot, contentType, data: req.body, at }].sort((a, b) => a.slot - b.slot));
@@ -439,7 +440,8 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
   router.put('/admin/qr-codes/:slot', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
     const key = qrKey(req);
     const { label } = parse(qrLabelBody, { label: req.query.label });
-    const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null;
+    const type = Buffer.isBuffer(req.body) ? imageType(req.body) : null;
+    const contentType = type === 'image/gif' ? null : type; // QR codes stay still images
     if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload the QR code as a JPEG, PNG or WebP image under 1 MB.');
     const at = await writes.saveStoreImage(key, label, contentType, req.body);
     store.storeImages.set(key, { label, contentType, data: req.body, at });

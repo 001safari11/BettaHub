@@ -33,9 +33,11 @@ export function ratingFor(store, productId) {
   return { average: Math.round((ratings.reduce((s, r) => s + r, 0) / ratings.length) * 10) / 10, count: ratings.length };
 }
 
-/** URLs of the product's photos, main photo first. ?v= changes with each upload, so browsers may cache a URL forever. */
+/** URLs of the product's photos, main photo first. ?v= changes with each upload, so browsers may cache a URL forever.
+ * &gif marks an animated photo, which already moves on its own. */
+export const photoPath = (productId, p) => `/api/products/${productId}/photos/${p.slot}?v=${Date.parse(p.at)}${p.contentType === 'image/gif' ? '&gif' : ''}`;
 export function photoUrls(store, productId) {
-  return (store.productPhotos.get(productId) ?? []).map((p) => `/api/products/${productId}/photos/${p.slot}?v=${Date.parse(p.at)}`);
+  return (store.productPhotos.get(productId) ?? []).map((p) => photoPath(productId, p));
 }
 
 /** The main photo's URL (the lowest filled slot), or null. */
@@ -44,7 +46,7 @@ export const photoUrl = (store, productId) => photoUrls(store, productId)[0] ?? 
 /** Admin view: all four slots, empty ones as null, so the form can show which are free. */
 export const photoSlots = (store, productId) => [0, 1, 2, 3].map((slot) => {
   const p = store.productPhotos.get(productId)?.find((x) => x.slot === slot);
-  return p ? `/api/products/${productId}/photos/${slot}?v=${Date.parse(p.at)}` : null;
+  return p ? photoPath(productId, p) : null;
 });
 
 function toPublic(store, p) {
