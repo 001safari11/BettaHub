@@ -71,27 +71,8 @@ describe('Facebook login', () => {
     const staff = await loginWithFacebook((await fbApp({ name: 'Admin', email: 'admin@bettahub.test' })).app);
     expect(staff.back.headers.location).toMatch(/facebook=staff$/);
 
-    const noId = await loginWithFacebook((await fbApp({ name: 'Nobody' })).app);
-    expect(noId.back.headers.location).toMatch(/facebook=no-email$/);
-  });
-
-  it('lets a Facebook account with no email (signed up by phone) in, by its Facebook ID, and gets it back next time', async () => {
-    const { app, store } = await fbApp({ id: '9', name: 'Phone Only' });
-    const first = await loginWithFacebook(app);
-    expect(first.back.headers.location).toBe('http://localhost:5173/login/facebook?next=%2Fcheckout');
-    const me = await request(app).post('/api/auth/refresh').set('Cookie', refreshCookie(first.back));
-    expect(me.body.user).toMatchObject({ fullName: 'Phone Only', email: null, role: 'customer' });
-    const before = store.users.length;
-    const again = await loginWithFacebook(app);
-    const me2 = await request(app).post('/api/auth/refresh').set('Cookie', refreshCookie(again.back));
-    expect(me2.body.user.id).toBe(me.body.user.id);
-    expect(store.users.length).toBe(before);
-  });
-
-  it('does not let anyone sign up with the stand-in address of a Facebook account', async () => {
-    const { app } = await fbApp({ id: '9', name: 'Phone Only' });
-    const res = await request(app).post('/api/auth/signup').send({ fullName: 'Taker', username: 'taker_1', email: 'fb-9@no-email.invalid', password: 'longpassword1' });
-    expect(res.status).toBe(400);
+    const noEmail = await loginWithFacebook((await fbApp({ id: '9', name: 'Phone Only' })).app);
+    expect(noEmail.back.headers.location).toMatch(/facebook=no-email$/);
   });
 
   it('never sends the buyer to another site or the admin area afterwards', async () => {
@@ -134,8 +115,7 @@ describe('Facebook login', () => {
       expect((await tokenLogin(otherApp.app)).status).toBe(401);
       expect(otherApp.fake.calls).toHaveLength(1); // never asked "who is this?" with a foreign token
       expect((await tokenLogin((await fbApp({ email: 'admin@bettahub.test' })).app)).status).toBe(403);
-      expect((await tokenLogin((await fbApp({ name: 'No Id' })).app)).status).toBe(401); // neither email nor Facebook ID
-      expect((await tokenLogin((await fbApp({ id: '9', name: 'Phone Only' })).app)).status).toBe(200); // no email: by Facebook ID
+      expect((await tokenLogin((await fbApp({ id: '9', name: 'Phone Only' })).app)).status).toBe(401);
       for (const bad of ['', 'short', 'has spaces and &symbols=1'.repeat(3), 42]) {
         expect((await tokenLogin((await fbApp({ email: 'a@b.co' })).app, bad)).status).toBe(400);
       }

@@ -46,9 +46,7 @@ function ProfileForm() {
       {state.error && <ErrorBlock message={state.error} />}
       <Field label="Full name" autoComplete="name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} error={state.fields.fullName} />
       <Field label="Mobile number (optional)" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} error={state.fields.phone} />
-      <p className="text-sm text-mute">{user.email
-        ? <>Username <span className="font-semibold text-tag">{user.username}</span> and email <span className="font-semibold text-tag">{user.email}</span> are your login names and can't be changed here.</>
-        : <>You log in with Facebook as <span className="font-semibold text-tag">{user.username}</span>. Order updates show here and in your orders, not by email.</>}</p>
+      <p className="text-sm text-mute">Username <span className="font-semibold text-tag">{user.username}</span> and email <span className="font-semibold text-tag">{user.email}</span> are your login names and can't be changed here.</p>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={state.busy} className={btn.tag}>{state.busy ? 'Saving…' : 'Save details'}</button>
         {state.done && <p role="status" className="text-sm text-glass">{state.done}</p>}

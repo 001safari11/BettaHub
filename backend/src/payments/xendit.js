@@ -42,7 +42,7 @@ export function createXenditProvider({ secretKey, fetchImpl = fetch }) {
         customer: {
           reference_id: customer.id,
           type: 'INDIVIDUAL',
-          ...(customer.email && { email: customer.email }),
+          email: customer.email,
           individual_detail: { given_names: customer.name },
         },
       };
