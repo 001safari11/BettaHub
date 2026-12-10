@@ -192,6 +192,7 @@ export function authRouter(store, config, db, mailer) {
       authorizeUrl: (state) => `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: fb.appId, redirect_uri: callbackUrl('facebook'), state, scope: 'email,public_profile', response_type: 'code', auth_type: 'rerequest' })}`, // rerequest: ask again for an email the buyer once declined (or had none to give)
       async profile(code) {
         const tok = await fetchJson(fb.fetchImpl, `${graph}/oauth/access_token?${new URLSearchParams({ client_id: fb.appId, client_secret: fb.appSecret, redirect_uri: callbackUrl('facebook'), code })}`);
+        if (!tok.access_token) console.error(`[facebook] code exchange refused: ${tok.error?.message ?? 'no access token'}`);
         return tok.access_token ? facebookMe(tok.access_token) : null;
       },
     },
@@ -205,7 +206,10 @@ export function authRouter(store, config, db, mailer) {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({ client_id: gg.clientId, client_secret: gg.clientSecret, redirect_uri: callbackUrl('google'), code, grant_type: 'authorization_code' }).toString(),
         });
-        if (!tok.access_token) return null;
+        if (!tok.access_token) {
+          console.error(`[google] code exchange refused: ${tok.error ?? 'no access token'} ${tok.error_description ?? ''}`);
+          return null;
+        }
         const me = await fetchJson(gg.fetchImpl, 'https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${tok.access_token}` } });
         return { name: me.name, email: me.email_verified === true ? me.email : '' };
       },
