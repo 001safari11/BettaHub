@@ -47,6 +47,8 @@ describe('live rider tracking', () => {
     await setStatus('delivered');
     expect((await seen()).live).toBeNull();
     expect((await request(ctx.app).post(`/api/ride/${token}/position`).send({ lat: 14.6, lon: 121 })).status).toBe(409);
+    // The link outlives the delivery; the buyer's address must not.
+    expect((await request(ctx.app).get(`/api/ride/${token}`)).body.order).toMatchObject({ status: 'delivered', shippingAddress: null });
   });
 
   it('refuses a forged link, and a login token is not a rider link', async () => {

@@ -50,10 +50,11 @@ export function rideRouter(store, config) {
     res.json({ token: jwt.sign({ order: order.id }, key, { expiresIn: '3d' }) });
   });
 
-  // What the rider needs to deliver it.
+  // What the rider needs to deliver it. Once delivered or cancelled the link may still be valid for days, so the buyer's address goes away.
   router.get('/ride/:token', (req, res) => {
     const o = findByToken(req.params.token);
-    res.json({ order: { number: o.number, status: o.status, shippingAddress: o.shippingAddress, live: livePosition(o) } });
+    const onTheWay = ON_THE_WAY.includes(o.status);
+    res.json({ order: { number: o.number, status: o.status, shippingAddress: onTheWay ? o.shippingAddress : null, live: livePosition(o) } });
   });
 
   router.post('/ride/:token/position', (req, res) => {

@@ -54,10 +54,12 @@ export default function RidePage() {
     <div className="mx-auto max-w-md px-4 py-10">
       <p className="font-condensed text-sm font-bold uppercase tracking-widest text-mute">Delivery</p>
       <h1 className="font-condensed text-4xl font-extrabold uppercase text-tag tabular">{o.number}</h1>
-      <address className="mt-4 flex gap-2 not-italic text-glass">
-        <MapPin className="mt-1 size-5 shrink-0 text-bid-text" aria-hidden="true" />
-        <span>{a.fullName}<br /><a href={`tel:${a.phone}`} className={btn.link}>{a.phone}</a><br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</span>
-      </address>
+      {a && (
+        <address className="mt-4 flex gap-2 not-italic text-glass">
+          <MapPin className="mt-1 size-5 shrink-0 text-bid-text" aria-hidden="true" />
+          <span>{a.fullName}<br /><a href={`tel:${a.phone}`} className={btn.link}>{a.phone}</a><br />{a.line1}<br />{a.city}, {a.province} {a.postalCode}</span>
+        </address>
+      )}
 
       {done ? (
         <p className="mt-8 rounded-tag border border-line p-4 text-mute">This order is no longer on its way, so there is nothing to share.</p>
