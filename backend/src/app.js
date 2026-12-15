@@ -18,6 +18,7 @@ import { contentRouter } from './routes/content.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { expireUnpaidOrders } from './payments/settle.js';
+import { remindReviews } from './mail/reviewReminders.js';
 import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { refundsRouter } from './routes/refunds.js';
@@ -38,6 +39,12 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     setInterval(sweep, 3600_000).unref();
     setTimeout(sweep, 60_000).unref(); // soon after a start too, since free hosting restarts often
   }
+  // Once an hour: a review reminder for orders delivered a few days ago (see reviewReminders.js).
+  const remind = () => remindReviews(store, writes, notifyOrder)
+    .then((n) => n && console.log(`[mail] sent ${n} review reminder(s)`))
+    .catch((err) => console.error(`[mail] review reminders failed: ${err.message}`));
+  setInterval(remind, 3600_000).unref();
+  setTimeout(remind, 90_000).unref();
   if (courierTracking) {
     // J&T and LBC scans every 10 minutes, so the buyer's map follows the parcel without anyone typing.
     const sync = () => syncCourierScans(store, courierTracking)

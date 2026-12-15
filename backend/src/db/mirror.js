@@ -52,6 +52,7 @@ export function toOrders(orderRows, itemRows, historyRows) {
       total: num(r.total), createdAt: iso(r.created_at),
     };
     if (r.client_request_id) o.clientRequestId = r.client_request_id;
+    if (r.review_reminded_at) o.reviewRemindedAt = iso(r.review_reminded_at);
     // Sample orders have no history rows; leave the key out so they look exactly as before.
     const h = (history.get(r.id) ?? []).sort((a, b) => Number(a.id) - Number(b.id));
     if (h.length) o.statusHistory = h.map(toHistory);

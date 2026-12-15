@@ -95,6 +95,11 @@ export function createWrites(db) {
 
     insertPayment: (p) => q.query(INSERT_PAYMENT, paymentParams(p)),
 
+    /** Marks the order's review reminder as sent. False when it already was (another server got there first). */
+    markReviewReminded: async (order, at) => (await q.query(
+      'UPDATE orders SET review_reminded_at = $2 WHERE id = $1 AND review_reminded_at IS NULL RETURNING id', [order.id, at],
+    )).rows.length > 0,
+
     /** Saves a payment's status, paid time and update time. */
     updatePayment: (p) => q.query(
       'UPDATE payments SET status = $2, paid_at = $3, updated_at = $4 WHERE id = $1',
@@ -450,6 +455,7 @@ const nullWrites = {
   placeOrder: async () => ({ number: null, stock: null }),
   cancelOrder: async () => ({ stock: null }),
   updateOrder: async () => true,
+  markReviewReminded: async () => true,
   insertPayment: async () => {},
   updatePayment: async () => {},
   insertProduct: async () => ({ lot: null, slug: null }),

@@ -67,6 +67,18 @@ describe('link previews (Facebook, Messenger)', () => {
     expect(html).toContain('<div id="root">');
   });
 
+  it('gives the main pages their own search title, description and one canonical address', async () => {
+    const a = await app();
+    const home = await page(a, '/');
+    expect(meta(home, 'og:title')).toBe('BettaHub — Live betta fish for sale in the Philippines');
+    expect(meta(home, 'og:description')).toMatch(/GCash.*cash on delivery.*nationwide/);
+    expect(head(home)).toContain('<link rel="canonical" href="http://localhost:5173/" />');
+    const ship = await page(a, '/policies/shipping?utm_source=fb');
+    expect(meta(ship, 'og:title')).toBe('Shipping information · BettaHub');
+    expect(head(ship)).toContain('<link rel="canonical" href="http://localhost:5173/policies/shipping" />');
+    expect(head(await page(a, '/cart'))).not.toContain('rel="canonical"'); // private pages are left out of search
+  });
+
   it("uses the lot's photo as the preview image, as a full address", async () => {
     const { app: a } = await makeApp({ config: { staticDir: dist } });
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
@@ -88,7 +100,7 @@ describe('link previews (Facebook, Messenger)', () => {
   it('falls back to the shop itself for other pages and unknown or hidden lots', async () => {
     const { app: a, store } = await makeApp({ config: { staticDir: dist } });
     store.products.find((p) => p.slug === 'black-samurai-plakat-male').status = 'inactive';
-    for (const url of ['/', '/shop/no-such-fish', '/shop/black-samurai-plakat-male']) {
+    for (const url of ['/cart', '/shop/no-such-fish', '/shop/black-samurai-plakat-male']) {
       expect(meta(await page(a, url), 'og:title'), url).toBe('BettaHub — Live bettas, lot by lot');
     }
   });

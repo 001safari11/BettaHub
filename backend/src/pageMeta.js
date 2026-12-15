@@ -8,18 +8,32 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  * Title and link-preview tags for a page address. Facebook, Messenger and other link previews never
  * run the app's JavaScript, so a shared /shop/<slug> link gets that lot's name, price and photo here.
  */
+// Search and link-preview text for the main pages: what a buyer in the Philippines would type into Google.
+const PAGE_TEXT = {
+  '/': ['Live betta fish for sale in the Philippines', 'Buy live betta fish online: halfmoon, plakat, crowntail, giant and more. Every betta is its own lot with real photos. Pay by GCash, QR Ph or cash on delivery, shipped nationwide by J&T, LBC or Lalamove.'],
+  '/shop': ['Shop live bettas and supplies', 'Every betta for sale, each its own lot with photo, tail type, sex, age and size, plus starter kits and supplies. Shipped nationwide; GCash, QR Ph or cash on delivery.'],
+  '/about': ['About us', 'Who we are, how we raise and pack our bettas, and the live arrival guarantee behind every lot.'],
+  '/contact': ['Contact us', 'Questions about a betta or an order? Reach BettaHub by phone, email or Facebook.'],
+  '/appointments': ['Book a visit', 'Book a pickup or a betta care consultation at a time that suits you.'],
+  '/policies/shipping': ['Shipping information', 'How we pack and ship live bettas by Lalamove, J&T Express and LBC: fees, areas and delivery times.'],
+  '/policies/returns': ['Return & refund policy', 'Our live arrival guarantee: how to ask for a refund or replacement if a betta arrives dead.'],
+  '/policies/privacy': ['Privacy policy', 'What BettaHub keeps about you, why, and how to ask for it to be deleted.'],
+  '/policies/terms': ['Terms & conditions', 'The terms for ordering live bettas and supplies from BettaHub.'],
+};
+
 export function pageMeta(store, pagePath, appUrl) {
   const shop = store.storeInfo?.name || 'BettaHub';
   const slug = pagePath.match(/^\/shop\/([\w-]+)\/?$/)?.[1];
   const p = slug && store.products.find((x) => x.slug === slug && x.status === 'active');
-  let title = `${shop} — Live bettas, lot by lot`;
-  let description = store.storeInfo?.tagline || 'Live bettas and the supplies to keep them, shipped across the Philippines.';
+  const page = PAGE_TEXT[pagePath.replace(/(.)\/$/, '$1')];
+  let title = page ? (pagePath === '/' ? `${shop} — ${page[0]}` : `${page[0]} · ${shop}`) : `${shop} — Live bettas, lot by lot`;
+  let description = page?.[1] || store.storeInfo?.tagline || 'Live bettas and the supplies to keep them, shipped across the Philippines.';
   let image = null;
   let product = null;
   if (p) {
     const facts = [`₱${p.price.toLocaleString('en-PH')}`, p.fish && cap(p.fish.tail), p.fish && cap(p.fish.sex), p.stock > 0 ? null : 'Sold out'].filter(Boolean);
     title = `${p.name} · Lot ${String(p.lot).padStart(3, '0')} · ${shop}`;
-    description = clip(`${facts.join(' · ')}. ${p.description}`, 200);
+    description = clip(`${facts.join(' · ')}. ${p.description}${p.fish ? ' Live betta, shipped nationwide.' : ''}`, 200);
     const photo = photoUrl(store, p.id);
     image = photo && `${appUrl}${photo}`;
     product = productData(store, p, appUrl + pagePath, image);
@@ -37,6 +51,8 @@ export function pageMeta(store, pagePath, appUrl) {
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${esc(appUrl + pagePath)}" />`,
+    // One address per page for search engines, whatever filters or tracking were added to the link.
+    ...(page || p ? [`<link rel="canonical" href="${esc(appUrl + pagePath)}" />`] : []),
     ...(image ? [`<meta property="og:image" content="${esc(image)}" />`, '<meta name="twitter:card" content="summary_large_image" />'] : []),
     // "<" is escaped so nothing typed into a product can close the script tag.
     ...(product ? [`<script type="application/ld+json">${JSON.stringify(product).replace(/</g, '\\u003c')}</script>`] : []),

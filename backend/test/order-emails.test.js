@@ -115,3 +115,60 @@ it('says plainly that the order was cancelled when the shop gives no reason', as
   await tick();
   expect(ctx.sent.at(-1).text).toContain("We've cancelled this order.");
 });
+
+describe('review reminder', () => {
+  const DAY = 864e5;
+  const delivered = async (ctx) => {
+    await ctx.pay();
+    await ctx.setStatus({ status: 'shipped', trackingNumber: 'JT1' });
+    await ctx.setStatus({ status: 'out_for_delivery' });
+    await ctx.setStatus({ status: 'delivered' });
+    await tick();
+    ctx.store.reviews = []; // the demo customer's sample review would count as already reviewed
+    return ctx.store.orders.find((o) => o.number === ctx.order.number);
+  };
+
+  it('asks once, 3 to 7 days after delivery, only for items not yet reviewed', async () => {
+    const { remindReviews } = await import('../src/mail/reviewReminders.js');
+    const { createWrites } = await import('../src/db/writes.js');
+    const ctx = await setup();
+    const o = await delivered(ctx);
+    const notify = (await import('../src/mail/orderEmails.js')).createOrderNotifier(ctx.store, { sendEmail: async (m) => ctx.sent.push(m) }, 'http://localhost:5173');
+    const at = Date.parse(o.statusHistory.at(-1).at);
+    const writes = createWrites(null);
+    const before = ctx.sent.length;
+
+    expect(await remindReviews(ctx.store, writes, notify, new Date(at + 2 * DAY))).toBe(0); // too soon
+    expect(await remindReviews(ctx.store, writes, notify, new Date(at + 3 * DAY))).toBe(1);
+    await tick();
+    const mail = ctx.sent.at(-1);
+    expect(ctx.sent).toHaveLength(before + 1);
+    expect(mail.subject).toBe(`How are your new bettas settling in? (order ${o.number})`);
+    expect(mail.text).toContain('Blue Rim Halfmoon: http://localhost:5173/shop/blue-rim-halfmoon-male#reviews-title');
+    expect(await remindReviews(ctx.store, writes, notify, new Date(at + 4 * DAY))).toBe(0); // only once
+  });
+
+  it('skips orders already reviewed in full, and old orders', async () => {
+    const { remindReviews } = await import('../src/mail/reviewReminders.js');
+    const { createWrites } = await import('../src/db/writes.js');
+    const ctx = await setup();
+    const o = await delivered(ctx);
+    const at = Date.parse(o.statusHistory.at(-1).at);
+    const calls = [];
+    const notify = (order, kind) => calls.push(kind);
+    expect(await remindReviews(ctx.store, createWrites(null), notify, new Date(at + 8 * DAY))).toBe(0); // older than a week
+    for (const i of o.items) ctx.store.reviews.push({ userId: o.userId, productId: i.productId });
+    expect(await remindReviews(ctx.store, createWrites(null), notify, new Date(at + 3 * DAY))).toBe(0);
+    expect(calls).toEqual([]);
+  });
+
+  it('is claimed in the database so two servers never both send it', async () => {
+    const { createTestDb, makePgApp } = await import('./helpers.js');
+    const { createWrites } = await import('../src/db/writes.js');
+    const { db, store } = await makePgApp(await createTestDb());
+    const order = store.orders[0];
+    const writes = createWrites(db);
+    expect(await writes.markReviewReminded(order, new Date().toISOString())).toBe(true);
+    expect(await writes.markReviewReminded(order, new Date().toISOString())).toBe(false);
+  });
+});

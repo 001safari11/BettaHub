@@ -44,6 +44,20 @@ export function orderEmail(store, order, kind, appUrl) {
       link,
     };
   }
+  if (kind === 'review_reminder') {
+    const reviewed = new Set(store.reviews.filter((r) => r.userId === order.userId).map((r) => r.productId));
+    const links = o.items
+      .filter((i) => !reviewed.has(i.productId))
+      .map((i) => ({ name: i.name, slug: store.products.find((p) => p.id === i.productId)?.slug }))
+      .filter((i) => i.slug)
+      .map((i) => `  ${i.name}: ${appUrl}/shop/${i.slug}#reviews-title`).join('\n');
+    if (!links) return null;
+    return {
+      subject: `How are your new bettas settling in? (order ${o.number})`,
+      body: `It's been a few days since your order arrived. We hope everything is swimming well.\n\nIf you have a minute, a short review helps other keepers choose, and helps us keep improving:\n${links}\n\nIf something is not right, you can request a refund from your order page.`,
+      link,
+    };
+  }
   if (kind === 'cancelled') {
     const last = o.statusHistory?.at(-1) ?? {};
     const why = last.reason === 'payment_expired' ? 'The payment was not completed in time, so the items went back on sale.' : `We've cancelled this order.${last.note ? ` Reason: ${last.note}` : ''}`;
