@@ -10,8 +10,6 @@ const bestOfShow = AWARDS.filter((a) => a.titles.includes('Best of Show')).lengt
 
 const AUTOPLAY_MS = 7000;
 const pad = (n) => String(n).padStart(2, '0');
-// [left %, size, seconds to rise, head start]: uneven on purpose, so the bubbles never rise in step.
-const BUBBLES = [[6, 6, 11, 2], [18, 10, 14, 7], [31, 5, 9, 4], [47, 8, 13, 10], [58, 4, 10, 1], [69, 12, 16, 5], [80, 6, 12, 8], [92, 9, 15, 3]];
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -84,14 +82,6 @@ export default function FishShowcase({ products }) {
       {/* The light: a warm cone behind the stage. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10"
         style={{ background: 'radial-gradient(ellipse 45% 55% at 52% 45%, rgb(214 178 110 / 0.22), rgb(214 178 110 / 0.06) 45%, transparent 72%)' }} />
-
-      {/* A few bubbles drift up through the light, as in a tank. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        {BUBBLES.map(([left, size, dur, delay]) => (
-          <span key={left} className="showcase-bubble absolute bottom-0 rounded-full border border-[#d6b26e]/40 bg-[#d6b26e]/10"
-            style={{ left: `${left}%`, width: size, height: size, animationDuration: `${dur}s`, animationDelay: `-${delay}s` }} />
-        ))}
-      </div>
 
       {/* The tail type, huge and drawn in a thin gold outline, behind the fish. */}
       <p key={`word-${fish.id}`} aria-hidden="true" style={slide}

@@ -136,10 +136,6 @@
 }
 
 /* Specks drifting in the water in front of the black, as in the film: two layers at different speeds. */
-@keyframes water-specks {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: -37px -212px, 61px -141px; }
-}
 
 /* The login page's gold ribbons drift and settle, slowly, like silk in water. */
 @keyframes ribbon-drift {
@@ -176,13 +172,6 @@
   transform-style: preserve-3d;
 }
 
-@utility water-specks {
-  background-image:
-    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.2) 0 0.8px, transparent 1.3px);
-  background-size: 37px 53px, 61px 47px;
-  animation: water-specks 24s linear infinite;
-}
 
 @utility fin-beat {
   animation: fin-beat 4.2s ease-in-out infinite;
@@ -248,15 +237,7 @@
   0%, 100% { opacity: 0.7; transform: scale(0.96); }
   50% { opacity: 1; transform: scale(1.04); }
 }
-@keyframes showcase-bubble {
-  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
-  10% { opacity: 0.8; }
-  50% { transform: translate(14px, -45vh) scale(0.9); }
-  90% { opacity: 0.5; }
-  100% { transform: translate(-6px, -90vh) scale(1.1); opacity: 0; }
-}
 .showcase-glow { animation: showcase-glow 5s ease-in-out infinite, showcase-rise 900ms var(--ease-out-expo) both; }
-.showcase-bubble { animation: showcase-bubble linear infinite; }
 @keyframes showcase-orbit { to { stroke-dashoffset: -400; } }
 @keyframes showcase-progress { from { width: 0; } to { width: 100%; } }
 /* The slideshow line: every frame is small (--sm) except the chosen one (--big); the line slides left by one
@@ -289,9 +270,8 @@
 @media (prefers-reduced-motion: reduce) {
   .showcase-fish, .showcase-word, .showcase-rise, .showcase-card, .showcase-orbit { animation: none !important; }
   .showcase-track, .showcase-slide { transition: none !important; }
-  .showcase-glow, .showcase-bubble { animation: none !important; }
-  .showcase-bubble { display: none; }
-  .water-specks, .ribbon-drift, .fish-swim, .fish-bob, .fish-yaw, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .showcase-glow { animation: none !important; }
+  .ribbon-drift, .fish-swim, .fish-bob, .fish-yaw, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo, .alive-fins { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

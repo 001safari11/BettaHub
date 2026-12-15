@@ -62,13 +62,12 @@ export default function Jar({ product, lit = false, className = '' }) {
           ) : (
           /* The fish hovers about the middle (fish-swim, 17 s), drifts nearer and back (fish-bob), turns its head
              toward the glass now and then to show its depth (fish-yaw) and breathes (fin-beat), with its fins
-             billowing and specks drifting in the water; each lot starts at a different point so a shelf never
+             billowing; each lot starts at a different point so a shelf never
              moves in step. */
           <>
           {/* A dark stage behind a photographed fish: the photos were shot on black, so their colours stay true,
               while the glass still shows round the edges. */}
           {product.photo && <div aria-hidden="true" className="pointer-events-none absolute inset-[3%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.92),rgb(0_0_0/0.7)_55%,transparent)]" />}
-          {product.photo && <div aria-hidden="true" className="water-specks pointer-events-none absolute inset-0 opacity-70" style={{ animationDelay: delay(2.3, 24) }} />}
           <div className="fish-swim flex size-full items-center justify-center" style={{ animationDelay: delay(3.1, 17) }}>
             <div className="fish-bob flex size-full items-center justify-center [perspective:900px]" style={{ animationDelay: delay(1.7, 19.4) }}>
               <div className="fish-yaw relative flex size-full items-center justify-center" style={{ animationDelay: delay(1.3, 12.3) }}>
