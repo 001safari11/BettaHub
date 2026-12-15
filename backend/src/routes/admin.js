@@ -1,3 +1,4 @@
+import { isOnline } from './visits.js';
 import express, { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -552,12 +553,14 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
         const orders = store.orders.filter((o) => o.userId === u.id);
         return {
           id: u.id, fullName: u.fullName, username: u.username, email: u.email, createdAt: u.createdAt,
+          lastSeenAt: u.lastSeenAt ?? null, online: isOnline(store, u.id),
           orderCount: orders.length,
           totalSpent: orders.filter((o) => o.paymentStatus === 'paid').reduce((s, o) => s + o.total, 0),
           lastOrderAt: orders.map((o) => o.createdAt).sort().at(-1) ?? null,
         };
       })
-      .sort((a, b) => a.fullName.localeCompare(b.fullName));
+      // Online first, then whoever was here most recently.
+      .sort((a, b) => (b.online - a.online) || (b.lastSeenAt ?? b.createdAt).localeCompare(a.lastSeenAt ?? a.createdAt));
     res.json(page(items, q));
   });
 

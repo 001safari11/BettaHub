@@ -4,6 +4,7 @@ import { Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import Footer from './Footer.jsx';
+import { sendVisit } from '../lib/visit.js';
 import CartToast from './CartToast.jsx';
 import ChatWidget from './ChatWidget.jsx';
 
@@ -33,6 +34,13 @@ export default function Layout() {
   const { pathname } = useLocation();
 
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  // Tell the shop someone is here (a page view, then a check-in each minute while the page is open). Not inside the admin.
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) return undefined;
+    sendVisit(pathname);
+    const t = setInterval(() => document.visibilityState === 'visible' && sendVisit(pathname, true), 60_000);
+    return () => clearInterval(t);
+  }, [pathname]);
 
   const accountTo = user ? (user.role === 'admin' ? '/admin' : '/account') : '/login';
   const accountLabel = user ? (user.role === 'admin' ? 'Admin' : 'Account') : 'Log in';

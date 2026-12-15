@@ -368,6 +368,14 @@ export function createWrites(db) {
       [m.id, m.status, m.handledAt ?? null, m.handledBy ?? null],
     ),
 
+    touchUser: (id, at) => q.query('UPDATE users SET last_seen_at = $2 WHERE id = $1', [id, at]),
+    recordVisit: (v) => q.query(
+      `INSERT INTO site_visits (day, visitor_id, user_id, views, last_path, last_at) VALUES ($1, $2, $3, 1, $4, $5)
+       ON CONFLICT (day, visitor_id) DO UPDATE SET views = site_visits.views + 1, last_path = $4, last_at = $5,
+         user_id = COALESCE($3, site_visits.user_id)`,
+      [v.day, v.visitorId, v.userId, v.lastPath, v.lastAt],
+    ),
+    dropVisits: (before) => q.query('DELETE FROM site_visits WHERE day < $1', [before]),
     insertChat: (m) => q.query(
       'INSERT INTO chat_messages (id, user_id, sender, body, file_id, file_type, read_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
       [m.id, m.userId, m.sender, seal(m.text || null), m.fileId ?? null, m.fileType ?? null, m.readAt ?? null, m.createdAt],
@@ -473,6 +481,9 @@ const inTransaction = (q, fn) => (q.transaction ? q.transaction(fn) : fn(q));
 // No database (tests on mock data): chat files live in memory for the life of the process.
 const memFiles = new Map();
 const nullWrites = {
+  touchUser: async () => {},
+  recordVisit: async () => {},
+  dropVisits: async () => {},
   insertChat: async () => {},
   markChatRead: async () => {},
   saveChatFile: async (id, contentType, data) => { memFiles.set(id, { contentType, data, at: Date.now() }); },

@@ -20,6 +20,7 @@ import { paymentsRouter } from './routes/payments.js';
 import { expireUnpaidOrders } from './payments/settle.js';
 import { remindReviews } from './mail/reviewReminders.js';
 import { chatsRouter, dropOldChatFiles } from './routes/chats.js';
+import { dropOldVisits, visitsRouter } from './routes/visits.js';
 import { createShopAlerts } from './mail/shopAlerts.js';
 import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
@@ -53,6 +54,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     .then((n) => n && console.log(`[chat] deleted ${n} old chat file(s)`))
     .catch((err) => console.error(`[chat] old file cleanup failed: ${err.message}`));
   setInterval(prune, 24 * 3600_000).unref();
+  setInterval(() => dropOldVisits(store, writes).catch((err) => console.error(`[visits] cleanup failed: ${err.message}`)), 24 * 3600_000).unref();
   setTimeout(prune, 120_000).unref();
   if (courierTracking) {
     // J&T and LBC scans every 10 minutes, so the buyer's map follows the parcel without anyone typing.
@@ -79,6 +81,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
 
   if (config.rateLimit !== false && process.env.NODE_ENV !== 'test') {
     app.use(['/api/auth/login', '/api/auth/password', '/api/auth/facebook/token'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
+    app.use('/api/visit', rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/account/chat', rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false })); // counts the 8-second refresh too
     app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/site-rating', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }));
@@ -99,6 +102,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     reviewsRouter(store, config, writes),
     chatRouter(store, payments),
     chatsRouter(store, config, writes, { alertShop, mailer, appUrl: config.appUrl }),
+    visitsRouter(store, config, writes),
     rideRouter(store, config),
     backupRouter(config, db),
     contentRouter(store, writes, alertShop));

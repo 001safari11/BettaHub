@@ -1,7 +1,7 @@
 import { AppError } from '../errors.js';
 
-const COLUMNS = `id, username, email, full_name AS "fullName", phone, role, password_hash AS "passwordHash", created_at AS "createdAt"`;
-const toUser = (row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString() });
+const COLUMNS = `id, username, email, full_name AS "fullName", phone, role, password_hash AS "passwordHash", created_at AS "createdAt", last_seen_at AS "lastSeenAt"`;
+const toUser = (row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString(), lastSeenAt: row.lastSeenAt ? new Date(row.lastSeenAt).toISOString() : null });
 
 /**
  * Postgres owns accounts; routes still read `store.users`, so it is filled from the

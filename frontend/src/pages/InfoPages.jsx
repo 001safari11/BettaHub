@@ -125,6 +125,8 @@ const POLICIES = {
     ['What we collect', 'Your name, email, username, delivery addresses, orders and messages you send us.'],
     ['Why', 'To deliver orders, send updates, answer questions and keep your account secure.'],
     ['Log in with Facebook', 'If you choose Continue with Facebook, Facebook shares only your name and email address with us. We use them to create or find your BettaHub account, and never post anything on Facebook for you.'],
+    ['Visits', 'To know how many people visit, the site keeps a random id in your browser and notes which page is open. If you are logged in, the shop sees your name and when you were last on the site. We do not store your IP address, location or device, and visit records are deleted after 90 days.'],
+    ['Messages', 'Chats with the shop, and the photos and videos in them, are stored encrypted. Photos and videos are deleted after 90 days.'],
     ['Payments', 'Card and e-wallet details are handled by Xendit. BettaHub never stores them.'],
     ['Your rights', 'You can ask us to correct or delete your account data through the contact form.'],
     ['Deleting your data', 'To delete your account and everything we keep about you (including what Facebook shared), send a message through the Contact page with the email on your account and the words "delete my data". We delete it within 30 days and reply to confirm. Order records the law requires us to keep are kept only as long as required. You can also remove BettaHub from your Facebook settings, under Apps and websites.'],

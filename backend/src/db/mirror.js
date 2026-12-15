@@ -381,6 +381,11 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   store.refundRequests = toRefunds(refunds.rows, refundItems.rows, refundHistory.rows);
   store.reviews = reviews.rows.map(toReview);
   store.contactMessages = messages.rows.map(toMessage);
+  const visits = await db.query("SELECT * FROM site_visits WHERE day >= CURRENT_DATE - 90");
+  store.visits = new Map(visits.rows.map((r) => {
+    const day = r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day).slice(0, 10);
+    return [`${day}|${r.visitor_id}`, { day, visitorId: r.visitor_id, userId: r.user_id, views: r.views, lastPath: r.last_path, lastAt: iso(r.last_at) }];
+  }));
   const chats = await db.query('SELECT * FROM chat_messages ORDER BY created_at, id');
   store.chats = chats.rows.map((r) => ({
     id: r.id, userId: r.user_id, sender: r.sender, text: open(r.body) ?? '', fileId: r.file_id, fileType: r.file_type,
