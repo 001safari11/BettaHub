@@ -15,7 +15,7 @@ const flag = z.enum(['true', 'false']).transform((v) => v === 'true').optional()
 
 const listQuery = z.object({
   search: z.string().trim().max(80).optional(),
-  category: z.string().max(60).optional(),
+  category: z.string().max(400).optional(), // one slug, or several separated by commas (the shop's Betta Care tab)
   type: z.enum(['fish', 'supply']).optional(),
   tail: z.string().max(30).optional(),
   sex: z.enum(['male', 'female', 'pair']).optional(),
@@ -82,11 +82,12 @@ export function catalogRouter(store) {
 
   router.get('/products', (req, res) => {
     const q = parse(listQuery, req.query);
-    const category = q.category && store.categories.find((c) => c.slug === q.category);
+    const wanted = q.category?.split(',').map((s) => s.trim()).filter(Boolean) ?? [];
+    const categoryIds = new Set(store.categories.filter((c) => wanted.includes(c.slug)).map((c) => c.id));
     const term = q.search?.toLowerCase();
 
     let items = active().filter((p) =>
-      (!q.category || p.categoryId === category?.id) &&
+      (!wanted.length || categoryIds.has(p.categoryId)) &&
       (!q.type || p.type === q.type) &&
       (!q.tail || p.fish?.tail === q.tail) &&
       (!q.sex || p.fish?.sex === q.sex) &&

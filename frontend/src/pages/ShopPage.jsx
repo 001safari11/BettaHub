@@ -55,7 +55,23 @@ export default function ShopPage() {
   const active = FILTER_KEYS.filter((k) => params.get(k) && k !== 'category');
   const pages = data ? Math.max(1, Math.ceil(data.total / LIMIT)) : 1;
   const category = params.get('category') ?? '';
-  const total = categories.data?.items.reduce((s, c) => s + c.productCount, 0);
+  const cats = categories.data?.items ?? [];
+  const total = cats.reduce((s, c) => s + c.productCount, 0);
+  // Supplies other than the starter kit sit together under one Betta Care tab.
+  const care = cats.filter((c) => c.kind === 'supply' && c.slug !== 'starting-kit' && c.productCount > 0);
+  const careSlugs = care.map((c) => c.slug).join(',');
+  const inCare = care.length > 0 && (category === careSlugs || care.some((c) => c.slug === category));
+  const supplies = inCare || category === 'starting-kit';
+  const tabs = [['', 'All', total, category === ''],
+    ...cats.filter((c) => !care.includes(c) && (c.productCount > 0 || c.slug === category))
+      .map((c) => [c.slug, c.slug === 'live-bettas' ? 'Bettas' : c.name, c.productCount, category === c.slug]),
+    ...(care.length ? [[careSlugs, 'Betta Care', care.reduce((s, c) => s + c.productCount, 0), inCare]] : [])];
+  const tab = (slug, name, n, on, small) => (
+    <button key={slug || 'all'} type="button" aria-pressed={on} onClick={() => set('category', slug)}
+      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-colors ${small ? 'px-3 py-1.5 text-[13px]' : 'px-3.5 py-2 text-sm'} ${on ? gold : 'text-mute hover:text-tag'}`}>
+      {name}{n != null && <span className={`tabular text-xs ${on ? 'text-tag-ink/70' : 'text-mute/70'}`}>{n}</span>}
+    </button>
+  );
 
   const group = (title, key, options) => (
     <div>
@@ -67,8 +83,8 @@ export default function ShopPage() {
   );
   const filters = (
     <div className="space-y-5">
-      {group('Tail type', 'tail', [['', 'Any tail'], ...(data?.facets.tails ?? Object.keys(TAIL_LABEL)).map((t) => [t, TAIL_LABEL[t] ?? t])])}
-      {group('Sex', 'sex', [['', 'Any'], ...Object.entries(SEX_LABEL)])}
+      {!supplies && group('Tail type', 'tail', [['', 'Any tail'], ...(data?.facets.tails ?? Object.keys(TAIL_LABEL)).map((t) => [t, TAIL_LABEL[t] ?? t])])}
+      {!supplies && group('Sex', 'sex', [['', 'Any'], ...Object.entries(SEX_LABEL)])}
       <div>
         <p className="px-3.5 pb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold/80">Availability</p>
         <Choice on={params.get('inStock') === 'true'} onClick={() => set('inStock', params.get('inStock') === 'true' ? '' : 'true')}>In stock only</Choice>
@@ -80,7 +96,7 @@ export default function ShopPage() {
     <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
       {/* What this page is, and how buying works, in three steps. */}
       <header className="pt-8 sm:pt-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Live bettas & supplies</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Bettas & Betta Care</p>
         <h1 className="mt-1 font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">Shop</h1>
         <ol className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
           {STEPS.map(([Icon, title, body], i) => (
@@ -98,13 +114,13 @@ export default function ShopPage() {
       {/* Categories as tabs: the first choice a buyer makes. */}
       <nav aria-label="Categories" className="-mx-4 mt-8 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
         <div className="inline-flex gap-1 rounded-2xl border border-line bg-ink/60 p-1">
-          {[['', 'All', total], ...(categories.data?.items.map((c) => [c.slug, c.name, c.productCount]) ?? [])].map(([slug, name, n]) => (
-            <button key={slug || 'all'} type="button" aria-pressed={category === slug} onClick={() => set('category', slug)}
-              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${category === slug ? gold : 'text-mute hover:text-tag'}`}>
-              {name}{n != null && <span className={`tabular text-xs ${category === slug ? 'text-tag-ink/70' : 'text-mute/70'}`}>{n}</span>}
-            </button>
-          ))}
+          {tabs.map(([slug, name, n, on]) => tab(slug, name, n, on))}
         </div>
+        {inCare && (
+          <div className="mt-2 flex gap-1" aria-label="Betta Care">
+            {[[careSlugs, 'All care', null], ...care.map((c) => [c.slug, c.name, c.productCount])].map(([slug, name, n]) => tab(slug, name, n, category === slug, true))}
+          </div>
+        )}
       </nav>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">

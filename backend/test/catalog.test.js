@@ -35,6 +35,9 @@ describe('catalog API', () => {
     const { app } = await makeApp();
     const byCat = await request(app).get('/api/products?category=breeding-pairs');
     expect(byCat.body.items.map((p) => p.sku).sort()).toEqual(['BH-P-001', 'BH-P-002']);
+    const care = await request(app).get('/api/products?category=food,water-care');
+    expect(care.body.total).toBe(4); // two each
+    expect(new Set(care.body.items.map((p) => p.category.slug))).toEqual(new Set(['food', 'water-care']));
     const bySearch = await request(app).get('/api/products?search=SAMURAI');
     expect(bySearch.body.total).toBe(2);
   });
