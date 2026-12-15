@@ -130,7 +130,7 @@ export default function CheckoutPage() {
           <Info className="size-5 shrink-0" aria-hidden="true" />Admin accounts can't place orders. Log in with a customer account to buy.
         </p>
       )}
-      <form noValidate onSubmit={submit} className="grid items-start gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
+      <form noValidate onSubmit={submit} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
         <div className="space-y-4 sm:space-y-6">
           <fieldset className={panel} disabled={busy}>
             {step(1, 'Delivery address')}

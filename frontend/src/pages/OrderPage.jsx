@@ -178,7 +178,7 @@ export default function OrderPage() {
       <Tracking order={o} />
       <section className="mt-8" aria-label="Order progress"><Progress order={o} /></section>
 
-      <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-labelledby="items-title">
           <h2 id="items-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Items</h2>
           <ul className="mt-3 divide-y divide-line border-y border-line">

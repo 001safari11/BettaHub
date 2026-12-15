@@ -62,7 +62,7 @@ export default function AdminProducts() {
   const catName = (id) => cats.data?.items.find((c) => c.id === id)?.name ?? '—';
 
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-[1fr_18rem]">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <div>
         <h1 className="sr-only">Products</h1>
         <div className="mb-5 flex flex-wrap items-center gap-3">

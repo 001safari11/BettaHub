@@ -90,8 +90,8 @@ export default function ProductPage() {
 
           <dl className="mt-5 flex flex-wrap gap-2 text-sm">
             {specRows(p).filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="flex max-w-full gap-1.5 rounded-full border border-[#d6b26e]/30 bg-[#d6b26e]/5 px-3 py-1">
-                <dt className="text-[#d6b26e]">{k}</dt><dd className="font-semibold text-tag">{v}</dd>
+              <div key={k} className="flex max-w-full gap-1.5 rounded-2xl border border-[#d6b26e]/30 bg-[#d6b26e]/5 px-3 py-1">
+                <dt className="shrink-0 text-[#d6b26e]">{k}</dt><dd className="min-w-0 font-semibold text-tag">{v}</dd>
               </div>
             ))}
           </dl>

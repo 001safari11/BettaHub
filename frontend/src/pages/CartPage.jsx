@@ -46,7 +46,7 @@ export default function CartPage() {
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <PageTitle>Your cart</PageTitle>
       {error && <div className="mb-6"><ErrorBlock message={error} /></div>}
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
         <div className="space-y-4 sm:space-y-6">
           <section className={stepPanel} aria-label="Items">
           <StepTitle n={1}>Your items</StepTitle>

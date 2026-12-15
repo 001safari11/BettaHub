@@ -54,7 +54,7 @@ export default function AdminOverview() {
             ))}
           </dl>
 
-          <div className="mt-12 grid gap-12 lg:grid-cols-2">
+          <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-2">
             <section aria-labelledby="low-title">
               <h2 id="low-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Low stock (3 or fewer)</h2>
               <div className="mt-4 overflow-x-auto rounded-tag border border-line">

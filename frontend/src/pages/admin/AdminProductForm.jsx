@@ -183,7 +183,7 @@ function ProductEditor({ product, movements, categories, onSaved }) {
   const catOptions = categories.filter((c) => c.kind === f.type).map((c) => [c.id, c.name]);
 
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[1fr_20rem]">
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <form onSubmit={save} noValidate className="space-y-8">
         <fieldset className="grid gap-5 sm:grid-cols-2">
           <legend className="mb-4 font-condensed text-xl font-extrabold uppercase text-tag">Listing</legend>

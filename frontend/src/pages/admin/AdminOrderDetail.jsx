@@ -214,7 +214,7 @@ export default function AdminOrderDetail() {
         <p className="w-full text-mute">Placed {dateShort(o.createdAt)} by {o.customer?.fullName} · {o.customer?.email}</p>
       </header>
 
-      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
+      <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-10">
           <section aria-labelledby="items-h">
             <h2 id="items-h" className="font-condensed text-2xl font-extrabold uppercase text-tag">Items</h2>
