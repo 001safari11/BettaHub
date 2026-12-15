@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, Copy, Droplets, Fish, Home as HomeIcon, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, Droplets, Fish, Home as HomeIcon, MessageCircle, ShieldCheck, ShoppingBag, Truck, Wallet } from 'lucide-react';
 import { useCutout } from '../lib/cutout.js';
 import Jar from '../components/art/Jar.jsx';
 import { useApi } from '../lib/useApi.js';
@@ -25,10 +25,10 @@ const SILHOUETTE = { body: '#3a3d44', fin: '#5b606a', edge: '#2b2d33' };
 
 function Section({ title, sub, action, children, id }) {
   return (
-    <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-24">
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-20">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-10 sm:gap-4">
         <div>
-          <h2 className="font-condensed text-[1.375rem] font-extrabold uppercase leading-none text-tag sm:text-5xl">{title}</h2>
+          <h2 className="font-condensed text-2xl font-extrabold uppercase leading-none text-tag sm:text-4xl">{title}</h2>
           {sub && <p className="mt-2 max-w-xl text-sm text-mute sm:mt-3 sm:text-base">{sub}</p>}
         </div>
         {action}
@@ -46,12 +46,59 @@ function Hero() {
   const data = all && { items: fish };
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
-      <div className="mx-auto max-w-7xl px-4 pb-4 pt-3 sm:px-6 lg:pt-6">
-        <h1 id="hero-title" className="sr-only">BettaHub: live bettas, every betta its own lot</h1>
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-6 sm:px-6 lg:pt-10">
+        <div className="mb-6 flex flex-col gap-5 border-b border-line/60 pb-6 md:flex-row md:items-end md:justify-between lg:mb-8 lg:pb-8">
+          <div className="max-w-2xl">
+            <p className="font-condensed text-xs font-bold uppercase tracking-[0.22em] text-gold sm:text-sm">Live bettas · Shipped across the Philippines</p>
+            <h1 id="hero-title" className="mt-2 font-condensed text-[2rem] font-extrabold uppercase leading-[0.95] text-tag sm:text-5xl lg:text-6xl">Show-quality bettas, one fish per lot</h1>
+            <p className="mt-3 max-w-xl text-sm text-mute sm:text-base">Choose the exact fish you want by tail, color, size and age. Each one travels in its own oxygen bag inside an insulated box.</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2 sm:gap-3">
+            <Link to="/shop?type=fish" className="inline-flex items-center gap-2 rounded-full bg-gold px-4 py-2.5 text-[13px] font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-gold-2 sm:px-6 sm:py-3 sm:text-sm">Shop bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <a href="#shipping" className="inline-flex items-center rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold text-glass transition-colors hover:border-glass/50 sm:px-6 sm:py-3 sm:text-sm">How shipping works</a>
+          </div>
+        </div>
         {loading && <LoadingBlock label="Setting out the jars" />}
         {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
         {data?.items.length > 0 && <FishShowcase products={data.items} />}
       </div>
+    </section>
+  );
+}
+
+/** Four plain reasons to buy here, right under the stage. */
+function TrustBar() {
+  const couriers = useApi('/shipping-methods').data?.items.map((m) => m.provider) ?? [];
+  const cod = useApi('/store-info').data?.payment?.cod;
+  const items = [
+    { icon: Truck, title: 'Nationwide shipping', body: couriers.length ? [...new Set(couriers)].join(', ') : 'Insulated box, oxygen bag', to: '#shipping' },
+    { icon: ShieldCheck, title: 'Live arrival guarantee', body: 'Refund or replacement if a fish arrives dead', to: '/policies/returns' },
+    { icon: Wallet, title: 'Easy payment', body: `GCash, bank transfer or QR${cod ? ', or cash on delivery' : ''}` },
+    { icon: MessageCircle, title: 'Talk to a real person', body: 'Chat with photos and videos, or call us', to: '/account/messages' },
+  ];
+  return (
+    <section aria-label="Why buy from us" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:pt-10">
+      <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {items.map((t) => {
+          const inner = (
+            <>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold sm:size-11"><t.icon className="size-4 sm:size-5" aria-hidden="true" /></span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold leading-tight text-tag sm:text-[15px]">{t.title}</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-mute sm:text-[13px]">{t.body}</span>
+              </span>
+            </>
+          );
+          const cls = 'flex h-full items-start gap-2.5 rounded-2xl border border-line bg-shelf/70 p-3 sm:items-center sm:gap-3 sm:p-4';
+          return (
+            <li key={t.title}>
+              {!t.to ? <div className={cls}>{inner}</div>
+                : t.to.startsWith('#') ? <a href={t.to} className={`${cls} transition-colors hover:border-gold/40`}>{inner}</a>
+                : <Link to={t.to} className={`${cls} transition-colors hover:border-gold/40`}>{inner}</Link>}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -110,12 +157,13 @@ function ShowcaseCard({ product: p, delay = 0 }) {
     // Every card the same size: a small frame, then one line each for lot, name and detail.
     // On phones three to a row, the frame filling the card, so a screen shows a dozen fish.
     <article className="showcase-rise group relative flex h-full flex-col overflow-hidden rounded-lg border border-glass/10 bg-shelf-2/60 px-1.5 pb-2 pt-1 text-center transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/50 sm:rounded-xl sm:p-3" style={{ animationDelay: `${delay}ms` }}>
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[8.5rem]"><Jar product={p} /></Link>
-      <p className="mt-1 font-condensed text-[9px] font-bold uppercase tracking-[0.16em] text-[#d6b26e] sm:mt-2 sm:text-[11px] sm:tracking-[0.18em]">{lotNo(p.lot)}</p>
-      <h3 className="truncate font-condensed text-[11px] font-extrabold uppercase leading-tight text-tag sm:mt-0.5 sm:text-base" title={p.name}>
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[9.5rem]"><Jar product={p} /></Link>
+      <p className="mt-1.5 font-condensed text-[10px] font-bold uppercase tracking-[0.16em] text-[#d6b26e] sm:mt-2 sm:text-[11px] sm:tracking-[0.18em]">{lotNo(p.lot)}</p>
+      <h3 className="truncate font-condensed text-sm font-extrabold uppercase leading-tight text-tag sm:mt-0.5 sm:text-base" title={p.name}>
         <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
       </h3>
-      {detail && <p className="mt-0.5 truncate text-[10px] text-mute sm:text-xs">{detail}</p>}
+      {detail && <p className="mt-0.5 truncate text-[11px] text-mute sm:text-xs">{detail}</p>}
+      <p className="mt-auto pt-1.5 font-condensed text-base font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</p>
     </article>
   );
 }
@@ -125,12 +173,12 @@ function BestSellers() {
   const { data, loading, error, reload } = useApi('/products', { type: 'fish', sort: 'best-selling', limit: 10 });
   if (data?.items.length === 0) return null; // no fish yet: no empty heading
   return (
-    <Section title="Best seller fish" sub="Our top 10 best-selling bettas."
+    <Section title="Best sellers" sub="The bettas buyers pick most."
       action={<Link to="/shop?type=fish&sort=best-selling" className="inline-flex items-center gap-1.5 rounded-full border border-[#d6b26e]/50 px-3.5 py-1.5 text-xs font-semibold sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
       {loading && <LoadingBlock />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
-        <div className="grid grid-cols-3 gap-2 max-sm:[&>*:nth-child(n+10)]:hidden sm:gap-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
+        <div className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+7)]:hidden sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
           {data.items.map((p, k) => <ShowcaseCard key={p.id} product={p} delay={k * 90} />)}
         </div>
       )}
@@ -286,6 +334,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <TrustBar />
       <PromoBanner />
       <BestSellers />
       <ShopByTail />

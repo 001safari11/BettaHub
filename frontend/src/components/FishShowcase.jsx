@@ -53,7 +53,6 @@ export default function FishShowcase({ products }) {
     return () => clearTimeout(t);
   }, [pos, paused, awardsOpen, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const slide = { '--dir': dir };
 
   // The counter above the arrows: under the fish on phones and tablets, in the bottom row on wide screens.
   const controls = (
@@ -83,11 +82,6 @@ export default function FishShowcase({ products }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10"
         style={{ background: 'radial-gradient(ellipse 45% 55% at 52% 45%, rgb(214 178 110 / 0.22), rgb(214 178 110 / 0.06) 45%, transparent 72%)' }} />
 
-      {/* The tail type, huge and drawn in a thin gold outline, behind the fish. */}
-      <p key={`word-${fish.id}`} aria-hidden="true" style={slide}
-        className="showcase-word pointer-events-none absolute inset-x-0 top-[8%] select-none text-center font-condensed text-[18vw] sm:text-[22vw] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.28)] lg:text-[13rem]">
-        {tail}
-      </p>
 
 
       {/* The same layout on every screen, as on desktop: the fish's details on the left, the slideshow on the right. */}
@@ -97,7 +91,7 @@ export default function FishShowcase({ products }) {
           <p className="showcase-rise font-condensed text-[10px] font-bold uppercase tracking-[0.15em] text-[#d6b26e] sm:text-sm sm:tracking-[0.2em]" style={{ animationDelay: '0ms' }}>
             ( {tail} · {lotNo(fish.lot)} )
           </p>
-          <h2 className="showcase-rise mt-1 font-condensed text-xl [@media(max-height:600px)]:text-lg sm:mt-1.5 sm:text-4xl font-extrabold lg:mt-3 lg:text-5xl xl:text-6xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
+          <h2 className="showcase-rise mt-1 font-condensed text-xl [@media(max-height:600px)]:text-lg sm:mt-1.5 sm:text-3xl font-extrabold lg:mt-3 lg:text-4xl uppercase leading-[0.9] text-tag" style={{ animationDelay: '80ms' }}>
             <Link to={`/shop/${fish.slug}`} className="hover:underline">{fish.name}</Link>
           </h2>
           <dl className="showcase-rise mt-2 flex flex-wrap gap-1 text-[10px] sm:mt-3 sm:gap-1.5 sm:text-xs lg:mt-5 lg:gap-2 lg:text-sm" style={{ animationDelay: '160ms' }}>
