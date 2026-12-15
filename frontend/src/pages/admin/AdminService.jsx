@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Star } from 'lucide-react';
+import { ArrowLeft, Download, Mail, Search, Star } from 'lucide-react';
+import { ChatThread } from '../../components/ChatThread.jsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.js';
 import { useApi } from '../../lib/useApi.js';
 import { dateShort, peso, REFUND_REASON, REFUND_STATUS } from '../../lib/format.js';
@@ -192,8 +193,103 @@ export function AdminRatings() {
   );
 }
 
+const ago = (iso) => {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m}m ago`;
+  if (m < 1440) return `${Math.round(m / 60)}h ago`;
+  return new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' });
+};
+const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const glassPanel = 'rounded-3xl border border-gold/25 bg-gradient-to-b from-shelf-2/90 to-shelf/80 shadow-[0_0_48px_-16px_rgb(214_178_110/0.35)]';
+
+/** Saves every conversation, photos and videos included, as one file the owner keeps. */
+function ChatBackupButton() {
+  const [state, setState] = useState({ busy: false, error: null });
+  const save = async () => {
+    setState({ busy: true, error: null });
+    try {
+      const res = await api.get('/admin/chats/backup', { responseType: 'blob', timeout: 300_000 });
+      const name = res.headers['content-disposition']?.match(/filename="([^"]+)"/)?.[1] ?? 'chats-backup.html';
+      const url = URL.createObjectURL(res.data);
+      Object.assign(document.createElement('a'), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setState({ busy: false, error: null });
+    } catch (err) { setState({ busy: false, error: errorMessage(err) }); }
+  };
+  return (
+    <div className="flex flex-col items-end">
+      <button type="button" onClick={save} disabled={state.busy} className="inline-flex items-center gap-2 rounded-2xl border border-gold/50 px-3.5 py-2 text-sm font-semibold text-gold hover:bg-gold/10">
+        <Download className="size-4" aria-hidden="true" />{state.busy ? 'Saving…' : 'Back up all chats'}
+      </button>
+      {state.error && <p role="alert" className="mt-1 text-sm text-bid-text">{state.error}</p>}
+    </div>
+  );
+}
+
+/** Customer conversations: the list with search, or one open conversation (?chat=<userId>). */
+function AdminChats({ open, onOpen }) {
+  const { data, loading, error, reload } = useApi('/admin/chats');
+  const [q, setQ] = useState('');
+  if (open) {
+    const c = data?.items.find((x) => x.userId === open);
+    return (
+      <section aria-labelledby="chat-title">
+        <div className="mb-4 flex items-center gap-3">
+          <button type="button" className="inline-flex size-10 items-center justify-center rounded-full border border-line text-tag hover:border-gold/50" onClick={() => { onOpen(''); reload(); }}>
+            <ArrowLeft className="size-5" aria-hidden="true" /><span className="sr-only">All chats</span>
+          </button>
+          <span className="grid size-11 place-items-center rounded-full border-2 border-gold/70 bg-shelf-2 font-bold text-gold">{initials(c?.name ?? 'C')}</span>
+          <div className="min-w-0">
+            <h2 id="chat-title" className="truncate font-semibold text-tag">{c?.name ?? 'Customer'}</h2>
+            {c?.email && <p className="truncate text-sm text-mute">{c.email}</p>}
+          </div>
+        </div>
+        <ChatThread path={`/admin/chats/${open}`} me="shop" />
+      </section>
+    );
+  }
+  const term = q.trim().toLowerCase();
+  const items = data?.items.filter((c) => !term || [c.name, c.email, c.last.text].some((t) => t.toLowerCase().includes(term)));
+  return (
+    <section aria-label="Chats">
+      <label className="relative mb-4 block">
+        <span className="sr-only">Search chats</span>
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-mute" aria-hidden="true" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or message…"
+          className="w-full rounded-2xl border border-line bg-ink/60 py-3 pl-12 pr-4 text-tag placeholder:text-mute focus:border-gold/60 focus:outline-none" />
+      </label>
+      {loading && !data && <LoadingBlock label="Loading chats" />}
+      {error && <ErrorBlock message={error} onRetry={reload} />}
+      {data?.items.length === 0 && <EmptyBlock title="No chats yet">When a customer messages the shop from their account, it shows here.</EmptyBlock>}
+      {items?.length === 0 && data.items.length > 0 && <p className="py-6 text-center text-mute">No chat matches “{q}”.</p>}
+      <ul className="space-y-2">
+        {items?.map((c) => (
+          <li key={c.userId}>
+            <button type="button" onClick={() => onOpen(c.userId)}
+              className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:border-gold/50 hover:bg-shelf-2 ${c.unread ? 'border-gold/40 bg-shelf-2/70' : 'border-line/70'}`}>
+              <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-gold/70 bg-ink font-bold text-gold">{initials(c.name)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-tag">{c.name}</span>
+                <span className={`block truncate text-sm ${c.unread ? 'text-tag' : 'text-mute'}`}>{c.last.sender === 'shop' ? 'You: ' : ''}{c.last.text}</span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1.5">
+                <span className="text-xs text-mute">{ago(c.last.createdAt)}</span>
+                {c.unread > 0 && <span className="tabular grid h-6 min-w-6 place-items-center rounded-full bg-bid px-1.5 text-xs font-bold text-white">{c.unread}<span className="sr-only"> unread</span></span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function AdminMessages() {
   const { get, set } = useListParams();
+  const chat = get('chat');
+  const tab = get('tab') || 'chats';
+  const summary = useApi('/admin/summary').data;
   const status = get('status') || 'new';
   const { data, loading, error, reload } = useApi('/admin/messages', { status: status === 'all' ? undefined : status });
   const [busy, setBusy] = useState(null);
@@ -204,6 +300,22 @@ export function AdminMessages() {
   return (
     <div>
       <h1 className="sr-only">Inbox</h1>
+      <div className={`${glassPanel} p-3 sm:p-5`}>
+      {!chat && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label="Inbox" className="inline-flex rounded-2xl border border-line bg-ink/60 p-1">
+            {[['chats', 'Chats', summary?.unreadChats], ['contact', 'Contact form', summary?.newMessages]].map(([k, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => set('tab', k === 'chats' ? '' : k)}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ${tab === k ? 'bg-gradient-to-r from-gold to-gold-2/80 text-tag-ink' : 'text-mute hover:text-tag'}`}>
+                {label}{n > 0 && <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-bid px-1 text-[11px] font-bold text-white">{n}</span>}
+              </button>
+            ))}
+          </div>
+          {tab === 'chats' && <ChatBackupButton />}
+        </div>
+      )}
+      {(chat || tab === 'chats') && <AdminChats open={chat} onOpen={(id) => set('chat', id)} />}
+      {!chat && tab === 'contact' && <>
       <div className="mb-5"><Select label="Show" value={status} onChange={(v) => set('status', v)} options={[['new', 'New'], ['handled', 'Handled'], ['all', 'All']]} /></div>
       <p className="mb-4 text-sm text-mute">Messages from the contact form. Reply by email, then mark them handled.</p>
       {loading && !data && <LoadingBlock label="Loading messages" />}
@@ -228,6 +340,8 @@ export function AdminMessages() {
           </li>
         ))}
       </ul>
+      </>}
+      </div>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { expireUnpaidOrders } from './payments/settle.js';
 import { remindReviews } from './mail/reviewReminders.js';
+import { chatsRouter, dropOldChatFiles } from './routes/chats.js';
 import { createShopAlerts } from './mail/shopAlerts.js';
 import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
@@ -47,6 +48,12 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     .catch((err) => console.error(`[mail] review reminders failed: ${err.message}`));
   setInterval(remind, 3600_000).unref();
   setTimeout(remind, 90_000).unref();
+  // Daily: chat photos and videos older than 90 days are deleted (the free database holds 500 MB).
+  const prune = () => dropOldChatFiles(store, writes)
+    .then((n) => n && console.log(`[chat] deleted ${n} old chat file(s)`))
+    .catch((err) => console.error(`[chat] old file cleanup failed: ${err.message}`));
+  setInterval(prune, 24 * 3600_000).unref();
+  setTimeout(prune, 120_000).unref();
   if (courierTracking) {
     // J&T and LBC scans every 10 minutes, so the buyer's map follows the parcel without anyone typing.
     const sync = () => syncCourierScans(store, courierTracking)
@@ -63,7 +70,8 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
   app.use(helmet({ contentSecurityPolicy: { directives: {
     'script-src': ["'self'", 'https://connect.facebook.net'],
     'frame-src': ["'self'", 'https://www.facebook.com', 'https://web.facebook.com', 'https://staticxx.facebook.com'],
-    'img-src': ["'self'", 'data:', 'https://tile.openstreetmap.org', 'https://www.facebook.com'],
+    'media-src': ["'self'", 'blob:'], // chat videos, fetched with the login token then played from a blob
+    'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://www.facebook.com'],
     'connect-src': ["'self'", 'https://nominatim.openstreetmap.org', 'https://graph.facebook.com', 'https://www.facebook.com', 'https://connect.facebook.net'],
   } } }));
   app.use(cors({ origin: config.corsOrigins }));
@@ -71,6 +79,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
 
   if (config.rateLimit !== false && process.env.NODE_ENV !== 'test') {
     app.use(['/api/auth/login', '/api/auth/password', '/api/auth/facebook/token'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
+    app.use('/api/account/chat', rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false })); // counts the 8-second refresh too
     app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/site-rating', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
@@ -89,6 +98,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     refundsRouter(store, config, writes, alertShop),
     reviewsRouter(store, config, writes),
     chatRouter(store, payments),
+    chatsRouter(store, config, writes, { alertShop, mailer, appUrl: config.appUrl }),
     rideRouter(store, config),
     backupRouter(config, db),
     contentRouter(store, writes, alertShop));

@@ -95,7 +95,7 @@ describe('admin orders', () => {
     const res = await markPaid({ reference: ' 1234 5678 ' });
     expect(res.status).toBe(200);
     expect(res.body.order).toMatchObject({ status: 'processing', paymentStatus: 'paid', paymentReference: '1234 5678', allowedNext: expect.arrayContaining(['shipped']) });
-    expect(res.body.order.statusHistory.at(-1).note).toMatch(/1234 5678/);
+    expect(res.body.order.statusHistory.at(-1).note).toBe('Paid outside the site'); // the reference is kept sealed, not in the history
     expect((await markPaid({ reference: 'again' })).status).toBe(409);
     expect((await setStatus(ctx, order.number, { status: 'shipped', trackingNumber: 'JT1' })).status).toBe(200);
   });

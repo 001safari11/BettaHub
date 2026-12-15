@@ -9,6 +9,7 @@ import { openDb } from './db/open.js';
 import { createMailer } from './mail/mailer.js';
 import { loadUsers } from './db/users.js';
 import { loadStore } from './db/mirror.js';
+import { useDataKey } from './crypto/sealed.js';
 import { createPaymentProvider, loadPaymentConfig } from './payments/index.js';
 import { createCourierTracking } from './tracking/courierTracking.js';
 
@@ -25,6 +26,7 @@ function secret(name, effect) {
 }
 const jwtSecret = secret('JWT_SECRET', 'Logins reset when the server restarts.');
 const otpSecret = secret('OTP_SECRET', 'Password reset codes stop working when the server restarts.');
+useDataKey(otpSecret);
 
 // Render sets RENDER_EXTERNAL_URL to the service's public address.
 const appUrl = (env.APP_URL ?? env.RENDER_EXTERNAL_URL ?? 'http://localhost:5173').replace(/\/$/, '');

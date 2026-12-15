@@ -26,6 +26,10 @@ export function createShopAlerts(store, mailer, appUrl) {
     refund: (r) => [`Refund request ${r.number}: ${peso(r.requestedAmount)}`,
       `${who(r.userId)} asked for a refund of ${peso(r.requestedAmount)} on order ${store.orders.find((o) => o.id === r.orderId)?.number ?? ''}.\nReason: ${r.reason}${r.details ? `\n${r.details}` : ''}`,
       '/admin/refunds'],
+    // Never the words or files themselves: those stay sealed on the site.
+    chat: (c) => [`New chat message from ${who(c.userId).split(' <')[0]}`,
+      `${who(c.userId)} sent you a message on the website. Reply from the Inbox.`,
+      `/admin/messages?chat=${c.userId}`],
     message: (m) => [`New message from ${m.name}`,
       `${m.name} <${m.email}> wrote through the contact form:${m.subject ? `\nSubject: ${m.subject}` : ''}\n\n${m.message}`,
       '/admin/messages'],

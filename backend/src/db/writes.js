@@ -1,3 +1,4 @@
+import { openBytes, seal, sealBytes } from '../crypto/sealed.js';
 import { AppError } from '../errors.js';
 import { updateProfile } from './users.js';
 import {
@@ -84,7 +85,7 @@ export function createWrites(db) {
         const { rows } = await tx.query(
           `UPDATE orders SET status = $2, payment_status = $3, payment_reference = $4, tracking_number = $5
            WHERE id = $1 AND status = $6 AND payment_status = $7 RETURNING id`,
-          [next.id, next.status, next.paymentStatus, next.paymentReference ?? null, next.trackingNumber ?? null,
+          [next.id, next.status, next.paymentStatus, seal(next.paymentReference ?? null), next.trackingNumber ?? null,
             prev.status, prev.paymentStatus],
         );
         if (!rows.length) return false;
@@ -367,6 +368,24 @@ export function createWrites(db) {
       [m.id, m.status, m.handledAt ?? null, m.handledBy ?? null],
     ),
 
+    insertChat: (m) => q.query(
+      'INSERT INTO chat_messages (id, user_id, sender, body, file_id, file_type, read_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [m.id, m.userId, m.sender, seal(m.text || null), m.fileId ?? null, m.fileType ?? null, m.readAt ?? null, m.createdAt],
+    ),
+    markChatRead: (userId, sender, at) => q.query(
+      'UPDATE chat_messages SET read_at = $3 WHERE user_id = $1 AND sender = $2 AND read_at IS NULL', [userId, sender, at]),
+    saveChatFile: (id, contentType, data) => q.query(
+      'INSERT INTO chat_files (id, content_type, data) VALUES ($1, $2, $3)', [id, contentType, sealBytes(data)]),
+    async chatFile(id) {
+      const { rows: [r] } = await q.query('SELECT content_type, data FROM chat_files WHERE id = $1', [id]);
+      return r ? { contentType: r.content_type, data: openBytes(Buffer.from(r.data)) } : null;
+    },
+    /** Deletes files sent before `before`; returns their ids. */
+    async dropChatFiles(before) {
+      const { rows } = await q.query('DELETE FROM chat_files WHERE created_at < $1 RETURNING id', [before]);
+      return rows.map((r) => r.id);
+    },
+
     transaction: (fn) => inTransaction(q, (tx) => fn(bind(tx))),
   });
   return bind(db);
@@ -451,7 +470,14 @@ async function catalogUnique(run) {
 // Inside a transaction already (q has no .transaction), run on it; otherwise open one.
 const inTransaction = (q, fn) => (q.transaction ? q.transaction(fn) : fn(q));
 
+// No database (tests on mock data): chat files live in memory for the life of the process.
+const memFiles = new Map();
 const nullWrites = {
+  insertChat: async () => {},
+  markChatRead: async () => {},
+  saveChatFile: async (id, contentType, data) => { memFiles.set(id, { contentType, data, at: Date.now() }); },
+  chatFile: async (id) => memFiles.get(id) ?? null,
+  dropChatFiles: async (before) => [...memFiles].filter(([, f]) => f.at < Date.parse(before)).map(([id]) => (memFiles.delete(id), id)),
   placeOrder: async () => ({ number: null, stock: null }),
   cancelOrder: async () => ({ stock: null }),
   updateOrder: async () => true,

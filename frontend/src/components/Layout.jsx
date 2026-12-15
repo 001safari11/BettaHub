@@ -78,7 +78,7 @@ export default function Layout() {
       <main id="main" className="flex-1">
         <Outlet />
       </main>
-      <Footer />
+      {!pathname.startsWith('/admin') && <Footer />}
       <CartToast />
       <ChatWidget />
     </div>

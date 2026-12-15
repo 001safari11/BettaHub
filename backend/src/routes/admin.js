@@ -290,7 +290,7 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     const { reference } = parse(paidBody, req.body);
     const status = order.status === 'pending' ? 'processing' : order.status;
     const changes = { status, paymentStatus: 'paid', paymentReference: reference };
-    const entry = { status, at: new Date().toISOString(), by: req.user.id, note: `Paid outside the site, reference ${reference}` };
+    const entry = { status, at: new Date().toISOString(), by: req.user.id, note: 'Paid outside the site' };
     if (!(await writes.updateOrder({ ...order, ...changes }, entry, order))) throw orderChanged();
     Object.assign(order, changes);
     order.statusHistory = [...(order.statusHistory ?? []), entry];

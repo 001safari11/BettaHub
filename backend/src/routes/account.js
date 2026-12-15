@@ -61,6 +61,9 @@ export function accountRouter(store, config, services) {
       pendingAppointments: store.appointments.filter((a) => a.status === 'pending').length,
       openRefunds: store.refundRequests.filter((r) => r.status === 'pending' || r.status === 'approved').length,
       newMessages: store.contactMessages.filter((m) => m.status === 'new').length,
+      unreadChats: new Set(store.chats.filter((m) => m.sender === 'customer' && !m.readAt).map((m) => m.userId)).size,
+      // Orders that wait on the shop: a payment to check, or paid / COD and ready to pack.
+      ordersToDo: store.orders.filter((o) => o.status === 'processing' || (o.status === 'pending' && o.paymentReference)).length,
       lowStock: active
         .filter((p) => p.stock <= LOW_STOCK)
         .sort((a, b) => a.stock - b.stock || a.lot - b.lot)

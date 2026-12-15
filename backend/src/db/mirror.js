@@ -1,3 +1,4 @@
+import { open, seal } from '../crypto/sealed.js';
 /**
  * Postgres is the source of truth for the catalog, orders and payments; the routes still
  * read the in-memory `store`, so it is filled from here at startup and kept in step by
@@ -39,7 +40,7 @@ export function toOrders(orderRows, itemRows, historyRows) {
   return orderRows.map((r) => {
     const o = {
       id: r.id, number: r.number, userId: r.user_id, status: r.status, paymentStatus: r.payment_status,
-      paymentReference: r.payment_reference, shippingMethodId: r.shipping_method_id, trackingNumber: r.tracking_number,
+      paymentReference: open(r.payment_reference), shippingMethodId: r.shipping_method_id, trackingNumber: r.tracking_number,
       shippingAddress: {
         fullName: r.ship_full_name, phone: r.ship_phone, line1: r.ship_line1,
         city: r.ship_city, province: r.ship_province, postalCode: r.ship_postal_code,
@@ -102,7 +103,7 @@ export async function insertOrderRows(q, o) {
        shipping_method_id, tracking_number, ship_full_name, ship_phone, ship_line1, ship_city, ship_province,
        ship_postal_code, subtotal, discount, shipping_fee, total, promo_code, created_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
-    [o.id, o.number, o.userId, o.clientRequestId ?? null, o.status, o.paymentStatus, o.paymentReference ?? null,
+    [o.id, o.number, o.userId, o.clientRequestId ?? null, o.status, o.paymentStatus, seal(o.paymentReference ?? null),
       o.shippingMethodId, o.trackingNumber ?? null, a.fullName, a.phone, a.line1, a.city, a.province, a.postalCode,
       o.subtotal, o.discount ?? 0, o.shippingFee, o.total, o.promoCode ?? null, o.createdAt],
   );
@@ -380,6 +381,11 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
   store.refundRequests = toRefunds(refunds.rows, refundItems.rows, refundHistory.rows);
   store.reviews = reviews.rows.map(toReview);
   store.contactMessages = messages.rows.map(toMessage);
+  const chats = await db.query('SELECT * FROM chat_messages ORDER BY created_at, id');
+  store.chats = chats.rows.map((r) => ({
+    id: r.id, userId: r.user_id, sender: r.sender, text: open(r.body) ?? '', fileId: r.file_id, fileType: r.file_type,
+    readAt: iso(r.read_at), createdAt: iso(r.created_at),
+  }));
   store.ratings = ratings.rows.map(toRating);
   store.categories = categories.rows.map(toCategory);
   store.products = products.rows.map(toProduct);

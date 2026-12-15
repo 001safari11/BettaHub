@@ -203,7 +203,7 @@ export function ordersRouter(store, config, writes, { notifyOrder = () => {}, al
     const order = findOwn(req);
     const body = parse(paymentSentBody, req.body);
     if (order.status !== 'pending' || order.paymentStatus !== 'unpaid') throw new AppError(409, 'NOT_PAYABLE', 'This order is already paid or closed.');
-    const entry = { status: 'pending', at: new Date().toISOString(), note: `Buyer says paid by ${SENT_BY[body.method]}, reference ${body.reference}` };
+    const entry = { status: 'pending', at: new Date().toISOString(), note: `Buyer says paid by ${SENT_BY[body.method]}` };
     if (!(await writes.updateOrder({ ...order, paymentReference: body.reference }, entry, order))) throw orderChanged();
     order.paymentReference = body.reference;
     order.statusHistory = [...(order.statusHistory ?? []), entry];

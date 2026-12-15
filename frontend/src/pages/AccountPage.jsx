@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Star } from 'lucide-react';
+import { LogOut, MessageCircle, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../lib/useApi.js';
 import { dateShort, isMapLink, peso, REFUND_STATUS } from '../lib/format.js';
@@ -100,6 +100,7 @@ export default function AccountPage() {
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
       <PageTitle sub={`Logged in as ${user.username} · ${user.email}`}>Hi, {user.fullName.split(' ')[0]}</PageTitle>
       <button type="button" className={btn.ghost} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
+      <Link to="/account/messages" className={`${btn.tag} ml-2`}><MessageCircle className="size-4" aria-hidden="true" />Messages with the shop</Link>
 
       <section className="mt-12" aria-labelledby="orders-title">
         <h2 id="orders-title" className="font-condensed text-2xl font-extrabold uppercase text-tag sm:text-3xl">Your orders</h2>

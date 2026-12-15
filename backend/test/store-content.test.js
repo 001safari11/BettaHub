@@ -60,7 +60,7 @@ describe('store details', () => {
 
     const res = await sent({ method: 'gcash', reference: ' 9012 345 678 ' });
     expect(res.body.order).toMatchObject({ status: 'pending', paymentStatus: 'unpaid', paymentReference: '9012 345 678' });
-    expect(res.body.order.statusHistory.at(-1).note).toBe('Buyer says paid by GCash, reference 9012 345 678');
+    expect(res.body.order.statusHistory.at(-1).note).toBe('Buyer says paid by GCash');
     expect((await request(ctx.app).post(`/api/account/orders/${order.number}/payment-sent`).set(auth(await asAdmin(ctx.app))).send({ method: 'bank', reference: '5555' })).status).toBe(404);
 
     expect(await expireUnpaidOrders(ctx.store, {}, () => {}, { maxAgeMs: 0 })).toBe(0); // the shop checks it, not the clock

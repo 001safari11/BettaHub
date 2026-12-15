@@ -15,6 +15,7 @@ import { AboutPage, ContactPage, NotFoundPage, PolicyPage } from './pages/InfoPa
 // Pages most visitors never open download only when opened, keeping the first load small.
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
 const AppointmentsPage = lazy(() => import('./pages/AppointmentsPage.jsx'));
 const OrderPage = lazy(() => import('./pages/OrderPage.jsx'));
 const DemoPayPage = lazy(() => import('./pages/DemoPayPage.jsx'));
@@ -45,6 +46,7 @@ export default function App() {
               <Route path="appointments" element={<Page><AppointmentsPage /></Page>} />
               <Route path="policies/:slug" element={<PolicyPage />} />
               <Route path="account" element={<RequireRole role="customer"><Page><AccountPage /></Page></RequireRole>} />
+              <Route path="account/messages" element={<RequireRole role="customer"><Page><MessagesPage /></Page></RequireRole>} />
               <Route path="account/orders/:number" element={<RequireRole role="customer"><Page><OrderPage /></Page></RequireRole>} />
               <Route path="ride/:token" element={<Page><RidePage /></Page>} />
               <Route path="pay/demo/:sessionId" element={<RequireRole role="customer"><Page><DemoPayPage /></Page></RequireRole>} />
