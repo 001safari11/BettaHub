@@ -100,9 +100,15 @@ export function Select({ label, value, onChange, options }) {
 }
 
 export function Table({ caption, head, children, minWidth = '48rem' }) {
+  // On phones each row shows as a card (see .admin-table in index.css): every cell gets its column's name
+  // as a label. Copied after each render, so rows added later get theirs too.
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.querySelectorAll('tbody tr').forEach((tr) => [...tr.cells].forEach((cell, i) => cell.setAttribute('data-label', head[i]?.[0] ?? '')));
+  });
   return (
     <div className="overflow-x-auto rounded-tag border border-line">
-      <table className="w-full text-left" style={{ minWidth }}>
+      <table ref={ref} className="admin-table w-full text-left" style={{ '--min-w': minWidth }}>
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-shelf text-sm text-mute">
           <tr>{head.map(([label, right]) => <th key={label} scope="col" className={`px-4 py-3 font-semibold ${right ? 'text-right' : ''}`}>{label}</th>)}</tr>

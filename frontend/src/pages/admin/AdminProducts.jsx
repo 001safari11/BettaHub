@@ -80,7 +80,7 @@ export default function AdminProducts() {
               {data.items.map((p) => (
                 <tr key={p.id} className="hover:bg-shelf/60">
                   <td className={`${td} font-condensed font-bold text-mute tabular`}>{lotNo(p.lot)}</td>
-                  <td className={td}>
+                  <td className={`${td} max-sm:col-span-2`}>
                     <Link to={`/admin/products/${p.id}`} className="font-semibold text-tag underline decoration-glass/30 underline-offset-4 hover:decoration-glass">{p.name}</Link>
                     <span className="block text-sm text-mute tabular">{p.sku}</span>
                   </td>

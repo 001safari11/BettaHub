@@ -284,3 +284,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Outside the layers on purpose: it must beat the cells' own padding and alignment classes. */
+/* Admin tables: full width with a minimum on wider screens; on phones each row becomes a card, the first
+   cell its title across the top and every other cell labelled with its column name, two to a line. */
+.admin-table { min-width: var(--min-w); }
+@media (max-width: 639px) {
+  .admin-table { min-width: 0; }
+  .admin-table, .admin-table tbody { display: block; }
+  .admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .admin-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem 1rem; padding: 0.875rem 1rem; }
+  .admin-table td { display: block; min-width: 0; max-width: none; padding: 0; text-align: left; overflow-wrap: anywhere; }
+  .admin-table td:first-child { grid-column: 1 / -1; }
+  .admin-table td:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: 0.125rem; font-size: 0.75rem; font-weight: 400; font-family: var(--font-sans); letter-spacing: normal; color: var(--color-mute); }
+}
