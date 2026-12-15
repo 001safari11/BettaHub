@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogOut, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { btn } from './ui.jsx';
@@ -25,21 +25,30 @@ export const ADMIN_AREAS = [
 export function AdminLayout() {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const nav = useRef(null);
+  // On phones the menu is one sideways-scrolling row: keep the open page's tab in view.
+  useEffect(() => {
+    const el = nav.current, on = el?.querySelector('[aria-current="page"]');
+    if (on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-b border-line">
-        <div>
-          <p className="font-condensed text-5xl font-extrabold uppercase leading-none text-tag">Admin</p>
-          <nav aria-label="Admin" className="mt-5 flex flex-wrap gap-x-1">
-            {ADMIN_AREAS.map((t) => (
-              <NavLink key={t.to} to={t.to} end={t.end}
-                className={({ isActive }) => `whitespace-nowrap border-b-2 px-3 pb-3 pt-1 font-semibold ${isActive ? 'border-tag text-tag' : 'border-transparent text-mute hover:text-tag'}`}>
-                {t.label}
-              </NavLink>
-            ))}
-          </nav>
+      <div className="mt-6 border-b border-line sm:mt-10">
+        <div className="flex items-center justify-between gap-4">
+          <p className="font-condensed text-3xl font-extrabold uppercase leading-none text-tag sm:text-5xl">Admin</p>
+          <button type="button" className={`${btn.ghost} max-sm:px-3 max-sm:py-1.5 max-sm:text-sm`} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
         </div>
-        <button type="button" className={`${btn.ghost} mb-3`} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
+        {/* Phones: one row of pills that scrolls sideways. Wider screens: underlined tabs that wrap. */}
+        <nav ref={nav} aria-label="Admin"
+          className="relative -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-5 sm:flex-wrap sm:gap-x-0.5 sm:gap-y-0 sm:overflow-visible sm:px-0 sm:pb-0">
+          {ADMIN_AREAS.map((t) => (
+            <NavLink key={t.to} to={t.to} end={t.end}
+              className={({ isActive }) => `shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors sm:rounded-none sm:border-0 sm:border-b-2 sm:px-2.5 sm:pb-3 sm:pt-1 sm:text-[15px] ${isActive ? 'border-[#d6b26e] bg-[#d6b26e] text-tag-ink sm:border-tag sm:bg-transparent sm:text-tag' : 'border-line text-mute hover:text-tag sm:border-transparent'}`}>
+              {t.label}
+            </NavLink>
+          ))}
+        </nav>
       </div>
       <div className="pt-8"><Outlet /></div>
     </div>
