@@ -65,3 +65,11 @@ describe('Log in with a code sent to the email', () => {
     expect((await request(mock).post('/api/auth/email/start').send({ email: 'a@b.co' })).status).toBe(503);
   });
 });
+
+describe('Password signup', () => {
+  it('is closed unless turned on, so no one can claim an email without its code', async () => {
+    const { app } = await makePgApp(await createTestDb(), { config: { passwordSignup: false } });
+    const res = await request(app).post('/api/auth/signup').send({ fullName: 'X', username: 'someone', email: 'victim@gmail.com', password: 'longenough1' });
+    expect(res.status).toBe(404);
+  });
+});

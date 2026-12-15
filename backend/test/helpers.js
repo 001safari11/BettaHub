@@ -23,6 +23,7 @@ export async function createTestDb({ migrate = true } = {}) {
 export const TEST_CONFIG = {
   jwtSecret: 'test-secret-that-is-at-least-32-characters',
   otpSecret: 'test-otp-secret-that-is-at-least-32-chars',
+  passwordSignup: true, // many tests make a second customer this way; the live site does not offer it
   corsOrigins: ['http://localhost:5173'],
   appUrl: 'http://localhost:5173',
   paymentExpiryMinutes: 60,

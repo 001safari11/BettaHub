@@ -79,7 +79,10 @@ export function authRouter(store, config, db, mailer) {
     if (db) res.cookie('bh_refresh', await createSession(db, user.id), { ...COOKIE, maxAge: SESSION_TTL_MS });
   };
 
+  // Off on the site: a password account could be made for someone else's email without proving it, and that
+  // person's later code or Google login would land in it. New accounts come from an emailed code or Google.
   router.post('/auth/signup', async (req, res) => {
+    if (!config.passwordSignup) throw new AppError(404, 'NOT_FOUND', 'Sign up with a code sent to your email instead.');
     const body = parse(signupBody, req.body);
     if (store.users.some((u) => u.email === body.email)) throw emailTaken();
     if (store.users.some((u) => u.username === body.username)) throw usernameTaken();
