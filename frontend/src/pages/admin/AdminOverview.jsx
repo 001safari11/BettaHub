@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Download } from 'lucide-react';
+import { api, errorMessage } from '../../lib/api.js';
 import { useApi } from '../../lib/useApi.js';
 import { dateShort, peso } from '../../lib/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import { ErrorBlock, LoadingBlock } from '../../components/ui.jsx';
+import { btn, ErrorBlock, LoadingBlock } from '../../components/ui.jsx';
 import { ADMIN_AREAS } from '../../components/admin.jsx';
 
 export default function AdminOverview() {
@@ -90,6 +93,7 @@ export default function AdminOverview() {
           </div>
         </>
       )}
+      <BackupSection />
       <section aria-labelledby="guide-title" className="mt-14">
         <h2 id="guide-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Where to find things</h2>
         <ul className="mt-4 grid gap-px overflow-hidden rounded-tag border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
@@ -104,5 +108,36 @@ export default function AdminOverview() {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Saves the whole database as one JSON file on this computer: a backup without the database password. */
+function BackupSection() {
+  const [state, setState] = useState({ busy: false, error: null, done: null });
+  const download = async () => {
+    setState({ busy: true, error: null, done: null });
+    try {
+      const res = await api.get('/admin/backup', { responseType: 'blob', timeout: 120_000 });
+      const name = res.headers['content-disposition']?.match(/filename="([^"]+)"/)?.[1] ?? 'bettahub-backup.json';
+      const url = URL.createObjectURL(res.data);
+      Object.assign(document.createElement('a'), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setState({ busy: false, error: null, done: name });
+    } catch (err) {
+      setState({ busy: false, error: errorMessage(err), done: null });
+    }
+  };
+  return (
+    <section aria-labelledby="backup-title" className="mt-14">
+      <h2 id="backup-title" className="font-condensed text-2xl font-extrabold uppercase text-tag">Backup</h2>
+      <p className="mt-2 max-w-prose text-mute">Save a copy of every order, customer, product and setting to this computer. Keep the file private: it holds customers' names, addresses and phone numbers.</p>
+      <button type="button" className={`${btn.tag} mt-4`} disabled={state.busy} onClick={download}>
+        <Download className="size-4" aria-hidden="true" />{state.busy ? 'Preparing backup…' : 'Download backup'}
+      </button>
+      <p className="mt-3 text-sm" role="status" aria-live="polite">
+        {state.done && <span className="text-ok">Saved {state.done} to your Downloads.</span>}
+        {state.error && <span className="text-bid-text">{state.error}</span>}
+      </p>
+    </section>
   );
 }

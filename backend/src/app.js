@@ -24,6 +24,7 @@ import { refundsRouter } from './routes/refunds.js';
 import { reviewsRouter } from './routes/reviews.js';
 import { chatRouter } from './routes/chat.js';
 import { rideRouter } from './routes/ride.js';
+import { backupRouter } from './routes/backup.js';
 import { syncCourierScans } from './tracking/courierTracking.js';
 
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
@@ -80,6 +81,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     reviewsRouter(store, config, writes),
     chatRouter(store, payments),
     rideRouter(store, config),
+    backupRouter(config, db),
     contentRouter(store, writes));
 
   // In production the API also serves the built frontend, so the site and its API share one
