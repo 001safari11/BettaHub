@@ -108,13 +108,14 @@ function ShowcaseCard({ product: p, delay = 0 }) {
   const detail = p.type === 'fish' ? [TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail, p.fish?.color].filter(Boolean).join(' · ') : p.category?.name;
   return (
     // Every card the same size: a small frame, then one line each for lot, name and detail.
-    <article className="showcase-rise group relative flex h-full flex-col overflow-hidden rounded-xl border border-glass/10 bg-shelf-2/60 p-3 text-center transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/50" style={{ animationDelay: `${delay}ms` }}>
+    // On phones three to a row, the frame filling the card, so a screen shows a dozen fish.
+    <article className="showcase-rise group relative flex h-full flex-col overflow-hidden rounded-lg border border-glass/10 bg-shelf-2/60 px-1.5 pb-2 pt-1 text-center transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/50 sm:rounded-xl sm:p-3" style={{ animationDelay: `${delay}ms` }}>
       <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[8.5rem]"><Jar product={p} /></Link>
-      <p className="mt-2 font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6b26e]">{lotNo(p.lot)}</p>
-      <h3 className="mt-0.5 truncate font-condensed text-sm sm:text-base font-extrabold uppercase leading-tight text-tag" title={p.name}>
+      <p className="mt-1 font-condensed text-[9px] font-bold uppercase tracking-[0.16em] text-[#d6b26e] sm:mt-2 sm:text-[11px] sm:tracking-[0.18em]">{lotNo(p.lot)}</p>
+      <h3 className="truncate font-condensed text-[11px] font-extrabold uppercase leading-tight text-tag sm:mt-0.5 sm:text-base" title={p.name}>
         <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
       </h3>
-      {detail && <p className="mt-0.5 truncate text-xs text-mute">{detail}</p>}
+      {detail && <p className="mt-0.5 truncate text-[10px] text-mute sm:text-xs">{detail}</p>}
     </article>
   );
 }
@@ -129,7 +130,7 @@ function BestSellers() {
       {loading && <LoadingBlock />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
+        <div className="grid grid-cols-3 gap-2 max-sm:[&>*:nth-child(n+10)]:hidden sm:gap-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
           {data.items.map((p, k) => <ShowcaseCard key={p.id} product={p} delay={k * 90} />)}
         </div>
       )}
