@@ -54,18 +54,18 @@ function Booking({ settings, onBooked }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-7">
+    <form onSubmit={submit} noValidate className="space-y-5 sm:space-y-7">
       <fieldset>
-        <legend className="mb-3 font-condensed text-lg sm:text-xl font-extrabold uppercase text-tag">What for?</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <legend className="mb-2 font-condensed text-base font-extrabold uppercase text-tag sm:mb-3 sm:text-xl">What for?</legend>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {Object.entries(settings.types).map(([key, t]) => {
             const Icon = TYPE_ICON[key];
             return (
-              <label key={key} className="flex cursor-pointer gap-3 rounded-tag border border-line p-4 has-[:checked]:border-glass has-[:checked]:bg-shelf">
-                <input type="radio" name="type" value={key} checked={type === key} onChange={() => { setType(key); setStartsAt(null); }} className="mt-1 size-4 accent-bid" />
+              <label key={key} className="flex cursor-pointer gap-2 rounded-xl border border-line p-2.5 has-[:checked]:shadow-[0_0_24px_-10px_rgb(214_178_110/0.6)] sm:gap-3 sm:rounded-2xl sm:p-4 has-[:checked]:border-gold/60 has-[:checked]:bg-gold/10">
+                <input type="radio" name="type" value={key} checked={type === key} onChange={() => { setType(key); setStartsAt(null); }} className="mt-0.5 size-3.5 shrink-0 accent-[#d6b26e] sm:mt-1 sm:size-4" />
                 <span>
-                  <span className="flex items-center gap-2 font-bold text-tag"><Icon className="size-4" aria-hidden="true" />{t.label}</span>
-                  <span className="block text-sm text-mute">{t.description} {t.durationMinutes} minutes.</span>
+                  <span className="flex items-center gap-1.5 text-[13px] font-semibold leading-tight text-tag sm:gap-2 sm:text-base sm:font-bold"><Icon className="size-3.5 shrink-0 sm:size-4" aria-hidden="true" />{t.label}</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-mute sm:text-sm"><span className="hidden sm:inline">{t.description} </span>{t.durationMinutes} minutes</span>
                 </span>
               </label>
             );

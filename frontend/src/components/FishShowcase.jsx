@@ -82,6 +82,12 @@ export default function FishShowcase({ products }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10"
         style={{ background: 'radial-gradient(ellipse 45% 55% at 52% 45%, rgb(214 178 110 / 0.22), rgb(214 178 110 / 0.06) 45%, transparent 72%)' }} />
 
+      {/* The tail type, huge and drawn in a thin gold outline, behind the fish. */}
+      <p key={`word-${fish.id}`} aria-hidden="true" style={{ '--dir': dir }}
+        className="showcase-word pointer-events-none absolute inset-x-0 top-[8%] select-none text-center font-condensed text-[18vw] sm:text-[22vw] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.28)] lg:text-[13rem]">
+        {tail}
+      </p>
+
 
 
       {/* The same layout on every screen, as on desktop: the fish's details on the left, the slideshow on the right. */}
