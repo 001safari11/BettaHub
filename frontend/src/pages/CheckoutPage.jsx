@@ -63,7 +63,9 @@ export default function CheckoutPage() {
   const matchesSaved =savedList.some((a) => ADDRESS_FIELDS.every(([k]) => (a[k] ?? '') === (form[k] ?? '')));
   const canSave = isCustomer && addresses.data && !matchesSaved && savedList.length < 5;
 
-  if (items.length === 0 && !busy) return <Navigate to="/cart" replace />;
+  // The courier is chosen in the cart; arriving here without one (a bookmark, a typed link) would leave
+  // "Place order" disabled with nothing to pick, so go back to the cart where the choice is.
+  if ((items.length === 0 || !saved.shippingMethodId) && !busy) return <Navigate to="/cart" replace />;
 
   const pick = (e) => {
     const chosen = savedList.find((a) => a.id === e.target.value);
