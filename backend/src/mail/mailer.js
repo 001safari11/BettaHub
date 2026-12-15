@@ -11,6 +11,9 @@ export function createMailer({ brevoApiKey, mailFrom = 'BettaHub <no-reply@betta
       async sendPasswordResetOtp() {
         throw new Error('email is not configured (set BREVO_API_KEY): no reset code was sent');
       },
+      async sendLoginCode() {
+        throw new Error('email is not configured (set BREVO_API_KEY): no login code was sent');
+      },
       async sendEmail() {
         throw new Error('email is not configured (set BREVO_API_KEY)');
       },
@@ -21,6 +24,10 @@ export function createMailer({ brevoApiKey, mailFrom = 'BettaHub <no-reply@betta
       mode: 'demo',
       async sendPasswordResetOtp({ userId, code }) {
         console.info(`[mail:demo] password reset code generated for user ${userId}`);
+        return { demoCode: code };
+      },
+      async sendLoginCode({ code }) {
+        console.info('[mail:demo] login code generated');
         return { demoCode: code };
       },
       async sendEmail({ subject }) {
@@ -44,6 +51,11 @@ export function createMailer({ brevoApiKey, mailFrom = 'BettaHub <no-reply@betta
   return {
     mode: 'brevo',
     sendEmail,
+    sendLoginCode: ({ to, code }) => sendEmail({
+      to,
+      subject: `${code} is your BettaHub login code`,
+      text: `Your BettaHub login code is ${code}. It expires in 10 minutes.\n\nIf you did not try to log in to BettaHub, you can ignore this email: no one can log in without this code.`,
+    }),
     sendPasswordResetOtp: ({ to, name: toName, code }) => sendEmail({
       to,
       name: toName,

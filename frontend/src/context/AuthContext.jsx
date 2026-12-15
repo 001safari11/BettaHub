@@ -29,7 +29,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (identifier, password) => accept((await api.post('/auth/login', { identifier, password })).data), [accept]);
-  const signup = useCallback(async (body) => accept((await api.post('/auth/signup', body)).data), [accept]);
   // Returning customers: if this browser's Facebook user already approved BettaHub, sign them in without a click.
   // Skipped when Facebook login isn't set up, after Log out, and in the admin area (staff use their password).
   useEffect(() => {
@@ -55,7 +54,7 @@ export function AuthProvider({ children }) {
   // After a profile edit, so the header and greeting show the new name at once.
   const updateUser = useCallback((next) => setUser(next), []);
 
-  const value = useMemo(() => ({ user, ready, login, signup, logout, updateUser, acceptSession: accept }), [user, ready, login, signup, logout, updateUser, accept]);
+  const value = useMemo(() => ({ user, ready, login, logout, updateUser, acceptSession: accept }), [user, ready, login, logout, updateUser, accept]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

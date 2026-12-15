@@ -8,6 +8,7 @@ import { parse } from '../validate.js';
 import { changePassword, emailTaken, insertUser, usernameTaken } from '../db/users.js';
 import { createSession, hashToken, revokeSession, rotateSession, SESSION_TTL_MS } from '../db/sessions.js';
 import { createResetCode, invalidCode, resetPassword } from '../db/passwordResets.js';
+import { createLoginCode, useLoginCode } from '../db/loginCodes.js';
 
 const REDIRECT_BY_ROLE = { customer: '/', admin: '/admin' };
 
@@ -29,6 +30,13 @@ const resetBody = z.object({
   email,
   code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
   newPassword: z.string().min(8, 'Use at least 8 characters.').max(128),
+});
+
+const codeStartBody = z.object({ email });
+const codeLoginBody = z.object({
+  email,
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+  fullName: z.string().trim().max(100).optional(),
 });
 
 const changeBody = z.object({
@@ -166,6 +174,49 @@ export function authRouter(store, config, db, mailer) {
     res.json({ user: publicUser(user) });
   });
 
+  // A customer account with a made-up username and no usable password: it logs in with Google, Facebook
+  // or an emailed code (or sets a password later through Forgot password).
+  const newCustomer = async (fullName, email) => {
+    const base = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'buyer';
+    let username;
+    do username = `${base}_${randomInt(1000, 10000)}`; while (store.users.some((u) => u.username === username));
+    const user = await insertUser(db, { username, email, fullName, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10) });
+    store.users.push(user);
+    return user;
+  };
+
+  // Log in with a code sent to the email: proves the address is theirs, so one email is one account.
+  // New buyers give their name with the code and get an account then. Staff log in with their password.
+  const CODE_SENT = 'We sent a 6-digit code to your email. It expires in 10 minutes.';
+  router.post('/auth/email/start', async (req, res) => {
+    if (!db) throw new AppError(503, 'NO_DATABASE', 'Email login needs the database. Set DATABASE_URL and restart the server.');
+    const { email } = parse(codeStartBody, req.body);
+    const user = store.users.find((u) => u.email === email);
+    // Same answer for staff, but no code: their accounts open only with the password.
+    if (user && user.role !== 'customer') return res.json({ message: CODE_SENT, isNew: false });
+    const code = await createLoginCode(db, config.otpSecret, email);
+    if (!code) throw new AppError(429, 'TOO_MANY_CODES', 'We already sent 3 codes to this email. Check your inbox (and Spam), or wait 15 minutes for a new one.');
+    let sent;
+    try { sent = await mailer.sendLoginCode({ to: email, code }); } catch (err) {
+      console.error(`[mail] login code email failed: ${err.message}`);
+      throw new AppError(503, 'MAIL_FAILED', 'We could not send the email just now. Please try again, or continue with Google.');
+    }
+    res.json({ message: CODE_SENT, isNew: !user, ...(sent?.demoCode && { demo: { code: sent.demoCode } }) });
+  });
+
+  router.post('/auth/email/verify', async (req, res) => {
+    if (!db) throw new AppError(503, 'NO_DATABASE', 'Email login needs the database. Set DATABASE_URL and restart the server.');
+    const body = parse(codeLoginBody, req.body);
+    const user = store.users.find((u) => u.email === body.email);
+    if (user && user.role !== 'customer') throw invalidCode();
+    // Checked before the code is used up, so a buyer who forgot their name can add it and resend.
+    if (!user && !body.fullName) throw new AppError(400, 'VALIDATION', 'Enter your full name.', { fullName: 'Enter your full name.' });
+    if (!(await useLoginCode(db, config.otpSecret, body.email, body.code))) throw invalidCode();
+    const me = user ?? (await newCustomer(body.fullName, body.email));
+    await startSession(res, me);
+    res.json({ user: publicUser(me), token: sign(me), redirectTo: REDIRECT_BY_ROLE.customer });
+  });
+
   // Social login (server-side OAuth): Facebook and Google. Each is off until its keys are set;
   // it needs the database, because the login ends in a session cookie the browser picks up.
   const fb = config.facebook ?? {};
@@ -230,19 +281,9 @@ export function authRouter(store, config, db, mailer) {
   const socialUser = async (me) => {
     const email = typeof me.email === 'string' ? me.email.trim().toLowerCase() : '';
     if (!email) return 'no-email';
-    let user = store.users.find((u) => u.email === email);
+    const user = store.users.find((u) => u.email === email);
     if (user && user.role !== 'customer') return 'staff'; // shop staff log in with their password
-    if (!user) {
-      const fullName = String(me.name ?? '').trim().slice(0, 100) || email.split('@')[0];
-      const base = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'buyer';
-      let username;
-      do username = `${base}_${randomInt(1000, 10000)}`; while (store.users.some((u) => u.username === username));
-      // No password: this account logs in with Facebook or Google (or sets one later through Forgot password).
-      const fields = { username, email, fullName, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10) };
-      user = await insertUser(db, fields);
-      store.users.push(user);
-    }
-    return user;
+    return user ?? newCustomer(String(me.name ?? '').trim().slice(0, 100) || email.split('@')[0], email);
   };
 
   // Automatic sign-in for returning customers: the site's Facebook SDK found this browser's Facebook

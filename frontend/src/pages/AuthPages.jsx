@@ -92,6 +92,76 @@ export function SocialDonePage({ provider }) {
   return <div className="mx-auto max-w-md px-4 py-20"><LoadingBlock label={`Logging you in with ${LABEL[provider]}`} /></div>;
 }
 
+/**
+ * Log in (or sign up) with a 6-digit code sent to the email: no password to remember, and one email is
+ * one account. A new email is asked for a name along with the code. Calls onDone with the login answer.
+ */
+function EmailCodeForm({ onDone, formClass = 'space-y-5', submitClass = btn.tag, submitLabel = 'Send code' }) {
+  const [step, setStep] = useState('email'); // email → code
+  const [form, setForm] = useState({ email: '', code: '', fullName: '' });
+  const [sent, setSent] = useState(null); // { message, isNew, demo? }
+  const [errors, setErrors] = useState({});
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const run = async (local, call) => {
+    setErrors(local);
+    if (Object.keys(local).length) return;
+    setBusy(true); setError(null);
+    try { await call(); } catch (err) {
+      setError(errorMessage(err));
+      setErrors(fieldErrors(err));
+    } finally { setBusy(false); }
+  };
+
+  const sendCode = (e) => {
+    e.preventDefault();
+    run(/^\S+@\S+\.\S+$/.test(form.email.trim()) ? {} : { email: 'Enter a valid email address.' }, async () => {
+      setSent((await api.post('/auth/email/start', { email: form.email })).data);
+      setForm((f) => ({ ...f, code: '' }));
+      setStep('code');
+    });
+  };
+
+  const logIn = (e) => {
+    e.preventDefault();
+    const local = {};
+    if (!/^\d{6}$/.test(form.code.trim())) local.code = 'Enter the 6-digit code.';
+    if (sent.isNew && !form.fullName.trim()) local.fullName = 'Enter your full name.';
+    run(local, async () => {
+      const body = { email: form.email, code: form.code, ...(sent.isNew && { fullName: form.fullName }) };
+      onDone((await api.post('/auth/email/verify', body)).data);
+    });
+  };
+
+  if (step === 'email') {
+    return (
+      <form noValidate onSubmit={sendCode} className={formClass}>
+        {error && <ErrorBlock message={error} />}
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@gmail.com" value={form.email} onChange={set('email')} error={errors.email} hint="We'll email you a 6-digit code. No password needed." />
+        <button type="submit" disabled={busy} className={submitClass}>{busy ? 'Sending code…' : submitLabel}</button>
+      </form>
+    );
+  }
+  return (
+    <form noValidate onSubmit={logIn} className={formClass}>
+      <p role="status" className="text-tag">We sent a 6-digit code to <strong className="break-all">{form.email.trim()}</strong>. Check your inbox (and Spam). It expires in 10 minutes.</p>
+      {sent.demo && (
+        <div role="note" className="flex gap-3 rounded-tag border border-warn/40 p-4 text-sm text-mute">
+          <Info className="size-5 shrink-0 text-warn" aria-hidden="true" />
+          <p>Demo mode: email is not connected yet, so here is your code instead: <strong className="font-mono text-tag">{sent.demo.code}</strong></p>
+        </div>
+      )}
+      {error && <ErrorBlock message={error} />}
+      <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={form.code} onChange={set('code')} error={errors.code} />
+      {sent.isNew && <Field label="Full name" name="fullName" autoComplete="name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} hint="New to BettaHub: this makes your account." />}
+      <button type="submit" disabled={busy} className={submitClass}>{busy ? 'Checking…' : sent.isNew ? 'Create account' : 'Log in'}</button>
+      <button type="button" className={`${btn.link} block text-sm`} onClick={() => { setStep('email'); setError(null); setErrors({}); }}>Use a different email or send a new code</button>
+    </form>
+  );
+}
+
 function AuthShell({ title, sub, eyebrow, children, footer, aside }) {
   const form = (
     <div className="mx-auto w-full max-w-md">
@@ -151,15 +221,26 @@ function TrustPanel() {
   );
 }
 
+const glassInputs = '[&_input]:rounded-xl [&_input]:bg-white/[0.04] [&_input]:py-3';
+const goldButton = 'group flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 py-3.5 font-condensed text-lg font-extrabold uppercase tracking-[0.04em] text-tag-ink shadow-[0_12px_28px_-12px_rgb(214_178_110/0.7)] transition-colors duration-300 hover:bg-gold-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-70';
+
 export function LoginPage() {
   const demo = useDemo();
-  const { login } = useAuth();
+  const { login, acceptSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [withPassword, setWithPassword] = useState(false);
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // Back to the page that asked for a login, if this role may open it.
+  const goOn = (redirectTo) => {
+    const from = location.state?.from;
+    const allowed = from && (redirectTo === '/admin' ? from.startsWith('/admin') : !from.startsWith('/admin'));
+    navigate(allowed ? from : redirectTo, { replace: true });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -170,11 +251,7 @@ export function LoginPage() {
     if (Object.keys(local).length) return;
     setBusy(true); setError(null);
     try {
-      const redirectTo = await login(form.identifier, form.password);
-      const from = location.state?.from;
-      // Back to the page that asked for a login, if this role may open it.
-      const allowed = from && (redirectTo === '/admin' ? from.startsWith('/admin') : !from.startsWith('/admin'));
-      navigate(allowed ? from : redirectTo, { replace: true });
+      goOn(await login(form.identifier, form.password));
     } catch (err) {
       setError(errorMessage(err));
       setErrors(fieldErrors(err));
@@ -193,18 +270,24 @@ export function LoginPage() {
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-px -right-px size-10 rounded-br-3xl border-b-2 border-r-2 border-gold/70" />
           <h1 className="font-condensed text-4xl font-extrabold uppercase leading-[0.92] text-tag sm:text-5xl">Welcome <span className="text-gold">back</span></h1>
           <p className="mt-3 text-mute">Log in to track your orders, saved addresses and bookings.</p>
-          <form noValidate onSubmit={submit} className="mt-8 space-y-5 [&_input]:rounded-xl [&_input]:bg-white/[0.04] [&_input]:py-3">
+          {!withPassword && (
+            <EmailCodeForm onDone={(data) => goOn(acceptSession(data))} formClass={`mt-8 space-y-5 ${glassInputs}`} submitClass={goldButton} submitLabel="Email me a code" />
+          )}
+          {withPassword && <form noValidate onSubmit={submit} className={`mt-8 space-y-5 ${glassInputs}`}>
             {error && <ErrorBlock message={error} />}
             <Field label="Username or email" name="identifier" autoComplete="username" placeholder="you@example.com" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />
             <div>
               <PasswordField label="Password" name="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} />
               <Link to="/forgot-password" className="mt-2 inline-block text-sm font-semibold text-mute underline decoration-white/20 underline-offset-4 hover:text-gold hover:decoration-gold">Forgot password?</Link>
             </div>
-            <button type="submit" disabled={busy}
-              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 py-3.5 font-condensed text-lg font-extrabold uppercase tracking-[0.04em] text-tag-ink shadow-[0_12px_28px_-12px_rgb(214_178_110/0.7)] transition-colors duration-300 hover:bg-gold-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-70">
+            <button type="submit" disabled={busy} className={goldButton}>
               {busy ? 'Logging in…' : <>Log in<ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" /></>}
             </button>
-          </form>
+          </form>}
+          <button type="button" onClick={() => { setWithPassword(!withPassword); setError(null); setErrors({}); }}
+            className="mt-4 text-sm font-semibold text-mute underline decoration-white/20 underline-offset-4 hover:text-gold hover:decoration-gold">
+            {withPassword ? 'Log in with an email code instead' : 'Log in with a password instead'}
+          </button>
           <SocialLogin next={next} glass />
           <p className="mt-8 text-center text-mute">New to BettaHub? <Link to="/signup" className="font-semibold text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Create an account</Link></p>
           {demo && <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>}
@@ -255,46 +338,12 @@ function GoldRibbons() {
 }
 
 export function SignupPage() {
-  const { signup } = useAuth();
+  const { acceptSession } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ fullName: '', username: '', email: '', password: '', confirm: '' });
-  const [errors, setErrors] = useState({});
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const local = {};
-    if (!form.fullName.trim()) local.fullName = 'Enter your full name.';
-    if (!/^[a-zA-Z0-9_]{3,30}$/.test(form.username.trim())) local.username = 'Use 3–30 letters, numbers or underscores.';
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) local.email = 'Enter a valid email address.';
-    if (form.password.length < 8) local.password = 'Use at least 8 characters.';
-    if (form.confirm !== form.password) local.confirm = 'The passwords do not match.';
-    setErrors(local);
-    if (Object.keys(local).length) return;
-    setBusy(true); setError(null);
-    try {
-      const { confirm: _c, ...body } = form;
-      navigate(await signup(body), { replace: true });
-    } catch (err) {
-      setError(errorMessage(err));
-      setErrors(fieldErrors(err));
-    } finally { setBusy(false); }
-  };
-
   return (
     <AuthShell title="Create an account" sub="Save addresses, track orders and book pickup or a care consultation." footer={<>Already have an account? <Link to="/login" className={btn.link}>Log in</Link></>}>
       <SocialLogin next="/account" />
-      <form noValidate onSubmit={submit} className="space-y-5">
-        {error && <ErrorBlock message={error} />}
-        <Field label="Full name" name="fullName" autoComplete="name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} />
-        <Field label="Username" name="username" autoComplete="username" value={form.username} onChange={set('username')} error={errors.username} hint="Letters, numbers and underscores. You can log in with this or your email." />
-        <Field label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
-        <PasswordField label="Password" name="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} hint="At least 8 characters." />
-        <PasswordField label="Confirm password" name="confirm" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
-        <button type="submit" disabled={busy} className={btn.tag}>{busy ? 'Creating account…' : 'Create account'}</button>
-      </form>
+      <EmailCodeForm onDone={(data) => navigate(acceptSession(data), { replace: true })} />
     </AuthShell>
   );
 }

@@ -1,6 +1,6 @@
 // Every table of the shop's database as JSON-ready rows: the CLI backup and the admin download share this.
 // Login sessions and reset codes are left out: short-lived secrets, useless in a restore and harmful in a leak.
-export const SKIPPED_TABLES = ['sessions', 'password_reset_otps'];
+export const SKIPPED_TABLES = ['sessions', 'password_reset_otps', 'login_codes'];
 
 // Pictures are stored as bytes; base64 keeps them readable as text and a third of the size of a number list.
 // Postgres gives a Buffer (seen here as { type: 'Buffer', data }), the local copy a plain Uint8Array.
