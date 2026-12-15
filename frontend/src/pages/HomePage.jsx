@@ -157,7 +157,7 @@ function ShowcaseCard({ product: p, delay = 0 }) {
     // Every card the same size: a small frame, then one line each for lot, name and detail.
     // On phones three to a row, the frame filling the card, so a screen shows a dozen fish.
     <article className="showcase-rise group relative flex h-full flex-col overflow-hidden rounded-lg border border-glass/10 bg-shelf-2/60 px-1.5 pb-2 pt-1 text-center transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/50 sm:rounded-xl sm:p-3" style={{ animationDelay: `${delay}ms` }}>
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[9.5rem]"><Jar product={p} /></Link>
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[5.5rem] sm:max-w-[6rem]"><Jar product={p} /></Link>
       <p className="mt-1.5 font-condensed text-[10px] font-bold uppercase tracking-[0.16em] text-[#d6b26e] sm:mt-2 sm:text-[11px] sm:tracking-[0.18em]">{lotNo(p.lot)}</p>
       <h3 className="truncate font-condensed text-sm font-extrabold uppercase leading-tight text-tag sm:mt-0.5 sm:text-base" title={p.name}>
         <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
@@ -221,7 +221,7 @@ function KitCard({ product: p }) {
   const { add } = useCart();
   return (
     <article className="relative mx-auto flex w-full max-w-sm items-center gap-4 rounded-2xl border border-[#d6b26e]/25 bg-shelf-2/60 p-3 transition-colors hover:border-[#d6b26e]/50">
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="block w-24 shrink-0"><Jar product={p} /></Link>
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="block w-16 shrink-0"><Jar product={p} /></Link>
       <div className="min-w-0 flex-1">
         <p className="font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6b26e]">Starter kit · {lotNo(p.lot)}</p>
         <h3 className="mt-0.5 truncate font-condensed text-base font-extrabold uppercase leading-tight text-tag">

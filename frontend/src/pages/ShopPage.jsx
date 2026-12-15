@@ -57,11 +57,11 @@ export default function ShopPage() {
   const category = params.get('category') ?? '';
   const cats = categories.data?.items ?? [];
   const total = cats.reduce((s, c) => s + c.productCount, 0);
-  // Supplies other than the starter kit sit together under one Betta Care tab.
-  const care = cats.filter((c) => c.kind === 'supply' && c.slug !== 'starting-kit' && c.productCount > 0);
+  // All supplies, the starter kit included, sit together under one Betta Care tab.
+  const care = cats.filter((c) => c.kind === 'supply' && c.productCount > 0);
   const careSlugs = care.map((c) => c.slug).join(',');
   const inCare = care.length > 0 && (category === careSlugs || care.some((c) => c.slug === category));
-  const supplies = inCare || category === 'starting-kit';
+  const supplies = inCare;
   const tabs = [['', 'All', total, category === ''],
     ...cats.filter((c) => !care.includes(c) && (c.productCount > 0 || c.slug === category))
       .map((c) => [c.slug, c.slug === 'live-bettas' ? 'Bettas' : c.name, c.productCount, category === c.slug]),
@@ -93,7 +93,7 @@ export default function ShopPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+    <div className="mx-auto max-w-7xl overflow-x-clip px-4 pb-16 sm:px-6">
       {/* What this page is, and how buying works, in three steps. */}
       <header className="pt-8 sm:pt-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Bettas & Betta Care</p>
@@ -171,7 +171,7 @@ export default function ShopPage() {
             </EmptyBlock>
           )}
           {data && data.items.length > 0 && (
-            <div className={`grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
+            <div className={`grid grid-cols-3 gap-2 transition-opacity sm:gap-4 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
               {data.items.map((p) => <ProductLot key={p.id} product={p} headingLevel={2} />)}
             </div>
           )}

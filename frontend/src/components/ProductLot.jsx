@@ -14,24 +14,24 @@ export default function ProductLot({ product: p, headingLevel = 3 }) {
   const H = `h${headingLevel}`;
   const details = specRows(p).map(([, v]) => v).filter(Boolean).slice(0, 3).join(' · ');
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-3 transition-[border-color,transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/60 hover:shadow-[0_0_40px_-12px_rgb(214_178_110/0.45)] sm:p-4">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-gold/20 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-1.5 sm:rounded-3xl sm:p-2 transition-[border-color,transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/60 hover:shadow-[0_0_40px_-12px_rgb(214_178_110/0.45)] sm:p-4">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         style={{ background: 'radial-gradient(ellipse 70% 45% at 50% 28%, rgb(214 178 110 / 0.18), transparent 70%)' }} />
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-3/4 max-w-[11rem]"><Jar product={p} /></Link>
-      <div className="relative mt-3 flex items-baseline justify-between gap-2">
-        <span className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</span>
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[11rem] sm:max-w-[11.5rem]"><Jar product={p} square /></Link>
+      <div className="relative mt-2 flex items-baseline justify-between gap-2 sm:mt-3">
+        <span className="font-condensed text-[9px] font-bold uppercase tracking-[0.15em] sm:text-[10px] sm:tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</span>
       </div>
-      <H className="relative mt-1 font-condensed text-base font-extrabold uppercase leading-tight text-tag sm:text-lg">
+      <H className="relative mt-0.5 line-clamp-2 font-condensed text-[11px] font-extrabold uppercase leading-tight text-tag sm:mt-1 sm:text-sm">
         <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
       </H>
-      {details && <p className="relative mt-1 line-clamp-2 text-sm text-mute">{details}</p>}
-      <div className="relative mt-auto flex items-end justify-between gap-3 pt-3">
-        <span className="font-condensed text-xl font-extrabold text-tag tabular sm:text-2xl">{peso(p.price)}</span>
-        <span className="text-sm"><StockLine stock={p.stock} /></span>
+      {details && <p className="relative mt-0.5 hidden text-xs text-mute sm:line-clamp-2">{details}</p>}
+      <div className="relative mt-auto flex items-end justify-between gap-3 pt-1.5 sm:pt-3">
+        <span className="font-condensed text-sm font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</span>
+        <span className="hidden text-xs sm:inline"><StockLine stock={p.stock} /></span>
       </div>
       <button type="button" onClick={() => add(p)} disabled={!p.inStock}
-        className="relative mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-gold to-gold-2/80 py-2.5 text-sm font-bold text-tag-ink transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:bg-none disabled:bg-line disabled:text-mute sm:text-base">
-        <ShoppingBag className="size-4" aria-hidden="true" />
+        className="relative mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl sm:mt-3 sm:gap-2 sm:rounded-2xl bg-gradient-to-r from-gold to-gold-2/80 py-1.5 text-[11px] font-bold text-tag-ink sm:py-2 sm:text-xs transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:bg-none disabled:bg-line disabled:text-mute sm:text-sm">
+        <ShoppingBag className="hidden size-4 sm:block" aria-hidden="true" />
         {p.inStock ? 'Add to cart' : 'Sold out'}
         <span className="sr-only">: {p.name}</span>
       </button>
