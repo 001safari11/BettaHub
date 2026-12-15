@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, CreditCard, Fish, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
 import { useApi } from '../lib/useApi.js';
 import { SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import ProductLot from '../components/ProductLot.jsx';
-import { btn, EmptyBlock, ErrorBlock, LoadingBlock, PageTitle, SampleNote } from '../components/ui.jsx';
+import { EmptyBlock, ErrorBlock, LoadingBlock, SampleNote } from '../components/ui.jsx';
 import { useDemo } from '../lib/useDemo.js';
 
 const SORTS = [
@@ -16,15 +16,21 @@ const SORTS = [
 ];
 const FILTER_KEYS = ['category', 'type', 'tail', 'sex', 'inStock', 'search'];
 const LIMIT = 12;
+const glass = 'rounded-3xl border border-gold/25 bg-gradient-to-b from-shelf-2/90 to-shelf/80 shadow-[0_0_48px_-16px_rgb(214_178_110/0.3)]';
+const gold = 'bg-gradient-to-r from-gold to-gold-2/80 text-tag-ink shadow-[0_0_24px_-8px_rgb(214_178_110/0.6)]';
 
-function Radio({ name, value, current, onChange, children }) {
+/** One choice in a filter group, drawn as a pill: gold when chosen. */
+function Choice({ on, onClick, children }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 py-1.5 text-[15px] text-mute has-[:checked]:font-semibold has-[:checked]:text-tag">
-      <input type="radio" name={name} value={value} checked={current === value} onChange={() => onChange(value)} className="size-4 accent-bid" />
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={`flex w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-left text-[15px] font-semibold transition-colors ${on ? gold : 'text-mute hover:bg-shelf-2 hover:text-tag'}`}>
       {children}
-    </label>
+      {on && <Check className="size-4 shrink-0" aria-hidden="true" />}
+    </button>
   );
 }
+
+const STEPS = [[Fish, 'Choose a fish', 'Filter by tail, then open a lot to see it up close.'], [ShoppingBag, 'Add to cart', 'Each fish is one lot: once it sells, it is gone.'], [CreditCard, 'Check out', 'Pick a courier, then pay by GCash, bank or QR.']];
 
 export default function ShopPage() {
   const demo = useDemo();
@@ -46,100 +52,141 @@ export default function ShopPage() {
     setParams(next);
   };
   const clearAll = () => setParams(new URLSearchParams(params.get('sort') ? { sort: params.get('sort') } : {}));
-  const active = FILTER_KEYS.filter((k) => params.get(k));
+  const active = FILTER_KEYS.filter((k) => params.get(k) && k !== 'category');
   const pages = data ? Math.max(1, Math.ceil(data.total / LIMIT)) : 1;
+  const category = params.get('category') ?? '';
+  const total = categories.data?.items.reduce((s, c) => s + c.productCount, 0);
 
+  const group = (title, key, options) => (
+    <div>
+      <p className="px-3.5 pb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold/80">{title}</p>
+      <div className="space-y-1">
+        {options.map(([v, label]) => <Choice key={v || 'any'} on={(params.get(key) ?? '') === v} onClick={() => set(key, v)}>{label}</Choice>)}
+      </div>
+    </div>
+  );
   const filters = (
-    <div className="space-y-7">
-      <fieldset>
-        <legend className="mb-2 font-condensed text-sm font-bold uppercase tracking-widest text-tag">Category</legend>
-        <Radio name="category" value="" current={params.get('category') ?? ''} onChange={(v) => set('category', v)}>All categories</Radio>
-        {categories.data?.items.map((c) => (
-          <Radio key={c.id} name="category" value={c.slug} current={params.get('category') ?? ''} onChange={(v) => set('category', v)}>
-            {c.name} <span className="ml-auto tabular text-mute">{c.productCount}</span>
-          </Radio>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend className="mb-2 font-condensed text-sm font-bold uppercase tracking-widest text-tag">Tail type</legend>
-        <Radio name="tail" value="" current={params.get('tail') ?? ''} onChange={(v) => set('tail', v)}>Any tail</Radio>
-        {(data?.facets.tails ?? Object.keys(TAIL_LABEL)).map((t) => (
-          <Radio key={t} name="tail" value={t} current={params.get('tail') ?? ''} onChange={(v) => set('tail', v)}>{TAIL_LABEL[t] ?? t}</Radio>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend className="mb-2 font-condensed text-sm font-bold uppercase tracking-widest text-tag">Sex</legend>
-        <Radio name="sex" value="" current={params.get('sex') ?? ''} onChange={(v) => set('sex', v)}>Any</Radio>
-        {Object.entries(SEX_LABEL).map(([v, l]) => <Radio key={v} name="sex" value={v} current={params.get('sex') ?? ''} onChange={(x) => set('sex', x)}>{l}</Radio>)}
-      </fieldset>
-      <label className="flex cursor-pointer items-center gap-2.5 text-[15px] font-semibold text-tag">
-        <input type="checkbox" checked={params.get('inStock') === 'true'} onChange={(e) => set('inStock', e.target.checked ? 'true' : '')} className="size-4 accent-bid" />
-        In stock only
-      </label>
+    <div className="space-y-5">
+      {group('Tail type', 'tail', [['', 'Any tail'], ...(data?.facets.tails ?? Object.keys(TAIL_LABEL)).map((t) => [t, TAIL_LABEL[t] ?? t])])}
+      {group('Sex', 'sex', [['', 'Any'], ...Object.entries(SEX_LABEL)])}
+      <div>
+        <p className="px-3.5 pb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold/80">Availability</p>
+        <Choice on={params.get('inStock') === 'true'} onClick={() => set('inStock', params.get('inStock') === 'true' ? '' : 'true')}>In stock only</Choice>
+      </div>
     </div>
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <PageTitle sub="Every fish is a single animal, listed with its own lot number. Supplies are on the same shelf.">The shelf</PageTitle>
+    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      {/* What this page is, and how buying works, in three steps. */}
+      <header className="pt-8 sm:pt-10">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Live bettas & supplies</p>
+        <h1 className="mt-1 font-condensed text-4xl font-extrabold uppercase leading-none text-tag sm:text-5xl">Shop</h1>
+        <ol className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+          {STEPS.map(([Icon, title, body], i) => (
+            <li key={title} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-shelf/70 p-2.5 text-center sm:flex-row sm:items-start sm:gap-3 sm:p-4 sm:text-left">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold"><Icon className="size-4" aria-hidden="true" /></span>
+              <span>
+                <span className="block text-xs font-bold text-tag sm:text-sm"><span className="text-gold">{i + 1}.</span> {title}</span>
+                <span className="hidden text-[13px] leading-snug text-mute sm:block">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </header>
 
-      <div className="mb-8 flex flex-wrap items-center gap-3">
-        <form role="search" className="relative min-w-64 flex-1" onSubmit={(e) => { e.preventDefault(); set('search', term.trim()); }}>
-          <label htmlFor="shop-search" className="sr-only">Search lots</label>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
-          <input id="shop-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search by name, color or SKU"
-            className="w-full rounded-tag border border-line bg-shelf py-3 pl-10 pr-24 text-tag placeholder:text-mute/80 focus:outline-none focus-visible:border-glass" />
-          <button type="submit" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-tag bg-tag px-3 py-1.5 text-sm font-semibold text-tag-ink">Search</button>
-        </form>
-        <label className="flex items-center gap-2 text-sm text-mute">
-          Sort by
-          <select value={params.get('sort') ?? 'lot'} onChange={(e) => set('sort', e.target.value === 'lot' ? '' : e.target.value)}
-            className="rounded-tag border border-line bg-shelf px-3 py-3 font-semibold text-tag focus:outline-none focus-visible:border-glass">
-            {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <button type="button" className={`${btn.ghost} lg:hidden`} aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
-          <SlidersHorizontal className="size-4" aria-hidden="true" />Filters{active.length > 0 && ` (${active.length})`}
-        </button>
-      </div>
+      {/* Categories as tabs: the first choice a buyer makes. */}
+      <nav aria-label="Categories" className="-mx-4 mt-8 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <div className="inline-flex gap-1 rounded-2xl border border-line bg-ink/60 p-1">
+          {[['', 'All', total], ...(categories.data?.items.map((c) => [c.slug, c.name, c.productCount]) ?? [])].map(([slug, name, n]) => (
+            <button key={slug || 'all'} type="button" aria-pressed={category === slug} onClick={() => set('category', slug)}
+              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${category === slug ? gold : 'text-mute hover:text-tag'}`}>
+              {name}{n != null && <span className={`tabular text-xs ${category === slug ? 'text-tag-ink/70' : 'text-mute/70'}`}>{n}</span>}
+            </button>
+          ))}
+        </div>
+      </nav>
 
-      <div className="grid gap-10 lg:grid-cols-[14rem_1fr]">
-        <aside aria-label="Filters" className={`${showFilters ? 'block' : 'hidden'} lg:block`}>{filters}</aside>
-        <div>
-          <div className="mb-6 flex min-h-8 flex-wrap items-center gap-2" aria-live="polite">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+        {/* Computers: filters in a side panel. */}
+        <aside aria-label="Filters" className="hidden lg:block">
+          <div className={`${glass} sticky top-24 p-3`}>{filters}</div>
+        </aside>
+
+        <div className="min-w-0">
+          <div className={`${glass} flex flex-wrap items-center gap-2 p-2 sm:gap-3 sm:p-3`}>
+            <form role="search" className="relative min-w-0 flex-1 basis-full sm:basis-auto" onSubmit={(e) => { e.preventDefault(); set('search', term.trim()); }}>
+              <label htmlFor="shop-search" className="sr-only">Search lots</label>
+              <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-mute" aria-hidden="true" />
+              <input id="shop-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search name or color…"
+                className="w-full rounded-2xl border border-line bg-ink/60 py-3 pl-12 pr-4 text-tag placeholder:text-mute focus:border-gold/60 focus:outline-none" />
+            </form>
+            <label className="flex items-center gap-2 text-sm text-mute">
+              <span className="sr-only sm:not-sr-only">Sort</span>
+              <select value={params.get('sort') ?? 'lot'} onChange={(e) => set('sort', e.target.value === 'lot' ? '' : e.target.value)}
+                className="rounded-2xl border border-line bg-ink/60 px-3 py-3 font-semibold text-tag focus:border-gold/60 focus:outline-none">
+                {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => setShowFilters(true)} aria-expanded={showFilters}
+              className="ml-auto inline-flex items-center gap-2 rounded-2xl border border-gold/50 px-4 py-3 text-sm font-semibold text-gold hover:bg-gold/10 lg:hidden">
+              <SlidersHorizontal className="size-4" aria-hidden="true" />Filters{active.length > 0 && <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-tag-ink">{active.length}</span>}
+            </button>
+          </div>
+
+          <div className="mb-5 mt-5 flex min-h-8 flex-wrap items-center gap-2" aria-live="polite">
             {data && <p className="mr-2 text-mute"><span className="font-semibold text-tag tabular">{data.total}</span> {data.total === 1 ? 'lot' : 'lots'}</p>}
             {active.map((k) => (
-              <button key={k} type="button" onClick={() => set(k, '')} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm text-tag hover:border-glass/50">
-                {k === 'inStock' ? 'In stock' : k === 'tail' ? TAIL_LABEL[params.get(k)] ?? params.get(k) : k === 'sex' ? SEX_LABEL[params.get(k)] : params.get(k)}
+              <button key={k} type="button" onClick={() => set(k, '')} className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-sm font-semibold text-gold hover:bg-gold/20">
+                {k === 'inStock' ? 'In stock' : k === 'tail' ? TAIL_LABEL[params.get(k)] ?? params.get(k) : k === 'sex' ? SEX_LABEL[params.get(k)] : k === 'type' ? (params.get(k) === 'fish' ? 'Fish only' : 'Supplies only') : params.get(k)}
                 <X className="size-3.5" aria-hidden="true" /><span className="sr-only">Remove filter</span>
               </button>
             ))}
-            {active.length > 1 && <button type="button" onClick={clearAll} className={`${btn.link} text-sm`}>Clear all</button>}
+            {(active.length > 1 || (active.length > 0 && category !== '')) && <button type="button" onClick={clearAll} className="text-sm font-semibold text-mute underline hover:text-tag">Clear all</button>}
             {demo && <span className="ml-auto"><SampleNote>Sample listings</SampleNote></span>}
           </div>
 
-          {loading && <LoadingBlock label="Loading lots" />}
+          {loading && !data && <LoadingBlock label="Loading lots" />}
           {error && <ErrorBlock message={error} onRetry={reload} />}
           {data && data.items.length === 0 && (
             <EmptyBlock title="No lots match those filters">
               <p>Try another tail type or remove a filter.</p>
-              <button type="button" onClick={clearAll} className={`${btn.ghost} mt-4`}>Clear filters</button>
+              <button type="button" onClick={clearAll} className="mt-4 rounded-2xl border border-gold/50 px-4 py-2.5 font-semibold text-gold hover:bg-gold/10">Clear filters</button>
             </EmptyBlock>
           )}
           {data && data.items.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
+            <div className={`grid grid-cols-2 gap-3 transition-opacity sm:gap-5 xl:grid-cols-3 ${loading ? 'opacity-60' : ''}`}>
               {data.items.map((p) => <ProductLot key={p.id} product={p} headingLevel={2} />)}
             </div>
           )}
           {data && pages > 1 && (
-            <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-2">
-              <button type="button" className={btn.ghost} disabled={page <= 1} onClick={() => set('page', String(page - 1))}>Previous</button>
+            <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-2">
+              <button type="button" className="rounded-2xl border border-line px-4 py-2.5 font-semibold text-glass hover:border-gold/50 disabled:opacity-40" disabled={page <= 1} onClick={() => set('page', String(page - 1))}>Previous</button>
               <span className="px-3 text-mute tabular">Page {page} of {pages}</span>
-              <button type="button" className={btn.ghost} disabled={page >= pages} onClick={() => set('page', String(page + 1))}>Next</button>
+              <button type="button" className="rounded-2xl border border-line px-4 py-2.5 font-semibold text-glass hover:border-gold/50 disabled:opacity-40" disabled={page >= pages} onClick={() => set('page', String(page + 1))}>Next</button>
             </nav>
           )}
         </div>
       </div>
+
+      {/* Phones and tablets: filters slide up in a sheet. */}
+      {showFilters && (
+        <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={() => setShowFilters(false)}>
+          <section role="dialog" aria-label="Filters" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && setShowFilters(false)}
+            className={`${glass} absolute inset-x-2 bottom-2 max-h-[80dvh] overflow-y-auto bg-shelf p-3`}>
+            <div className="mb-3 flex items-center justify-between px-2">
+              <p className="font-semibold text-tag">Filters</p>
+              <button type="button" onClick={() => setShowFilters(false)} autoFocus className="inline-flex size-9 items-center justify-center rounded-full text-tag hover:bg-shelf-2">
+                <X className="size-5" aria-hidden="true" /><span className="sr-only">Close</span>
+              </button>
+            </div>
+            {filters}
+            <button type="button" onClick={() => setShowFilters(false)} className={`mt-5 w-full rounded-2xl py-3 font-bold ${gold}`}>
+              Show {data?.total ?? ''} {data?.total === 1 ? 'lot' : 'lots'}
+            </button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

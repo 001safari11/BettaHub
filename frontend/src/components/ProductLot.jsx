@@ -14,13 +14,12 @@ export default function ProductLot({ product: p, headingLevel = 3 }) {
   const H = `h${headingLevel}`;
   const details = specRows(p).map(([, v]) => v).filter(Boolean).slice(0, 3).join(' · ');
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-glass/15 bg-shelf-2/70 p-3 backdrop-blur transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/60 sm:p-4">
+    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-3 transition-[border-color,transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/60 hover:shadow-[0_0_40px_-12px_rgb(214_178_110/0.45)] sm:p-4">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         style={{ background: 'radial-gradient(ellipse 70% 45% at 50% 28%, rgb(214 178 110 / 0.18), transparent 70%)' }} />
       <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-11/12"><Jar product={p} /></Link>
       <div className="relative mt-3 flex items-baseline justify-between gap-2">
         <span className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</span>
-        <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">{p.sku}</span>
       </div>
       <H className="relative mt-1 font-condensed text-base font-extrabold uppercase leading-tight text-tag sm:text-2xl">
         <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
@@ -31,7 +30,7 @@ export default function ProductLot({ product: p, headingLevel = 3 }) {
         <span className="text-sm"><StockLine stock={p.stock} /></span>
       </div>
       <button type="button" onClick={() => add(p)} disabled={!p.inStock}
-        className="relative mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-bid py-2.5 font-semibold text-white transition-colors hover:bg-bid-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-mute">
+        className="relative mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-gold to-gold-2/80 py-2.5 text-sm font-bold text-tag-ink transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:bg-none disabled:bg-line disabled:text-mute sm:text-base">
         <ShoppingBag className="size-4" aria-hidden="true" />
         {p.inStock ? 'Add to cart' : 'Sold out'}
         <span className="sr-only">: {p.name}</span>
