@@ -39,6 +39,13 @@ describe('Facebook login', () => {
     expect((await request(mock).get('/api/auth/providers')).body).toEqual({ facebook: false, google: false }); // needs the database
   });
 
+  it('hides the button while the Meta app is not public, but testers can still log in', async () => {
+    const fake = fakeFacebook({ id: '7', name: 'Tester One', email: 'tester@example.com' });
+    const { app } = await makePgApp(await createTestDb(), { config: { facebook: { appId: 'app-1', appSecret: 'secret-1', public: false, fetchImpl: fake.fetchImpl } } });
+    expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: false, google: false });
+    expect((await loginWithFacebook(app)).back.headers.location).not.toMatch(/facebook=/);
+  });
+
   it('creates a customer from a new Facebook account and lands back where they were', async () => {
     const { app, fake } = await fbApp({ id: '42', name: 'Juan Dela Cruz', email: 'Juan@Example.com' });
     expect((await request(app).get('/api/auth/providers')).body).toEqual({ facebook: true, google: false, facebookAppId: 'app-1' });

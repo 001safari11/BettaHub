@@ -50,8 +50,9 @@ const config = {
   // Orders still unpaid this long are cancelled and their fish go back on sale (0 turns it off).
   unpaidOrderHours: Number(env.UNPAID_ORDER_HOURS ?? 24),
   xenditWebhookToken: paymentConfig.webhookToken,
-  // Facebook login appears once both are set in Render (from developers.facebook.com).
-  facebook: { appId: env.FACEBOOK_APP_ID?.trim(), appSecret: env.FACEBOOK_APP_SECRET?.trim() },
+  // Facebook login appears once both are set in Render (from developers.facebook.com) AND FACEBOOK_LOGIN_PUBLIC=true:
+  // until Meta verifies the business, only the app's testers could use it, so the button stays hidden.
+  facebook: { appId: env.FACEBOOK_APP_ID?.trim(), appSecret: env.FACEBOOK_APP_SECRET?.trim(), public: env.FACEBOOK_LOGIN_PUBLIC === 'true' },
   // Google login appears once both are set in Render (from console.cloud.google.com).
   google: { clientId: env.GOOGLE_CLIENT_ID?.trim(), clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() },
   staticDir: frontendDist(),

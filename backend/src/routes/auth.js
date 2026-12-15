@@ -216,10 +216,13 @@ export function authRouter(store, config, db, mailer) {
     },
   };
 
+  // Which login buttons to show. Facebook is left off while it is not public (public: false), so buyers never
+  // meet Meta's 'app not active' page; its routes still work for the app's own testers.
+  const fbListed = PROVIDERS.facebook.ready && fb.public !== false;
   router.get('/auth/providers', (_req, res) => res.json({
-    ...Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, p.ready])),
+    ...Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, k === 'facebook' ? fbListed : p.ready])),
     // Public by design: the browser's Facebook SDK needs it to check "already approved this app?".
-    ...(PROVIDERS.facebook.ready && { facebookAppId: fb.appId }),
+    ...(fbListed && { facebookAppId: fb.appId }),
   }));
 
   // The customer for a provider's { name, email }: matched by email, or a new customer account.

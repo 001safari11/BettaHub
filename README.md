@@ -139,7 +139,7 @@ The last line says which database it read: check it says Postgres, not the local
 
 ## Turning on Facebook login
 
-"Continue with Facebook" sits on the login and signup pages and stays hidden until `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` are both set. Customers are matched to an existing account by email, or a new customer account is made; staff accounts must use their password. If Facebook shares no email, the buyer is asked to log in another way.
+"Continue with Facebook" sits on the login and signup pages and stays hidden until `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` are both set and `FACEBOOK_LOGIN_PUBLIC` is `true`. Customers are matched to an existing account by email, or a new customer account is made; staff accounts must use their password. If Facebook shares no email, the buyer is asked to log in another way.
 
 **Automatic sign-in for returning customers.** Once someone has clicked "Continue with Facebook" and approved BettaHub, later visits sign them in by themselves: the site loads Facebook's JS SDK, asks Facebook whether this browser's Facebook user already approved the app, and if so sends the token to `POST /api/auth/facebook/token`. The server only trusts it after Facebook's `debug_token` confirms it is valid and was issued to this app. A brand-new visitor still has to click the button once: Facebook never lets a site log someone in silently the first time. It never happens after the customer clicks Log out (until they log in again), in the admin area, or for staff accounts. It needs https, so it can only be tried on the live site, and it doesn't work in browsers that block Facebook's cookies or scripts (some privacy settings and ad blockers). Those customers just click the button.
 
@@ -148,7 +148,8 @@ The last line says which database it read: check it says Postgres, not the local
 3. In **Facebook Login → Settings**, add `https://bettahub.onrender.com/api/auth/facebook/callback` to **Valid OAuth Redirect URIs**. For automatic sign-in, also turn on **Login with the JavaScript SDK** and add `https://bettahub.onrender.com` to **Allowed Domains for the JavaScript SDK**. Save. For local testing also add `http://localhost:5173/api/auth/facebook/callback` (Facebook allows `localhost` while the app is in development mode).
 4. In **App settings → Basic**, fill in the **Privacy Policy URL** (`https://bettahub.onrender.com/policies/privacy`), the **User data deletion** instructions URL (the same page: it explains how to ask), a category and an app icon, and add `bettahub.onrender.com` to **App domains**. Copy the **App ID** and **App Secret**.
 5. In Render, **bettahub → Environment**, add `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET`, then save (Render redeploys).
-6. Back in Meta, switch the app from **Development** to **Live** (top of the dashboard). Until then only people with a role on the app can log in.
+6. Back in Meta, verify the business (Philippines: a DTI business name, as a Sole Proprietorship) and **Publish** the app. Until then only people with a role on the app can log in, so the button stays hidden.
+7. In Render, add `FACEBOOK_LOGIN_PUBLIC` = `true` and save. The button appears after the redeploy.
 
 Google login works the same way with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and the redirect URI `https://bettahub.onrender.com/api/auth/google/callback` (see `backend/.env.example`).
 
