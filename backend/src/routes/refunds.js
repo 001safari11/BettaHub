@@ -43,7 +43,7 @@ function publicRefund(store, r, withCustomer = false) {
   return out;
 }
 
-export function refundsRouter(store, config, writes) {
+export function refundsRouter(store, config, writes, alertShop = () => {}) {
   const router = Router();
 
   router.post('/account/orders/:number/refund-request', requireAuth(config), requireRole('customer'), async (req, res) => {
@@ -96,6 +96,7 @@ export function refundsRouter(store, config, writes) {
     // The database re-checks "one open request per order" and assigns the number.
     refund.number = (await writes.placeRefund(refund)).number ?? refund.number;
     store.refundRequests.push(refund);
+    alertShop('refund', refund);
     res.status(201).json({ refund: publicRefund(store, refund) });
   });
 

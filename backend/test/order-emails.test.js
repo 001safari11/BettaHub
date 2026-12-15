@@ -12,6 +12,8 @@ async function setup({ failing = false } = {}) {
   const ctx = await makeApp({ mailer });
   const token = await asCustomer(ctx.app);
   const order = (await placeOrder(ctx.app, token)).body.order;
+  await tick();
+  sent.length = 0; // the order-received and shop emails are covered in shop-alerts.test.js
   const pay = async () => {
     const { body } = await request(ctx.app).post(`/api/account/orders/${order.number}/pay`).set(auth(token));
     return request(ctx.app).post(`/api/payments/demo/${body.payment.providerSessionId}/simulate`).set(auth(token)).send({ outcome: 'paid' });

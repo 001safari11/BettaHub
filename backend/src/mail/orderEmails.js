@@ -10,6 +10,13 @@ export function orderEmail(store, order, kind, appUrl) {
   // Lalamove gives a live-map link instead of a tracking number.
   const track = isLink(o.trackingNumber) ? `Watch the delivery live on the map: ${o.trackingNumber}`
     : `Tracking number: ${o.trackingNumber}.${o.shippingMethod?.trackingUrl ? `\nTrack it: ${o.shippingMethod.trackingUrl}` : ''}`;
+  if (kind === 'placed') {
+    return {
+      subject: `We received your BettaHub order ${o.number}`,
+      body: `Thank you for your order. Your lots are held for you.\n\nOrder: ${o.number}\n${items}\nShipping: ${peso(o.shippingFee)} (${o.shippingMethod?.provider ?? 'courier'})\nTotal: ${peso(o.total)}\n\nPaying by QR, GCash or bank transfer: pay from your order page and send us the reference number. Unpaid orders are cancelled after 24 hours.\nCash on delivery: pay the courier when your order arrives.`,
+      link,
+    };
+  }
   if (kind === 'paid') {
     const paidOn = new Date(o.payment?.paidAt ?? Date.now()).toLocaleDateString('en-PH', { dateStyle: 'long', timeZone: 'Asia/Manila' });
     return {

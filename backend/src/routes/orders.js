@@ -88,7 +88,7 @@ function nextNumber(store) {
   return `BH-${max + 1}`;
 }
 
-export function ordersRouter(store, config, writes) {
+export function ordersRouter(store, config, writes, { notifyOrder = () => {}, alertShop = () => {} } = {}) {
   const router = Router();
   const auth = requireAuth(config);
 
@@ -154,6 +154,8 @@ export function ordersRouter(store, config, writes) {
       product.stock = saved.stock?.[line.productId] ?? product.stock - line.quantity;
     }
     store.orders.push(order);
+    notifyOrder(order, 'placed');
+    alertShop('order', order);
     res.status(201).json({ order: publicOrder(store, order) });
   });
 
@@ -190,6 +192,7 @@ export function ordersRouter(store, config, writes) {
     if (!(await writes.updateOrder({ ...order, status: 'processing' }, entry, order))) throw orderChanged();
     order.status = 'processing';
     order.statusHistory = [...(order.statusHistory ?? []), entry];
+    alertShop('cod', order);
     res.json({ order: publicOrder(store, order) });
   });
 
@@ -204,6 +207,7 @@ export function ordersRouter(store, config, writes) {
     if (!(await writes.updateOrder({ ...order, paymentReference: body.reference }, entry, order))) throw orderChanged();
     order.paymentReference = body.reference;
     order.statusHistory = [...(order.statusHistory ?? []), entry];
+    alertShop('payment_sent', order);
     res.json({ order: publicOrder(store, order) });
   });
 

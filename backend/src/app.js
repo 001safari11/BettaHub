@@ -19,6 +19,7 @@ import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { expireUnpaidOrders } from './payments/settle.js';
 import { remindReviews } from './mail/reviewReminders.js';
+import { createShopAlerts } from './mail/shopAlerts.js';
 import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { refundsRouter } from './routes/refunds.js';
@@ -31,6 +32,7 @@ import { syncCourierScans } from './tracking/courierTracking.js';
 /** `db` is optional: with it, accounts are stored in Postgres; without it, everything is in-memory mock data. */
 export function createApp({ store, db, config, payments, mailer = createMailer(), writes = createWrites(db), courierTracking = null }) {
   const notifyOrder = createOrderNotifier(store, mailer, config.appUrl);
+  const alertShop = createShopAlerts(store, mailer, config.appUrl);
   if (config.unpaidOrderHours > 0) {
     // Hourly sweep; unref() so it never keeps the process alive on its own.
     const sweep = () => expireUnpaidOrders(store, writes, notifyOrder, { maxAgeMs: config.unpaidOrderHours * 3600_000 })
@@ -78,18 +80,18 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     catalogRouter(store),
     cartRouter(store),
     authRouter(store, config, db, mailer),
-    ordersRouter(store, config, writes),
+    ordersRouter(store, config, writes, { notifyOrder, alertShop }),
     paymentsRouter(store, config, payments, writes, notifyOrder),
     accountRouter(store, config, { payments: payments.mode === 'xendit' ? (payments.live ? 'live' : 'test') : payments.mode, mail: mailer.mode }),
     profileRouter(store, config, writes),
     adminRouter(store, config, writes, notifyOrder),
-    appointmentsRouter(store, config, writes),
-    refundsRouter(store, config, writes),
+    appointmentsRouter(store, config, writes, alertShop),
+    refundsRouter(store, config, writes, alertShop),
     reviewsRouter(store, config, writes),
     chatRouter(store, payments),
     rideRouter(store, config),
     backupRouter(config, db),
-    contentRouter(store, writes));
+    contentRouter(store, writes, alertShop));
 
   // In production the API also serves the built frontend, so the site and its API share one
   // address: the httpOnly refresh cookie (path /api/auth) then works without cross-site rules.

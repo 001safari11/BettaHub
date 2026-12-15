@@ -26,7 +26,7 @@ export function publicStoreInfo(store) {
   return { ...store.storeInfo, payment: { ...store.storeInfo.payment, qrs: qrCodes(store) } };
 }
 
-export function contentRouter(store, writes) {
+export function contentRouter(store, writes, alertShop = () => {}) {
   const router = Router();
 
   router.get('/store-info', (_req, res) => res.json(publicStoreInfo(store)));
@@ -66,6 +66,7 @@ export function contentRouter(store, writes) {
     const message = { id: `msg-${randomUUID()}`, ...body, status: 'new', createdAt: new Date().toISOString() };
     await writes.insertMessage(message);
     store.contactMessages.push(message);
+    alertShop('message', message);
     res.status(201).json({ message: 'Thanks! We usually reply within one business day.' });
   });
 

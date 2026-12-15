@@ -57,7 +57,7 @@ function publicAppointment(store, a, withCustomer = false) {
   return out;
 }
 
-export function appointmentsRouter(store, config, writes) {
+export function appointmentsRouter(store, config, writes, alertShop = () => {}) {
   const router = Router();
   const settings = () => store.appointmentSettings;
   const now = () => new Date();
@@ -148,6 +148,7 @@ export function appointmentsRouter(store, config, writes) {
     }
     appointment.number = saved.number ?? appointment.number;
     store.appointments.push(appointment);
+    alertShop('appointment', appointment);
     res.status(201).json({ appointment: publicAppointment(store, appointment) });
   });
 
