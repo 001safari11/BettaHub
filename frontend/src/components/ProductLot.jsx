@@ -17,16 +17,16 @@ export default function ProductLot({ product: p, headingLevel = 3 }) {
     <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-3 transition-[border-color,transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/60 hover:shadow-[0_0_40px_-12px_rgb(214_178_110/0.45)] sm:p-4">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         style={{ background: 'radial-gradient(ellipse 70% 45% at 50% 28%, rgb(214 178 110 / 0.18), transparent 70%)' }} />
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-11/12"><Jar product={p} /></Link>
+      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-3/4 max-w-[11rem]"><Jar product={p} /></Link>
       <div className="relative mt-3 flex items-baseline justify-between gap-2">
         <span className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</span>
       </div>
-      <H className="relative mt-1 font-condensed text-base font-extrabold uppercase leading-tight text-tag sm:text-2xl">
+      <H className="relative mt-1 font-condensed text-base font-extrabold uppercase leading-tight text-tag sm:text-lg">
         <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
       </H>
       {details && <p className="relative mt-1 line-clamp-2 text-sm text-mute">{details}</p>}
       <div className="relative mt-auto flex items-end justify-between gap-3 pt-3">
-        <span className="font-condensed text-xl font-extrabold text-tag tabular sm:text-3xl">{peso(p.price)}</span>
+        <span className="font-condensed text-xl font-extrabold text-tag tabular sm:text-2xl">{peso(p.price)}</span>
         <span className="text-sm"><StockLine stock={p.stock} /></span>
       </div>
       <button type="button" onClick={() => add(p)} disabled={!p.inStock}

@@ -155,7 +155,7 @@ export default function ShopPage() {
             </EmptyBlock>
           )}
           {data && data.items.length > 0 && (
-            <div className={`grid grid-cols-2 gap-3 transition-opacity sm:gap-5 xl:grid-cols-3 ${loading ? 'opacity-60' : ''}`}>
+            <div className={`grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
               {data.items.map((p) => <ProductLot key={p.id} product={p} headingLevel={2} />)}
             </div>
           )}
