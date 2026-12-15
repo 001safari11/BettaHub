@@ -338,7 +338,7 @@ export default function HomePage() {
       <PromoBanner />
       <BestSellers />
       <ShopByTail />
-      <Beginners />
+      {/* "New to bettas?" is hidden for now; put <Beginners /> back here to show it. */}
       <Shipping />
       <Testimonials />
     </>
