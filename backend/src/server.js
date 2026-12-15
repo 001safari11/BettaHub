@@ -103,3 +103,11 @@ if (env.RENDER_EXTERNAL_URL) {
     fetch(`${env.RENDER_EXTERNAL_URL}/api/health`).catch((err) => console.warn('[keep-awake]', err.message));
   }, 10 * 60 * 1000).unref();
 }
+
+// Supabase's free plan pauses a database after a week without use, and browsing is served from memory,
+// so a quiet shop would not touch it. A tiny query every 6 hours keeps it counted as in use.
+if (!local) {
+  setInterval(() => {
+    db.query('SELECT 1').catch((err) => console.warn('[db keep-alive]', err.message));
+  }, 6 * 60 * 60 * 1000).unref();
+}
