@@ -27,6 +27,11 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const nav = useRef(null);
+  // Smaller text on phones while in admin only (see admin-compact in index.css).
+  useEffect(() => {
+    document.documentElement.classList.add('admin-compact');
+    return () => document.documentElement.classList.remove('admin-compact');
+  }, []);
   // On phones the menu is one sideways-scrolling row: keep the open page's tab in view.
   useEffect(() => {
     const el = nav.current, on = el?.querySelector('[aria-current="page"]');

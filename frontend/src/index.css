@@ -36,6 +36,12 @@
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
   }
+  /* Admin on phones: everything a size smaller (sizes are in rem), so long tables and forms are easier to read.
+     Typing boxes stay 16px: below that iPhones zoom the page in on focus. */
+  @media (max-width: 639px) {
+    html.admin-compact { font-size: 14px; }
+    html.admin-compact :is(input, select, textarea) { font-size: 16px; }
+  }
   body {
     font-family: var(--font-sans);
     font-variation-settings: 'wdth' 100;
