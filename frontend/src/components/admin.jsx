@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogOut, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LogOut, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { btn } from './ui.jsx';
 
@@ -9,9 +9,9 @@ import { btn } from './ui.jsx';
 export const ADMIN_AREAS = [
   { to: '/admin', label: 'Overview', end: true, about: 'Sales, stock running low, and what still needs setting up.' },
   { to: '/admin/orders', label: 'Orders', about: 'See new orders, mark them paid, add tracking and ship, or cancel.' },
+  { to: '/admin/messages', label: 'Inbox', about: 'Messages from the Contact page and the chat.' },
   { to: '/admin/products', label: 'Products', about: 'Add fish and supplies, upload photos, change prices and stock.' },
   { to: '/admin/store', label: 'Store & payments', about: 'Contact details, GCash, bank accounts, QR codes, cash on delivery and the FAQ.' },
-  { to: '/admin/messages', label: 'Inbox', about: 'Messages from the Contact page and the chat.' },
   { to: '/admin/shipping', label: 'Shipping', about: 'Couriers buyers can choose and their fees.' },
   { to: '/admin/appointments', label: 'Appointments', about: 'Pickup and care consultation bookings, and your opening days.' },
   { to: '/admin/refunds', label: 'Refunds', about: 'Refund requests from buyers (for example a fish that arrived dead).' },
@@ -32,11 +32,22 @@ export function AdminLayout() {
     document.documentElement.classList.add('admin-compact');
     return () => document.documentElement.classList.remove('admin-compact');
   }, []);
-  // On phones the menu is one sideways-scrolling row: keep the open page's tab in view.
+  // On phones the menu is one sideways-scrolling row: keep the open page's tab in view, and show arrows
+  // (with a fade) on the side that has more tabs, so it is clear the row goes on.
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = nav.current;
+    if (el) setMore({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  };
   useEffect(() => {
     const el = nav.current, on = el?.querySelector('[aria-current="page"]');
     if (on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, [pathname]);
+  const scrollBy = (dir) => nav.current?.scrollBy({ left: dir * nav.current.clientWidth * 0.7, behavior: 'smooth' });
+  const arrow = 'absolute top-0 z-10 flex h-[calc(100%-0.75rem)] w-12 items-center text-tag sm:hidden';
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
       <div className="mt-6 border-b border-line sm:mt-10">
@@ -45,7 +56,8 @@ export function AdminLayout() {
           <button type="button" className={`${btn.ghost} max-sm:px-3 max-sm:py-1.5 max-sm:text-sm`} onClick={() => { logout(); navigate('/'); }}><LogOut className="size-4" aria-hidden="true" />Log out</button>
         </div>
         {/* Phones: one row of pills that scrolls sideways. Wider screens: underlined tabs that wrap. */}
-        <nav ref={nav} aria-label="Admin"
+        <div className="relative">
+        <nav ref={nav} aria-label="Admin" onScroll={measure}
           className="relative -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-5 sm:flex-wrap sm:gap-x-0.5 sm:gap-y-0 sm:overflow-visible sm:px-0 sm:pb-0">
           {ADMIN_AREAS.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end}
@@ -54,6 +66,15 @@ export function AdminLayout() {
             </NavLink>
           ))}
         </nav>
+        {more.left && (
+          <button type="button" aria-label="Show earlier admin pages" onClick={() => scrollBy(-1)}
+            className={`${arrow} -left-4 justify-start bg-gradient-to-r from-ink from-40% to-transparent pl-2`}><ChevronLeft className="size-5" aria-hidden="true" /></button>
+        )}
+        {more.right && (
+          <button type="button" aria-label="Show more admin pages" onClick={() => scrollBy(1)}
+            className={`${arrow} -right-4 justify-end bg-gradient-to-l from-ink from-40% to-transparent pr-2`}><ChevronRight className="size-5" aria-hidden="true" /></button>
+        )}
+        </div>
       </div>
       <div className="pt-8"><Outlet /></div>
     </div>
