@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { useApi } from '../lib/useApi.js';
@@ -9,6 +9,7 @@ import ProductLot from '../components/ProductLot.jsx';
 import { specRows, StockLine } from '../components/LotTag.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock, QuantityStepper, SampleNote, Stars } from '../components/ui.jsx';
 import ReviewForm from '../components/ReviewForm.jsx';
+import NotifyForm from '../components/NotifyForm.jsx';
 
 const DEFAULT_TITLE = 'BettaHub — Live bettas, lot by lot'; // as in index.html
 
@@ -17,6 +18,15 @@ export default function ProductPage() {
   const { data, loading, error, status, reload } = useApi(`/products/${slug}`);
   const { add } = useCart();
   const [qty, setQty] = useState(1);
+  const buyCard = useRef(null);
+  const [buyHidden, setBuyHidden] = useState(false); // the main Add to cart is off screen: show the bar on phones
+  useEffect(() => {
+    const el = buyCard.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([e]) => setBuyHidden(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [data]);
   const [shown, setShown] = useState(null); // the photo picked from the thumbnails; another lot's falls back to its main photo
   const name = data?.product?.name;
   const lot = data?.product?.lot;
@@ -97,7 +107,7 @@ export default function ProductPage() {
           </dl>
 
           {/* Price and buying, on a glass card in the showcase style. The red button stays the one buy action. */}
-          <div className="mt-6 rounded-2xl border border-[#d6b26e]/30 bg-gradient-to-br from-[#d6b26e]/10 via-shelf-2/70 to-shelf-2/70 p-5 backdrop-blur sm:p-6">
+          <div ref={buyCard} className="mt-6 rounded-2xl border border-[#d6b26e]/30 bg-gradient-to-br from-[#d6b26e]/10 via-shelf-2/70 to-shelf-2/70 p-5 backdrop-blur sm:p-6">
             <div className="flex items-end justify-between gap-4">
               <span className="font-condensed text-3xl font-extrabold text-tag tabular sm:text-5xl">{peso(p.price)}</span>
               <StockLine stock={p.stock} />
@@ -110,7 +120,7 @@ export default function ProductPage() {
                 </button>
               </div>
             )}
-            {!p.inStock && <p className="mt-5 font-semibold text-glass">Sold out. New spawns are listed as new lots in the shop.</p>}
+            {!p.inStock && <><p className="mt-5 font-semibold text-glass">Sold out. New spawns are listed as new lots in the shop.</p><NotifyForm className="mt-4" /></>}
           </div>
 
           <Description text={p.description} />
@@ -148,6 +158,20 @@ export default function ProductPage() {
             {related.map((r) => <ProductLot key={r.id} product={r} />)}
           </div>
         </section>
+      )}
+
+      {/* Phones: once the main Add to cart scrolls away, a bar keeps price and button in reach. Right space is for the chat button. */}
+      {p.inStock && <div className="h-16 sm:hidden" aria-hidden="true" /> /* room so the bar never covers the page's end */}
+      {p.inStock && buyHidden && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-gold/25 bg-ink/95 py-2.5 pl-4 pr-28 backdrop-blur sm:hidden">
+          <div className="min-w-0">
+            <p className="truncate text-xs text-mute">{p.name}</p>
+            <p className="font-condensed text-lg font-extrabold leading-none text-tag tabular">{peso(p.price)}</p>
+          </div>
+          <button type="button" onClick={() => add(p, qty)} className={`${btn.bid} ml-auto shrink-0 rounded-full px-4 py-2 text-sm`}>
+            <ShoppingBag className="size-4" aria-hidden="true" />Add
+          </button>
+        </div>
       )}
     </div>
   );

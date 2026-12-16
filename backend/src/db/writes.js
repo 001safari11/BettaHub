@@ -376,6 +376,8 @@ export function createWrites(db) {
       [v.day, v.visitorId, v.userId, v.lastPath, v.lastAt],
     ),
     dropVisits: (before) => q.query('DELETE FROM site_visits WHERE day < $1', [before]),
+    addFishAlert: (email) => q.query('INSERT INTO new_fish_alerts (email) VALUES ($1) ON CONFLICT DO NOTHING', [email]),
+    dropFishAlerts: (emails) => q.query('DELETE FROM new_fish_alerts WHERE email = ANY($1)', [emails]),
     insertChat: (m) => q.query(
       'INSERT INTO chat_messages (id, user_id, sender, body, file_id, file_type, read_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
       [m.id, m.userId, m.sender, seal(m.text || null), m.fileId ?? null, m.fileType ?? null, m.readAt ?? null, m.createdAt],
@@ -484,6 +486,8 @@ const nullWrites = {
   touchUser: async () => {},
   recordVisit: async () => {},
   dropVisits: async () => {},
+  addFishAlert: async () => {},
+  dropFishAlerts: async () => {},
   insertChat: async () => {},
   markChatRead: async () => {},
   saveChatFile: async (id, contentType, data) => { memFiles.set(id, { contentType, data, at: Date.now() }); },

@@ -190,7 +190,7 @@ const listQuery = z.object({
 const page = (items, q) => ({ items: items.slice((q.page - 1) * q.limit, q.page * q.limit), total: items.length, page: q.page, limit: q.limit });
 const has = (term, ...values) => !term || values.some((v) => v?.toString().toLowerCase().includes(term));
 
-export function adminRouter(store, config, writes, notifyOrder = () => {}) {
+export function adminRouter(store, config, writes, notifyOrder = () => {}, announceFish = () => {}) {
   const router = Router();
   router.use('/admin', requireAuth(config), requireRole('admin'));
 
@@ -338,6 +338,7 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}) {
     product.slug = saved.slug ?? product.slug;
     store.products.push(product);
     if (movement) store.stockMovements.push(movement);
+    announceFish(product);
     res.status(201).json({ product });
   });
 

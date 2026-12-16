@@ -386,6 +386,7 @@ export async function loadStore(db, store, { seedDemo = false } = {}) {
     const day = r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day).slice(0, 10);
     return [`${day}|${r.visitor_id}`, { day, visitorId: r.visitor_id, userId: r.user_id, views: r.views, lastPath: r.last_path, lastAt: iso(r.last_at) }];
   }));
+  store.fishAlerts = (await db.query('SELECT email FROM new_fish_alerts ORDER BY created_at')).rows.map((r) => r.email);
   const chats = await db.query('SELECT * FROM chat_messages ORDER BY created_at, id');
   store.chats = chats.rows.map((r) => ({
     id: r.id, userId: r.user_id, sender: r.sender, text: open(r.body) ?? '', fileId: r.file_id, fileType: r.file_type,

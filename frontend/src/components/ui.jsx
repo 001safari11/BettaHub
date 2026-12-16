@@ -23,6 +23,22 @@ export function LoadingBlock({ label }) {
   return <div className="flex min-h-48 items-center justify-center"><Spinner label={label} /></div>;
 }
 
+/** Gold-tinted placeholder cards while lots load, so the grid keeps its shape instead of a lone spinner. */
+export function LotSkeletons({ count = 6, className = '', label = 'Loading lots' }) {
+  return (
+    <div role="status" aria-label={label} className={className}>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} aria-hidden="true" className="animate-pulse rounded-xl border border-gold/15 bg-shelf-2/60 p-1.5 sm:p-2">
+          <div className="aspect-square rounded-lg bg-gradient-to-br from-gold/15 to-shelf" />
+          <div className="mx-auto mt-2 h-2 w-1/2 rounded bg-gold/25" />
+          <div className="mx-auto mt-1.5 h-2.5 w-3/4 rounded bg-glass/10" />
+          <div className="mx-auto mt-2 h-3 w-1/3 rounded bg-glass/10" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ErrorBlock({ message, onRetry }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-tag border border-bid/50 bg-bid/10 p-5">

@@ -4,7 +4,7 @@ import { Check, CreditCard, Fish, Search, ShoppingBag, SlidersHorizontal, X } fr
 import { useApi } from '../lib/useApi.js';
 import { SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import ProductLot from '../components/ProductLot.jsx';
-import { EmptyBlock, ErrorBlock, LoadingBlock, SampleNote } from '../components/ui.jsx';
+import { EmptyBlock, ErrorBlock, LotSkeletons, SampleNote } from '../components/ui.jsx';
 import { useDemo } from '../lib/useDemo.js';
 
 const SORTS = [
@@ -162,7 +162,7 @@ export default function ShopPage() {
             {demo && <span className="ml-auto"><SampleNote>Sample listings</SampleNote></span>}
           </div>
 
-          {loading && !data && <LoadingBlock label="Loading lots" />}
+          {loading && !data && <LotSkeletons count={12} className="grid grid-cols-3 gap-2 sm:gap-4 xl:grid-cols-4" />}
           {error && <ErrorBlock message={error} onRetry={reload} />}
           {data && data.items.length === 0 && (
             <EmptyBlock title="No lots match those filters">

@@ -10,7 +10,8 @@ import FishShowcase from '../components/FishShowcase.jsx';
 import { StockLine } from '../components/LotTag.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
-import { btn, ErrorBlock, LoadingBlock, SampleNote, Stars } from '../components/ui.jsx';
+import { btn, ErrorBlock, LoadingBlock, LotSkeletons, SampleNote, Stars } from '../components/ui.jsx';
+import NotifyForm from '../components/NotifyForm.jsx';
 
 const TAILS = [
   { tail: 'halfmoon', label: 'Halfmoon', note: 'Tail spreads a full 180°, like an open fan · 5–7 cm', photo: '/fish/halfmoon.jpg' },
@@ -175,7 +176,7 @@ function BestSellers() {
   return (
     <Section title="Best sellers" sub="The bettas buyers pick most."
       action={<Link to="/shop?type=fish&sort=best-selling" className="inline-flex items-center gap-1.5 rounded-full border border-[#d6b26e]/50 px-3.5 py-1.5 text-xs font-semibold sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
-      {loading && <LoadingBlock />}
+      {loading && <LotSkeletons count={5} className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+5)]:hidden sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4" />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
         <div className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+7)]:hidden sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
@@ -183,6 +184,36 @@ function BestSellers() {
         </div>
       )}
     </Section>
+  );
+}
+
+function RecentlySold() {
+  // Sold-out fish still listed: proof that real buyers take them home. Hidden until one sells out.
+  const { data } = useApi('/products', { type: 'fish', inStock: 'false', sort: 'best-selling', limit: 10 });
+  if (!data?.items.length) return null;
+  return (
+    <Section title="Gone to new homes" sub="Lots that already sold. New spawns are listed as new lots.">
+      <div className="grid grid-cols-3 gap-2 max-sm:[&>*:nth-child(n+7)]:hidden sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-4">
+        {data.items.map((p, k) => (
+          <div key={p.id} className="relative">
+            <ShowcaseCard product={p} delay={k * 90} />
+            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-gradient-to-r from-gold to-gold-2/80 px-2 py-0.5 font-condensed text-[10px] font-bold uppercase tracking-wider text-tag-ink">Sold</span>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function NewFishAlert() {
+  return (
+    <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
+      <div className="mx-auto max-w-2xl rounded-3xl border border-gold/25 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-5 text-center shadow-[0_0_48px_-16px_rgb(214_178_110/0.3)] sm:p-8">
+        <h2 className="font-condensed text-2xl font-extrabold uppercase leading-none text-tag sm:text-3xl">Be first to the new spawns</h2>
+        <p className="mt-2 text-sm text-mute">New lots go fast. Leave your email and we'll tell you when fresh bettas are listed.</p>
+        <NotifyForm className="mx-auto mt-4 max-w-md text-left" />
+      </div>
+    </section>
   );
 }
 
@@ -338,9 +369,11 @@ export default function HomePage() {
       <PromoBanner />
       <BestSellers />
       <ShopByTail />
+      <RecentlySold />
       {/* "New to bettas?" is hidden for now; put <Beginners /> back here to show it. */}
       <Shipping />
       <Testimonials />
+      <NewFishAlert />
     </>
   );
 }

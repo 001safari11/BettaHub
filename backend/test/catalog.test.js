@@ -40,6 +40,9 @@ describe('catalog API', () => {
     expect(new Set(care.body.items.map((p) => p.category.slug))).toEqual(new Set(['food', 'water-care']));
     const bySearch = await request(app).get('/api/products?search=SAMURAI');
     expect(bySearch.body.total).toBe(2);
+    const sold = await request(app).get('/api/products?inStock=false&limit=48');
+    expect(sold.body.total).toBeGreaterThan(0);
+    expect(sold.body.items.every((p) => !p.inStock)).toBe(true);
   });
 
   it('filters by tail type and in-stock', async () => {

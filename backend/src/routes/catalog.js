@@ -91,7 +91,7 @@ export function catalogRouter(store) {
       (!q.type || p.type === q.type) &&
       (!q.tail || p.fish?.tail === q.tail) &&
       (!q.sex || p.fish?.sex === q.sex) &&
-      (!q.inStock || p.stock > 0) &&
+      (q.inStock === undefined || (p.stock > 0) === q.inStock) &&
       (q.featured === undefined || p.featured === q.featured) &&
       (q.bestSeller === undefined || p.bestSeller === q.bestSeller) &&
       (!term || [p.name, p.description, p.fish?.color, p.sku].some((f) => f?.toLowerCase().includes(term))),

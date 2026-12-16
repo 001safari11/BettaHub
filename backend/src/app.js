@@ -20,6 +20,7 @@ import { paymentsRouter } from './routes/payments.js';
 import { expireUnpaidOrders } from './payments/settle.js';
 import { remindReviews } from './mail/reviewReminders.js';
 import { chatsRouter, dropOldChatFiles } from './routes/chats.js';
+import { createFishAnnouncer, fishAlertsRouter } from './routes/fishAlerts.js';
 import { dropOldVisits, visitsRouter } from './routes/visits.js';
 import { createShopAlerts } from './mail/shopAlerts.js';
 import { adminRouter } from './routes/admin.js';
@@ -84,6 +85,7 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     app.use('/api/visit', rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/account/chat', rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false })); // counts the 8-second refresh too
     app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
+    app.use('/api/new-fish-alerts', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false }));
     app.use('/api/site-rating', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }));
   }
 
@@ -96,7 +98,8 @@ export function createApp({ store, db, config, payments, mailer = createMailer()
     paymentsRouter(store, config, payments, writes, notifyOrder),
     accountRouter(store, config, { payments: payments.mode === 'xendit' ? (payments.live ? 'live' : 'test') : payments.mode, mail: mailer.mode }),
     profileRouter(store, config, writes),
-    adminRouter(store, config, writes, notifyOrder),
+    adminRouter(store, config, writes, notifyOrder, createFishAnnouncer(store, writes, mailer, config.appUrl)),
+    fishAlertsRouter(store, writes),
     appointmentsRouter(store, config, writes, alertShop),
     refundsRouter(store, config, writes, alertShop),
     reviewsRouter(store, config, writes),
