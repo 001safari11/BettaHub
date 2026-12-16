@@ -221,8 +221,10 @@ function TrustPanel() {
   );
 }
 
-const glassInputs = '[&_input]:rounded-xl [&_input]:bg-white/[0.04] [&_input]:py-3';
-const goldButton = 'group flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 py-3.5 font-condensed text-lg font-extrabold uppercase tracking-[0.04em] text-tag-ink shadow-[0_12px_28px_-12px_rgb(214_178_110/0.7)] transition-colors duration-300 hover:bg-gold-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-70';
+const glassInputs = '[&_input]:rounded-none [&_input]:border-x-0 [&_input]:border-t-0 [&_input]:border-b-2 [&_input]:bg-transparent [&_input]:pl-0.5 [&_input]:py-2.5 [&_input:not([aria-invalid=true])]:border-white/45 [&_input:focus]:border-gold';
+// See-through glass: little blur, so the gold light and the BETTAHUB word stay visible behind the card.
+const glassCard = 'relative rounded-[2rem] border border-white/15 bg-white/[0.04] p-7 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-[3px] max-sm:rounded-3xl max-sm:px-4 max-sm:py-7 sm:px-7 sm:py-12';
+const goldButton = 'group flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 font-condensed text-sm sm:py-2.5 sm:text-base font-extrabold uppercase tracking-[0.04em] text-tag-ink shadow-[0_12px_28px_-12px_rgb(214_178_110/0.7)] transition-colors duration-300 hover:bg-gold-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-70';
 
 export function LoginPage() {
   const demo = useDemo();
@@ -262,18 +264,14 @@ export function LoginPage() {
   const next = location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/';
   return (
     <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
-      <GoldRibbons />
-      <div className="relative w-full max-w-md">
-        {/* Frosted glass, lit at the top edge like the shop's photo frames; gold brackets at two corners. */}
-        <div className="relative rounded-3xl border border-white/12 bg-[rgb(20_20_22/0.42)] p-7 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-2xl backdrop-saturate-150 sm:p-10">
-          <span aria-hidden="true" className="pointer-events-none absolute -left-px -top-px size-10 rounded-tl-3xl border-l-2 border-t-2 border-gold/70" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-px -right-px size-10 rounded-br-3xl border-b-2 border-r-2 border-gold/70" />
-          <h1 className="font-condensed text-4xl font-extrabold uppercase leading-[0.92] text-tag sm:text-5xl">Welcome <span className="text-gold">back</span></h1>
-          <p className="mt-3 text-mute">Log in to track your orders, saved addresses and bookings.</p>
+      <ShowcaseBackdrop />
+      <div className="relative w-full max-w-[17.5rem] sm:max-w-[20rem]">
+        <div className={glassCard}>
+          <h1 className="whitespace-nowrap font-condensed text-[1.45rem] font-extrabold uppercase leading-none text-tag sm:text-[1.7rem]">Welcome <span className="text-gold">back</span></h1>
           {!withPassword && (
-            <EmailCodeForm onDone={(data) => goOn(acceptSession(data))} formClass={`mt-8 space-y-5 ${glassInputs}`} submitClass={goldButton} submitLabel="Email me a code" />
+            <EmailCodeForm onDone={(data) => goOn(acceptSession(data))} formClass={`mt-5 space-y-4 sm:mt-8 sm:space-y-5 ${glassInputs}`} submitClass={goldButton} submitLabel="Email me a code" />
           )}
-          {withPassword && <form noValidate onSubmit={submit} className={`mt-8 space-y-5 ${glassInputs}`}>
+          {withPassword && <form noValidate onSubmit={submit} className={`mt-5 space-y-4 sm:mt-8 sm:space-y-5 ${glassInputs}`}>
             {error && <ErrorBlock message={error} />}
             <Field label="Username or email" name="identifier" autoComplete="username" placeholder="you@example.com" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} error={errors.identifier} />
             <div>
@@ -289,9 +287,10 @@ export function LoginPage() {
             {withPassword ? 'Log in with an email code instead' : 'Log in with a password instead'}
           </button>
           <SocialLogin next={next} glass />
-          <p className="mt-8 text-center text-mute">New to BettaHub? <Link to="/signup" className="font-semibold text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Create an account</Link></p>
+          <p className="mt-5 text-center text-sm text-mute sm:mt-8 sm:text-base">New to BettaHub? <Link to="/signup" className="font-semibold text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Create an account</Link></p>
           {demo && <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>}
         </div>
+        <StageRing />
         <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mute">
           {PROMISES.slice(0, 3).map(([Icon, title]) => (
             <li key={title} className="flex items-center gap-1.5"><Icon className="size-4 text-gold" aria-hidden="true" />{title}</li>
@@ -302,49 +301,44 @@ export function LoginPage() {
   );
 }
 
-/** Gold silk ribbons drifting slowly behind the login card. */
-function GoldRibbons() {
-  const ribbons = [
-    ['M-200 640 C 200 420, 520 760, 900 520 S 1500 260, 1900 380', 150, 0.55],
-    ['M-200 820 C 260 600, 640 900, 1040 680 S 1560 520, 1900 620', 90, 0.4],
-    ['M-200 200 C 300 360, 620 80, 980 240 S 1520 420, 1900 180', 120, 0.35],
-    ['M-200 470 C 240 300, 560 600, 960 380 S 1500 120, 1900 260', 34, 0.8],
-  ];
+/** The homepage showcase's look: warm gold light on black and a big outlined BETTAHUB behind the glass card. */
+function ShowcaseBackdrop() {
   return (
-    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink">
-      <svg viewBox="0 0 1700 1000" preserveAspectRatio="xMidYMid slice" className="ribbon-drift size-full">
-        <defs>
-          <linearGradient id="ribbon-gold" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#0b0b0c" />
-            <stop offset="0.35" stopColor="#8a6a32" />
-            <stop offset="0.5" stopColor="#f0d49a" />
-            <stop offset="0.65" stopColor="#b8893f" />
-            <stop offset="1" stopColor="#0b0b0c" />
-          </linearGradient>
-          <filter id="ribbon-soft"><feGaussianBlur stdDeviation="6" /></filter>
-        </defs>
-        {ribbons.map(([d, w, o]) => (
-          <g key={d} opacity={o}>
-            <path d={d} fill="none" stroke="#000" strokeWidth={w + 30} strokeLinecap="round" opacity="0.7" filter="url(#ribbon-soft)" />
-            <path d={d} fill="none" stroke="url(#ribbon-gold)" strokeWidth={w} strokeLinecap="round" />
-            <path d={d} fill="none" stroke="#fff3d6" strokeWidth={Math.max(2, w * 0.04)} strokeLinecap="round" opacity="0.5" transform={`translate(0 ${-w * 0.3})`} />
-          </g>
-        ))}
-      </svg>
-      {/* Keep the middle dark so the card reads, and fade the edges into the shop's black. */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_45%_55%_at_50%_50%,rgb(11_11_12/0.55),transparent_80%),linear-gradient(to_bottom,rgb(11_11_12/0.6),transparent_25%,transparent_75%,rgb(11_11_12/0.8))]" />
-    </div>
+    <>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink bg-[radial-gradient(ellipse_55%_45%_at_50%_45%,rgb(214_178_110/0.2),rgb(214_178_110/0.05)_55%,transparent_80%)]" />
+      <p aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap font-condensed text-[7rem] font-extrabold uppercase leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(214_178_110_/_0.4)] max-sm:text-[5.2rem] sm:text-[11rem] lg:text-[14rem]">Bettahub</p>
+    </>
   );
 }
+
+/** The gold ellipse the showcase frames stand on. */
+const StageRing = () => <div aria-hidden="true" className="pointer-events-none mx-auto -mt-6 h-12 w-[115%] -translate-x-[6.5%] rounded-[50%] border border-gold/25" />;
 
 export function SignupPage() {
   const { acceptSession } = useAuth();
   const navigate = useNavigate();
   return (
-    <AuthShell title="Create an account" sub="Save addresses, track orders and book pickup or a care consultation." footer={<>Already have an account? <Link to="/login" className={btn.link}>Log in</Link></>}>
-      <SocialLogin next="/account" />
-      <EmailCodeForm onDone={(data) => navigate(acceptSession(data), { replace: true })} />
-    </AuthShell>
+    <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-12 sm:py-20">
+      <ShowcaseBackdrop />
+      <div className="relative w-full max-w-[17.5rem] sm:max-w-[20rem]">
+        <div className={glassCard}>
+          <h1 className="whitespace-nowrap font-condensed text-[1.45rem] font-extrabold uppercase leading-none text-tag sm:text-[1.7rem]">Create an <span className="text-gold">account</span></h1>
+          <p className="mt-2 text-sm text-mute sm:mt-3 sm:text-base">Save addresses, track orders and book pickup or a care consultation.</p>
+          <EmailCodeForm onDone={(data) => navigate(acceptSession(data), { replace: true })} formClass={`mt-5 space-y-4 sm:mt-8 sm:space-y-5 ${glassInputs}`} submitClass={goldButton} submitLabel="Email me a code" />
+          <SocialLogin next="/account" glass />
+          <div className="mt-6 text-center sm:mt-8">
+            <p className="text-sm text-mute">Already have an account?</p>
+            <Link to="/login" className="mt-2 inline-flex items-center justify-center rounded-full border border-gold/60 px-8 py-2 font-condensed text-sm font-extrabold uppercase tracking-[0.06em] text-gold transition-colors hover:bg-gold hover:text-tag-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Log in</Link>
+          </div>
+        </div>
+        <StageRing />
+        <ul className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mute">
+          {PROMISES.slice(0, 3).map(([Icon, title]) => (
+            <li key={title} className="flex items-center gap-1.5"><Icon className="size-4 text-gold" aria-hidden="true" />{title}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 

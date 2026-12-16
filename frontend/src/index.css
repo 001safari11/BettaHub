@@ -143,16 +143,6 @@
 
 /* Specks drifting in the water in front of the black, as in the film: two layers at different speeds. */
 
-/* The login page's gold ribbons drift and settle, slowly, like silk in water. */
-@keyframes ribbon-drift {
-  from { transform: translate3d(-2%, 1%, 0) scale(1.06) rotate(-1deg); }
-  to { transform: translate3d(2%, -1.5%, 0) scale(1.1) rotate(1deg); }
-}
-
-@utility ribbon-drift {
-  animation: ribbon-drift 22s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-}
-
 @keyframes fin-beat {
   0%, 100% { transform: rotateY(-3deg) scale(1, 1); }
   50% { transform: rotateY(3deg) scale(0.99, 1.03); }
@@ -277,7 +267,7 @@
   .showcase-fish, .showcase-word, .showcase-rise, .showcase-card, .showcase-orbit { animation: none !important; }
   .showcase-track, .showcase-slide { transition: none !important; }
   .showcase-glow { animation: none !important; }
-  .ribbon-drift, .fish-swim, .fish-bob, .fish-yaw, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
+  .fish-swim, .fish-bob, .fish-yaw, .fin-beat, .tail-wag, .betta-caudal, .betta-dorsal, .betta-anal, .betta-pec { animation: none !important; }
   .alive-photo, .alive-fins { filter: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
