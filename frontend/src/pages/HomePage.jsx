@@ -11,7 +11,6 @@ import { StockLine } from '../components/LotTag.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
 import { btn, ErrorBlock, LoadingBlock, LotSkeletons, SampleNote, Stars } from '../components/ui.jsx';
-import NotifyForm from '../components/NotifyForm.jsx';
 
 const TAILS = [
   { tail: 'halfmoon', label: 'Halfmoon', note: 'Tail spreads a full 180°, like an open fan · 5–7 cm', photo: '/fish/halfmoon.jpg' },
@@ -205,18 +204,6 @@ function RecentlySold() {
   );
 }
 
-function NewFishAlert() {
-  return (
-    <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
-      <div className="mx-auto max-w-2xl rounded-3xl border border-gold/25 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-5 text-center shadow-[0_0_48px_-16px_rgb(214_178_110/0.3)] sm:p-8">
-        <h2 className="font-condensed text-2xl font-extrabold uppercase leading-none text-tag sm:text-3xl">Be first to the new spawns</h2>
-        <p className="mt-2 text-sm text-mute">New lots go fast. Leave your email and we'll tell you when fresh bettas are listed.</p>
-        <NotifyForm className="mx-auto mt-4 max-w-md text-left" />
-      </div>
-    </section>
-  );
-}
-
 function ShopByTail() {
   // Only tails the shop has lots of: a tile that opens an empty shelf is a dead end.
   const stocked = useApi('/products', { limit: 1 }).data?.facets?.tails;
@@ -373,7 +360,6 @@ export default function HomePage() {
       {/* "New to bettas?" is hidden for now; put <Beginners /> back here to show it. */}
       <Shipping />
       <Testimonials />
-      <NewFishAlert />
     </>
   );
 }

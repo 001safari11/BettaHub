@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, Ruler, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellRing, Trophy } from 'lucide-react';
 import Jar from './art/Jar.jsx';
 import AwardsDialog from './AwardsDialog.jsx';
+import NotifyForm from './NotifyForm.jsx';
 import { lotNo, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import { AWARDS } from '../lib/awards.js';
 
@@ -101,7 +102,7 @@ export default function FishShowcase({ products }) {
             <Link to={`/shop/${fish.slug}`} className="hover:underline">{fish.name}</Link>
           </h2>
           <dl className="showcase-rise mt-2 flex flex-wrap gap-1 text-[10px] sm:mt-3 sm:gap-1.5 sm:text-xs lg:mt-5 lg:gap-2 lg:text-sm" style={{ animationDelay: '160ms' }}>
-            {[['Tail', tail], ['Color', fish.fish?.color], ['Sex', SEX_LABEL[fish.fish?.sex]]]
+            {[['Tail', tail], ['Color', fish.fish?.color], ['Sex', SEX_LABEL[fish.fish?.sex]], ['Size', fish.fish?.sizeCm && `${fish.fish.sizeCm} cm`], ['Age', fish.fish?.ageMonths && `${fish.fish.ageMonths} mo`]]
               .filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="flex max-w-full gap-1 rounded-full border border-[#d6b26e]/30 bg-[#d6b26e]/5 px-2 py-0.5 sm:gap-1.5 sm:px-2.5 lg:px-3 lg:py-1">
                 <dt className="text-[#d6b26e]">{k}</dt><dd className="truncate font-semibold text-tag">{v}</dd>
@@ -154,7 +155,7 @@ export default function FishShowcase({ products }) {
         </div>
       </div>
 
-      {/* Bottom row: a way into the trophies, the counter and arrows, and two facts about this fish. */}
+      {/* Bottom row: a way into the trophies, the counter and arrows, and the new-fish alert. */}
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 [@media(max-height:600px)]:mt-2.5 sm:gap-3 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
         {/* The trophy card: both show photos and what they won. */}
         <button type="button" onClick={() => setAwardsOpen(true)} aria-haspopup="dialog" className="group flex min-w-0 items-center gap-2 rounded-xl border border-[#d6b26e]/35 bg-gradient-to-r from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-1.5 pr-2 text-left backdrop-blur transition-colors hover:border-[#d6b26e]/70 sm:gap-3 sm:rounded-2xl sm:p-2 sm:pr-3 lg:w-[22rem] lg:p-2.5">
@@ -174,14 +175,13 @@ export default function FishShowcase({ products }) {
 
         <div className="hidden lg:block">{controls}</div>
 
-        <div key={`facts-${fish.id}`} className="flex gap-2 lg:justify-end lg:gap-3">
-          {[[Ruler, fish.fish?.sizeCm && `${fish.fish.sizeCm} cm`, 'Body size'], [Calendar, fish.fish?.ageMonths && `${fish.fish.ageMonths} mo`, 'Age']].filter(([, v]) => v).map(([Icon, v, label], k) => (
-            <div key={label} className="showcase-rise flex w-16 flex-col justify-center rounded-xl border border-glass/15 bg-shelf-2/70 p-2 backdrop-blur lg:w-32 lg:rounded-2xl lg:p-4" style={{ animationDelay: `${200 + k * 80}ms` }}>
-              <Icon className="size-3.5 text-[#d6b26e] lg:size-5" aria-hidden="true" />
-              <p className="mt-1 whitespace-nowrap font-condensed text-base font-extrabold text-tag tabular lg:mt-3 lg:text-3xl">{v}</p>
-              <p className="text-[10px] text-mute lg:text-sm">{label}</p>
-            </div>
-          ))}
+        {/* The new-fish alert, in the trophy card's size and look. Full width under it on phones. */}
+        <div className="col-span-2 flex min-w-0 items-center gap-2 rounded-xl border border-[#d6b26e]/35 bg-gradient-to-l from-[#d6b26e]/15 via-shelf-2/70 to-shelf-2/70 p-1.5 pr-2 backdrop-blur sm:gap-3 sm:rounded-2xl sm:p-2 sm:pr-3 lg:col-span-1 lg:w-[22rem] lg:self-stretch lg:justify-self-end lg:p-2.5">
+          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#d6b26e]/30 bg-ink/60 sm:size-11 sm:rounded-xl lg:size-14"><BellRing className="size-4 text-[#d6b26e] sm:size-5 lg:size-6" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="whitespace-nowrap font-condensed text-[10px] font-bold uppercase text-tag sm:text-sm sm:tracking-[0.12em] lg:text-base">Be first to the new spawns</p>
+            <NotifyForm compact className="mt-1" />
+          </div>
         </div>
       </div>
       <AwardsDialog open={awardsOpen} onClose={() => setAwardsOpen(false)} />

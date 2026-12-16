@@ -24,6 +24,11 @@ export default function ProductLot({ product: p, headingLevel = 3 }) {
       <H className="relative mt-0.5 line-clamp-2 font-condensed text-[11px] font-extrabold uppercase leading-tight text-tag sm:mt-1 sm:text-sm">
         <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
       </H>
+      {p.type === 'fish' && (p.fish?.sizeCm || p.fish?.ageMonths) && (
+        <p className="relative mt-0.5 font-condensed text-[10px] font-bold uppercase tracking-wide text-[#d6b26e] sm:text-xs">
+          {[p.fish.sizeCm && `${p.fish.sizeCm} cm`, p.fish.ageMonths && `${p.fish.ageMonths} mo`].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {details && <p className="relative mt-0.5 hidden text-xs text-mute sm:line-clamp-2">{details}</p>}
       <div className="relative mt-auto flex items-end justify-between gap-3 pt-1.5 sm:pt-3">
         <span className="font-condensed text-sm font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</span>

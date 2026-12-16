@@ -39,9 +39,9 @@ function SocialLogin({ next, glass = false }) {
   const href = (name) => `/api/auth/${name}?next=${encodeURIComponent(next)}`;
   const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
   if (glass) {
-    const glassBtn = `flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-tag transition-colors duration-300 hover:border-gold/50 hover:bg-white/[0.08] ${focus}`;
+    const glassBtn = `flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-tag transition-colors duration-300 hover:border-gold/50 hover:bg-white/[0.08] ${focus}`;
     return (
-      <div className="mt-7">
+      <div className="mt-5 sm:mt-7">
         {problem && <div className="mb-4"><ErrorBlock message={problem} /></div>}
         {(ready.google || ready.facebook) && (
           <>
@@ -223,7 +223,7 @@ function TrustPanel() {
 
 const glassInputs = '[&_input]:rounded-none [&_input]:border-x-0 [&_input]:border-t-0 [&_input]:border-b-2 [&_input]:bg-transparent [&_input]:pl-0.5 [&_input]:py-2.5 [&_input:not([aria-invalid=true])]:border-white/45 [&_input:focus]:border-gold';
 // See-through glass: little blur, so the gold light and the BETTAHUB word stay visible behind the card.
-const glassCard = 'relative rounded-[2rem] border border-white/15 bg-white/[0.04] p-7 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-[3px] max-sm:rounded-3xl max-sm:px-4 max-sm:py-7 sm:px-7 sm:py-12';
+const glassCard = 'relative rounded-[2rem] border border-white/15 bg-white/[0.04] p-7 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-[3px] max-sm:rounded-3xl max-sm:px-4 max-sm:py-6 sm:px-7 sm:py-12';
 const goldButton = 'group flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 font-condensed text-sm sm:py-2.5 sm:text-base font-extrabold uppercase tracking-[0.04em] text-tag-ink shadow-[0_12px_28px_-12px_rgb(214_178_110/0.7)] transition-colors duration-300 hover:bg-gold-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-70';
 
 export function LoginPage() {
@@ -263,9 +263,9 @@ export function LoginPage() {
 
   const next = location.state?.from && !location.state.from.startsWith('/admin') ? location.state.from : '/';
   return (
-    <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
+    <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-8 sm:py-20">
       <ShowcaseBackdrop />
-      <div className="relative w-full max-w-[17.5rem] sm:max-w-[20rem]">
+      <div className="relative w-full max-w-[16rem] sm:max-w-[20rem]">
         <div className={glassCard}>
           <h1 className="whitespace-nowrap font-condensed text-[1.45rem] font-extrabold uppercase leading-none text-tag sm:text-[1.7rem]">Welcome <span className="text-gold">back</span></h1>
           {!withPassword && (
@@ -287,11 +287,11 @@ export function LoginPage() {
             {withPassword ? 'Log in with an email code instead' : 'Log in with a password instead'}
           </button>
           <SocialLogin next={next} glass />
-          <p className="mt-5 text-center text-sm text-mute sm:mt-8 sm:text-base">New to BettaHub? <Link to="/signup" className="font-semibold text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Create an account</Link></p>
+          <p className="mt-5 text-center text-sm text-mute sm:mt-8 sm:text-base">New to BettaHub? <Link to="/signup" className="whitespace-nowrap font-semibold text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Create an account</Link></p>
           {demo && <p className="mt-6 flex gap-2 text-sm text-mute"><Info className="size-4 shrink-0" aria-hidden="true" />Demo accounts are listed in mock/README.md.</p>}
         </div>
         <StageRing />
-        <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mute">
+        <ul className="mt-4 hidden flex-wrap justify-center gap-x-5 sm:flex gap-y-2 text-sm text-mute">
           {PROMISES.slice(0, 3).map(([Icon, title]) => (
             <li key={title} className="flex items-center gap-1.5"><Icon className="size-4 text-gold" aria-hidden="true" />{title}</li>
           ))}
@@ -318,9 +318,9 @@ export function SignupPage() {
   const { acceptSession } = useAuth();
   const navigate = useNavigate();
   return (
-    <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-12 sm:py-20">
+    <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 py-8 sm:py-20">
       <ShowcaseBackdrop />
-      <div className="relative w-full max-w-[17.5rem] sm:max-w-[20rem]">
+      <div className="relative w-full max-w-[16rem] sm:max-w-[20rem]">
         <div className={glassCard}>
           <h1 className="whitespace-nowrap font-condensed text-[1.45rem] font-extrabold uppercase leading-none text-tag sm:text-[1.7rem]">Create an <span className="text-gold">account</span></h1>
           <p className="mt-2 text-sm text-mute sm:mt-3 sm:text-base">Save addresses, track orders and book pickup or a care consultation.</p>
@@ -332,7 +332,7 @@ export function SignupPage() {
           </div>
         </div>
         <StageRing />
-        <ul className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mute">
+        <ul className="mt-4 hidden flex-wrap justify-center gap-x-5 sm:flex gap-y-2 text-sm text-mute">
           {PROMISES.slice(0, 3).map(([Icon, title]) => (
             <li key={title} className="flex items-center gap-1.5"><Icon className="size-4 text-gold" aria-hidden="true" />{title}</li>
           ))}
