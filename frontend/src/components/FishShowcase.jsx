@@ -129,11 +129,11 @@ export default function FishShowcase({ products }) {
                   className={`showcase-slide relative shrink-0 ${on ? 'showcase-slide-on' : ''} ${i < pos ? 'opacity-0' : on ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}>
                   {on && <div aria-hidden="true" className="showcase-glow absolute inset-[2%] rounded-[2.5rem] bg-[radial-gradient(closest-side,rgb(214_178_110_/_0.14),transparent)] blur-2xl" />}
                   {on ? (
-                    <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit />{!p.inStock && <span className="pointer-events-none absolute left-[9%] top-[8%] z-20 rounded-full bg-gradient-to-r from-gold to-gold-2/80 px-2 py-0.5 font-condensed text-[10px] font-bold uppercase tracking-wider text-tag-ink shadow lg:text-[11px]">Sold</span>}</Link>
+                    <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit /></Link>
                   ) : (
                     <button type="button" onClick={() => go(i, i > pos ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
                       className="group block w-full text-left transition-transform duration-300 hover:-translate-y-1">
-                      <span className="pointer-events-none relative block"><Jar product={p} />{!p.inStock && <span className="pointer-events-none absolute left-[9%] top-[8%] z-20 rounded-full bg-gradient-to-r from-gold to-gold-2/80 px-2 py-0.5 font-condensed text-[10px] font-bold uppercase tracking-wider text-tag-ink shadow lg:text-[11px]">Sold</span>}</span>
+                      <span className="pointer-events-none relative block"><Jar product={p} /></span>
                       <span className="mt-0.5 block truncate px-[5%] text-[11px] font-semibold leading-tight text-tag group-hover:text-[#e3c68c] sm:text-xs lg:text-sm">{p.name}</span>
                       
                     </button>
