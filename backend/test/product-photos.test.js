@@ -78,9 +78,9 @@ describe('product photos', () => {
     expect(qr.status).toBe(400);
   });
 
-  it('refuses files over 1 MB', async () => {
+  it('refuses files over 4 MB', async () => {
     const { app } = await makeApp();
-    const res = await upload(app, await asAdmin(app), 'prd-001', 0, Buffer.concat([JPEG, Buffer.alloc(1024 * 1024)]));
+    const res = await upload(app, await asAdmin(app), 'prd-001', 0, Buffer.concat([JPEG, Buffer.alloc(4 * 1024 * 1024)]));
     expect(res.status).toBe(413);
   });
 

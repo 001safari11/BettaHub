@@ -396,13 +396,14 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}, annou
   });
 
   // Product photos: four slots (0 is shown first). The body is the raw image, already shrunk by the browser.
+  // 4 MB so an animated GIF from a real fish video fits; still photos are shrunk well under 1 MB by the browser.
   const photoSlot = (req) => {
     const slot = Number(req.params.slot);
     if (!Number.isInteger(slot) || slot < 0 || slot > 3) throw new AppError(404, 'NOT_FOUND', 'Photo slots are 0 to 3.');
     return slot;
   };
 
-  router.put('/admin/products/:id/photos/:slot', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
+  router.put('/admin/products/:id/photos/:slot', express.raw({ type: () => true, limit: '4mb' }), async (req, res) => {
     const product = findProduct(req.params.id);
     const slot = photoSlot(req);
     const contentType = Buffer.isBuffer(req.body) ? imageType(req.body) : null; // trust the bytes, not the header
