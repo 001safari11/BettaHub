@@ -162,7 +162,7 @@ export default function ShopPage() {
             {demo && <span className="ml-auto"><SampleNote>Sample listings</SampleNote></span>}
           </div>
 
-          {loading && !data && <LotSkeletons count={12} className="grid grid-cols-3 gap-2 sm:gap-4 xl:grid-cols-4" />}
+          {loading && !data && <LotSkeletons count={12} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4" />}
           {error && <ErrorBlock message={error} onRetry={reload} />}
           {data && data.items.length === 0 && (
             <EmptyBlock title="No lots match those filters">
@@ -171,7 +171,7 @@ export default function ShopPage() {
             </EmptyBlock>
           )}
           {data && data.items.length > 0 && (
-            <div className={`grid grid-cols-3 gap-2 transition-opacity sm:gap-4 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
+            <div className={`grid grid-cols-2 gap-2.5 transition-opacity sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
               {data.items.map((p) => <ProductLot key={p.id} product={p} headingLevel={2} />)}
             </div>
           )}

@@ -1,45 +1,61 @@
 import { Link } from 'react-router-dom';
-import { ShoppingBag } from 'lucide-react';
-import Jar from './art/Jar.jsx';
-import { StockLine, specRows } from './LotTag.jsx';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
+import BettaArt from './art/BettaArt.jsx';
+import SupplyArt from './art/SupplyArt.jsx';
 import { useCart } from '../context/CartContext.jsx';
-import { lotNo, peso } from '../lib/format.js';
+import { lotNo, peso, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 
 /**
- * A lot as a glass card in the showcase style: its frame on top, then the gold lot label, name, the main details,
- * price and stock, and the red Add to cart. Used in every product grid (shop, related lots, the starter kit).
+ * A lot as a photo card: a wide picture across the top (the lot's photo, shot on black, or its drawing on dark
+ * water), then the gold lot line, a few details as chips, the price and a gold button. Fish open their page
+ * (each is one of a kind, seen before it is bought); supplies go straight into the cart. A lot that is gone
+ * carries a Sold mark on its picture. Used in every product grid: the shop, related lots and the home page.
  */
-export default function ProductLot({ product: p, headingLevel = 3 }) {
+export default function ProductLot({ product: p, headingLevel = 3, delay = 0 }) {
   const { add } = useCart();
   const H = `h${headingLevel}`;
-  const details = specRows(p).map(([, v]) => v).filter(Boolean).slice(0, 3).join(' · ');
+  const fish = p.type === 'fish';
+  const f = p.fish ?? {};
+  const to = `/shop/${p.slug}`;
+  const chips = fish
+    ? [SEX_LABEL[f.sex], f.sizeCm && `${f.sizeCm} cm`, f.ageMonths && `${f.ageMonths} mo`].filter(Boolean)
+    : [p.category?.name, p.supply?.unit].filter(Boolean);
+  const chip = 'shrink-0 rounded border border-line bg-ink/60 px-1 py-px text-[9px] leading-tight text-glass sm:px-1.5 sm:py-0.5 sm:text-[10px]';
+  const button = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold text-tag-ink transition-colors hover:bg-gold-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-mute sm:px-2 sm:py-1 sm:text-[11px]';
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-gold/20 bg-gradient-to-b from-shelf-2/90 to-shelf/80 p-1.5 sm:rounded-3xl sm:p-2 transition-[border-color,transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/60 hover:shadow-[0_0_40px_-12px_rgb(214_178_110/0.45)] sm:p-4">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
-        style={{ background: 'radial-gradient(ellipse 70% 45% at 50% 28%, rgb(214 178 110 / 0.18), transparent 70%)' }} />
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[11rem] sm:max-w-[11.5rem]"><Jar product={p} square /></Link>
-      <div className="relative mt-2 flex items-baseline justify-between gap-2 sm:mt-3">
-        <span className="font-condensed text-[9px] font-bold uppercase tracking-[0.15em] sm:text-[10px] sm:tracking-[0.2em] text-[#d6b26e]">( {lotNo(p.lot)} )</span>
+    <article className="showcase-rise group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-shelf transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/50" style={{ animationDelay: `${delay}ms` }}>
+      <Link to={to} tabIndex={-1} aria-hidden="true" className="relative block aspect-[16/11] overflow-hidden bg-[radial-gradient(ellipse_70%_70%_at_50%_45%,#0f2a3a,#05090c_75%)]">
+        {p.photo ? (
+          <img src={p.photo} alt="" loading="lazy" className={`size-full transition-transform duration-700 group-hover:scale-105 ${fish ? 'object-cover' : 'object-contain p-3'}`} />
+        ) : (
+          <span className="grid size-full place-items-center">
+            {fish
+              ? <BettaArt art={p.art} tail={f.tail} sex={f.sex} className="fin-beat w-[72%] brightness-110 transition-transform duration-700 group-hover:scale-105" />
+              : <SupplyArt icon={p.supply?.icon} className="w-[55%] text-glass/80" />}
+          </span>
+        )}
+        {!p.inStock && <span className="absolute left-2 top-2 rounded-full bg-gradient-to-r from-gold to-gold-2/80 px-2 py-0.5 font-condensed text-[10px] font-bold uppercase tracking-wider text-tag-ink shadow sm:text-[11px]">Sold</span>}
+      </Link>
+      <div className="flex flex-1 flex-col gap-1 p-2 sm:gap-1.5 sm:p-2.5">
+        <H className="truncate font-condensed text-[10px] font-bold uppercase tracking-[0.1em] text-gold sm:text-xs" title={p.name}>
+          <Link to={to} className="hover:underline">
+            {fish ? <>{lotNo(p.lot)} · {TAIL_LABEL[f.tail] ?? f.tail}<span className="sr-only">: {p.name}</span></> : p.name}
+          </Link>
+        </H>
+        {chips.length > 0 && <ul className="flex gap-1 overflow-hidden">{chips.map((c) => <li key={c} className={chip}>{c}</li>)}</ul>}
+        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1">
+          <span className="font-condensed text-sm font-extrabold text-tag tabular sm:text-base">{peso(p.price)}</span>
+          {fish ? (
+            <Link to={to} className={button}>
+              View<span className="max-sm:sr-only"> Betta</span><span className="sr-only">: {p.name}</span><ArrowRight className="size-2.5 sm:size-3" aria-hidden="true" />
+            </Link>
+          ) : (
+            <button type="button" onClick={() => add(p)} disabled={!p.inStock} className={button}>
+              <ShoppingBag className="size-2.5 sm:size-3" aria-hidden="true" />{p.inStock ? 'Add' : 'Sold out'}<span className="sr-only">: {p.name}</span>
+            </button>
+          )}
+        </div>
       </div>
-      <H className="relative mt-0.5 line-clamp-2 font-condensed text-[11px] font-extrabold uppercase leading-tight text-tag sm:mt-1 sm:text-sm">
-        <Link to={`/shop/${p.slug}`} className="hover:underline">{p.name}</Link>
-      </H>
-      {p.type === 'fish' && (p.fish?.sizeCm || p.fish?.ageMonths) && (
-        <p className="relative mt-0.5 font-condensed text-[10px] font-bold uppercase tracking-wide text-[#d6b26e] sm:text-xs">
-          {[p.fish.sizeCm && `${p.fish.sizeCm} cm`, p.fish.ageMonths && `${p.fish.ageMonths} mo`].filter(Boolean).join(' · ')}
-        </p>
-      )}
-      {details && <p className="relative mt-0.5 hidden text-xs text-mute sm:line-clamp-2">{details}</p>}
-      <div className="relative mt-auto flex items-end justify-between gap-3 pt-1.5 sm:pt-3">
-        <span className="font-condensed text-sm font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</span>
-        <span className="hidden text-xs sm:inline"><StockLine stock={p.stock} /></span>
-      </div>
-      <button type="button" onClick={() => add(p)} disabled={!p.inStock}
-        className="relative mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl sm:mt-3 sm:gap-2 sm:rounded-2xl bg-gradient-to-r from-gold to-gold-2/80 py-1.5 text-[11px] font-bold text-tag-ink sm:py-2 sm:text-xs transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:bg-none disabled:bg-line disabled:text-mute sm:text-sm">
-        <ShoppingBag className="hidden size-4 sm:block" aria-hidden="true" />
-        {p.inStock ? 'Add to cart' : 'Sold out'}
-        <span className="sr-only">: {p.name}</span>
-      </button>
     </article>
   );
 }

@@ -7,6 +7,7 @@ import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { lotNo, peso, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import FishShowcase from '../components/FishShowcase.jsx';
+import ProductLot from '../components/ProductLot.jsx';
 import { StockLine } from '../components/LotTag.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import BettaArt from '../components/art/BettaArt.jsx';
@@ -213,18 +214,18 @@ function TrustBar() {
   ];
   return (
     <section aria-label="Why buy from us" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:pt-10">
-      <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      <ul className="mx-auto grid max-w-4xl grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
         {items.map((t) => {
           const inner = (
             <>
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold sm:size-11"><t.icon className="size-3.5 sm:size-5" aria-hidden="true" /></span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold sm:size-8"><t.icon className="size-3 sm:size-4" aria-hidden="true" /></span>
               <span className="min-w-0">
-                <span className="block text-xs font-bold leading-tight text-tag sm:text-[15px]">{t.title}</span>
-                <span className="mt-0.5 block text-[10.5px] leading-snug text-mute sm:text-[13px]">{t.body}</span>
+                <span className="block text-[11px] font-bold leading-tight text-tag sm:text-[13px]">{t.title}</span>
+                <span className="mt-0.5 block text-[10px] leading-snug text-mute sm:text-[11px]">{t.body}</span>
               </span>
             </>
           );
-          const cls = 'flex h-full items-start gap-2 rounded-xl border border-line bg-shelf/70 p-2.5 sm:items-center sm:gap-3 sm:rounded-2xl sm:p-4';
+          const cls = 'flex h-full items-start gap-2 rounded-xl border border-line bg-shelf/70 p-2 sm:items-center sm:gap-2.5 sm:p-3';
           return (
             <li key={t.title}>
               {!t.to ? <div className={cls}>{inner}</div>
@@ -243,7 +244,7 @@ function CodeChip({ code }) {
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
   return (
-    <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#d6b26e]/70 bg-[#d6b26e]/10 px-2.5 py-1 font-condensed text-sm font-extrabold sm:px-3 sm:py-1.5 sm:text-base tracking-widest text-[#e3c68c] transition-colors hover:bg-[#d6b26e]/20">
+    <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-[#d6b26e]/70 bg-[#d6b26e]/10 px-2 py-0.5 font-condensed text-xs font-extrabold sm:py-1 sm:text-sm tracking-widest text-[#e3c68c] transition-colors hover:bg-[#d6b26e]/20">
       {code}
       {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5 opacity-70" aria-hidden="true" />}
       <span className="sr-only">{copied ? 'copied' : 'copy code'}</span>
@@ -260,24 +261,24 @@ function PromoBanner() {
   if (!codes.length) return null;
   const off = (c) => (c.type === 'percent' ? `${c.value}% off` : `${peso(c.value)} off`);
   return (
-    <section aria-label="Promo codes" className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-      <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#d6b26e]/30 bg-[linear-gradient(100deg,rgb(214_178_110/0.14),rgb(214_178_110/0.03)_55%,transparent)] p-3 sm:gap-5 sm:p-4">
-        <div aria-hidden="true" className="relative size-16 shrink-0 rounded-xl bg-[radial-gradient(closest-side,rgb(0_0_0/0.85),rgb(0_0_0/0.4))] sm:size-20">
+    <section aria-label="Promo codes" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+      <div className="relative mx-auto flex max-w-4xl items-center gap-3 overflow-hidden rounded-xl border border-[#d6b26e]/30 bg-[linear-gradient(100deg,rgb(214_178_110/0.14),rgb(214_178_110/0.03)_55%,transparent)] p-2 sm:gap-4 sm:p-2.5">
+        <div aria-hidden="true" className="relative size-11 shrink-0 rounded-lg bg-[radial-gradient(closest-side,rgb(0_0_0/0.85),rgb(0_0_0/0.4))] sm:size-14">
           {photo && <img src={photo} alt="" className="fin-beat size-full object-contain p-1" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-[#d6b26e]">Promo</p>
-          <ul className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+          <p className="font-condensed text-[10px] font-bold uppercase tracking-[0.2em] text-[#d6b26e]">Promo</p>
+          <ul className="mt-0.5 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
             {codes.map((c) => (
-              <li key={c.code} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-condensed text-lg font-extrabold uppercase leading-none text-tag sm:text-xl">{off(c)}</span>
+              <li key={c.code} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-x-3">
+                <span className="font-condensed text-sm font-extrabold uppercase leading-none text-tag sm:text-base">{off(c)}</span>
                 <CodeChip code={c.code} />
-                <span className="w-full text-xs text-mute sm:w-auto">{c.minSubtotal ? `On orders of ${peso(c.minSubtotal)} or more` : c.description}</span>
+                <span className="w-full text-[10px] text-mute sm:w-auto sm:text-[11px]">{c.minSubtotal ? `On orders of ${peso(c.minSubtotal)} or more` : c.description}</span>
               </li>
             ))}
           </ul>
         </div>
-        <Link to="/shop" className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#d6b26e] px-4 py-2 text-xs font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c] md:inline-flex">
+        <Link to="/shop" className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#d6b26e] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-[#e3c68c] md:inline-flex">
           Shop now <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
@@ -286,92 +287,24 @@ function PromoBanner() {
 }
 
 /** A lot as a glass card in the showcase's style: lit frame, gold lot label, name, one line of detail. */
-function ShowcaseCard({ product: p, delay = 0 }) {
-  const detail = p.type === 'fish' ? [TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail, p.fish?.color].filter(Boolean).join(' · ') : p.category?.name;
-  return (
-    // Every card the same size: a small frame, then one line each for lot, name and detail.
-    // On phones three to a row, the frame filling the card, so a screen shows a dozen fish.
-    <article className="showcase-rise group relative flex h-full flex-col overflow-hidden rounded-lg border border-glass/10 bg-shelf-2/60 px-1.5 pb-2 pt-1 text-center transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-[#d6b26e]/50 sm:rounded-xl sm:p-3" style={{ animationDelay: `${delay}ms` }}>
-      <Link to={`/shop/${p.slug}`} tabIndex={-1} aria-hidden="true" className="relative mx-auto block w-full max-w-[5.5rem] sm:max-w-[6rem]"><Jar product={p} /></Link>
-      <p className="mt-1.5 font-condensed text-[10px] font-bold uppercase tracking-[0.16em] text-[#d6b26e] sm:mt-2 sm:text-[11px] sm:tracking-[0.18em]">{lotNo(p.lot)}</p>
-      <h3 className="truncate font-condensed text-sm font-extrabold uppercase leading-tight text-tag sm:mt-0.5 sm:text-base" title={p.name}>
-        <Link to={`/shop/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
-      </h3>
-      {detail && <p className="mt-0.5 truncate text-[11px] text-mute sm:text-xs">{detail}</p>}
-      <p className="mt-auto pt-1.5 font-condensed text-base font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</p>
-    </article>
-  );
-}
-
-/** A lot for sale as a big card: the fish, lot and tail, sex · size · age chips, the price and a View betta button. */
-function FeaturedCard({ product: p, delay = 0 }) {
-  const f = p.fish ?? {};
-  const chips = [SEX_LABEL[f.sex], f.sizeCm && `${f.sizeCm} cm`, f.ageMonths && `${f.ageMonths} mo`].filter(Boolean);
-  const to = `/shop/${p.slug}`;
-  return (
-    <article className="showcase-rise group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-shelf transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/50" style={{ animationDelay: `${delay}ms` }}>
-      {/* A wide picture across the top: the lot's photo (shot on black) filling it, or its drawing on dark water. */}
-      <Link to={to} className="relative block aspect-[4/3] overflow-hidden bg-[radial-gradient(ellipse_70%_70%_at_50%_45%,#0f2a3a,#05090c_75%)]">
-        {p.photo
-          ? <img src={p.photo} alt={p.name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
-          : <span className="grid size-full place-items-center"><BettaArt art={p.art} tail={f.tail} sex={f.sex} className="fin-beat w-[72%] brightness-110 transition-transform duration-700 group-hover:scale-105" /><span className="sr-only">{p.name}</span></span>}
-      </Link>
-      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-3">
-        <h3 className="truncate font-condensed text-[11px] font-bold uppercase tracking-[0.12em] text-gold sm:text-[13px]" title={p.name}>
-          {lotNo(p.lot)} · {TAIL_LABEL[f.tail] ?? f.tail}<span className="sr-only">: {p.name}</span>
-        </h3>
-        {chips.length > 0 && (
-          <ul className="flex flex-wrap gap-1">
-            {chips.map((c) => <li key={c} className="rounded border border-line bg-ink/60 px-1.5 py-0.5 text-[10px] text-glass sm:text-[11px]">{c}</li>)}
-          </ul>
-        )}
-        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1">
-          <span className="font-condensed text-base font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</span>
-          <Link to={to} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-gold px-2 py-1 text-[11px] font-bold text-tag-ink transition-colors hover:bg-gold-2 sm:px-2.5 sm:text-xs">
-            View<span className="max-sm:sr-only"> Betta</span><span className="sr-only">: {p.name}</span><ArrowRight className="size-3" aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function FeaturedLots() {
   // Fish still for sale, the ones buyers pick most first.
   const { data, loading, error, reload } = useApi('/products', { type: 'fish', inStock: 'true', sort: 'best-selling', limit: 8 });
   if (data?.items.length === 0) return null; // nothing for sale: no empty heading
   return (
     <Section center title="Featured bettas — available lots" sub="The exact fish you see is the exact fish you get.">
-      {loading && <LotSkeletons count={4} className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4" />}
+      {loading && <LotSkeletons count={4} className="mx-auto grid max-w-4xl grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4" />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
         <>
-        <div className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+5)]:hidden md:grid-cols-4 lg:gap-4">
-          {data.items.map((p, k) => <FeaturedCard key={p.id} product={p} delay={k * 90} />)}
+        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-2.5 max-sm:[&>*:nth-child(n+5)]:hidden sm:gap-3 md:grid-cols-4">
+          {data.items.map((p, k) => <ProductLot key={p.id} product={p} delay={k * 90} />)}
         </div>
         <p className="mt-6 text-center sm:mt-8">
           <Link to="/shop?type=fish" className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 px-4 py-2 text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-tag-ink sm:px-5 sm:py-2.5 sm:text-sm">See all bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>
         </p>
         </>
       )}
-    </Section>
-  );
-}
-
-function RecentlySold() {
-  // Sold-out fish still listed: proof that real buyers take them home. Hidden until one sells out.
-  const { data } = useApi('/products', { type: 'fish', inStock: 'false', sort: 'best-selling', limit: 10 });
-  if (!data?.items.length) return null;
-  return (
-    <Section title="Gone to new homes" sub="Lots that already sold. New spawns are listed as new lots.">
-      <div className="grid grid-cols-3 gap-2 max-sm:[&>*:nth-child(n+7)]:hidden sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-4">
-        {data.items.map((p, k) => (
-          <div key={p.id} className="relative">
-            <ShowcaseCard product={p} delay={k * 90} />
-            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-gradient-to-r from-gold to-gold-2/80 px-2 py-0.5 font-condensed text-[10px] font-bold uppercase tracking-wider text-tag-ink">Sold</span>
-          </div>
-        ))}
-      </div>
     </Section>
   );
 }
@@ -466,6 +399,21 @@ function Beginners() {
 
 function Shipping() {
   const { data } = useApi('/shipping-methods');
+  const [open, setOpen] = useState(() => window.location.hash === '#shipping');
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href="#shipping"]');
+      if (!a) return;
+      e.preventDefault();
+      setOpen(true);
+      window.history.replaceState(null, '', '#shipping');
+      // Once it is on the page, bring it into view.
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('shipping')?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+  if (!open) return null;
   return (
     <Section id="shipping" title="How live fish travel" sub="Each betta ships in its own oxygenated bag inside an insulated box.">
       <div className="overflow-x-auto rounded-tag border border-line">
@@ -509,8 +457,8 @@ function Testimonials() {
         {data.items.map((t) => (
           <figure key={t.id} className="border-t border-line pt-6">
             {t.rating && <p className="mb-3"><Stars value={t.rating} label={`${t.rating} out of 5`} /></p>}
-            <blockquote className="text-sm leading-snug sm:text-xl text-tag">“{t.quote}”</blockquote>
-            <figcaption className="mt-4 text-sm text-mute">
+            <blockquote className="text-[13px] leading-relaxed text-tag sm:text-base">“{t.quote}”</blockquote>
+            <figcaption className="mt-3 text-xs text-mute sm:text-[13px]">
               {t.productSlug ? <Link to={`/shop/${t.productSlug}`} className="font-semibold text-glass hover:underline">{t.role}</Link> : <span className="font-semibold text-glass">{t.role}</span>} · {t.name}
             </figcaption>
           </figure>
@@ -528,7 +476,6 @@ export default function HomePage() {
       <PromoBanner />
       <FeaturedLots />
       <ShopByTail />
-      <RecentlySold />
       {/* "New to bettas?" is hidden for now; put <Beginners /> back here to show it. */}
       <Shipping />
       <Testimonials />
