@@ -9,7 +9,7 @@ import SocialIcon from './art/SocialIcon.jsx';
 const YEAR = new Date().getFullYear();
 
 const COLUMNS = [
-  { title: 'Shop', links: [['All lots', '/shop'], ['Live bettas', '/shop?category=live-bettas'], ['Breeding pairs', '/shop?category=breeding-pairs'], ['Supplies', '/shop?type=supply']] },
+  { title: 'Shop', links: [['All lots', '/shop'], ['Live bettas', '/shop?category=live-bettas'], ['Supplies', '/shop?type=supply']] },
   { title: 'Help', links: [['Shipping information', '/policies/shipping'], ['Return & refund policy', '/policies/returns'], ['FAQ', '/contact#faq'], ['Contact us', '/contact']] },
   { title: 'BettaHub', links: [['About us', '/about'], ['Privacy policy', '/policies/privacy'], ['Terms & conditions', '/policies/terms']] },
 ];
@@ -25,7 +25,7 @@ export default function Footer() {
           {info && (
             <address className="mt-5 space-y-2 not-italic text-mute">
               <p className="flex items-center gap-2"><Mail className="size-4" aria-hidden="true" /><a className="hover:text-tag" href={`mailto:${info.email}`}>{info.email}</a></p>
-              <p className="flex items-center gap-2"><Phone className="size-4" aria-hidden="true" />{info.phone}</p>
+              <p className="flex items-center gap-2"><Phone className="size-4" aria-hidden="true" /><a className="hover:text-tag" href={`tel:${(info.phone ?? "").replace(/[^\d+]/g, '')}`}>{info.phone}</a></p>
               <p className="flex items-center gap-2"><MapPin className="size-4" aria-hidden="true" />{info.address}</p>
               {info.placeholder && <p className="text-xs text-warn">Placeholder contact details until the real ones are set.</p>}
             </address>
