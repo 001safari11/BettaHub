@@ -44,6 +44,9 @@ describe('admin sales', () => {
     expect(res.body.totals.pieces).toBe(lines.reduce((n, i) => n + i.quantity, 0));
     expect(res.body.totals.sales).toBe(paid.reduce((n, o) => n + o.total, 0));
     expect(res.body.sold.find((r) => r.productId === order.items[0].productId).quantity).toBeGreaterThanOrEqual(order.items[0].quantity);
+    const byMonth = res.body.months.reduce((n, m) => n + m.sales, 0);
+    expect(byMonth).toBe(res.body.totals.sales);
+    expect(res.body.receipts.every((o) => /^\d{4}-\d{2}$/.test(o.month))).toBe(true);
     expect((await request(ctx.app).get('/api/admin/sales?month=2001-01').set(auth(ctx.admin))).body.receipts).toEqual([]);
     expect((await request(ctx.app).get('/api/admin/sales?month=2026-13').set(auth(ctx.admin))).status).toBe(400);
   });

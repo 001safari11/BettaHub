@@ -188,7 +188,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
-const salesQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() });
+const salesQuery = z.object({ month: z.string().regex(/^(all|\d{4}-(0[1-9]|1[0-2]))$/).optional() });
 const page = (items, q) => ({ items: items.slice((q.page - 1) * q.limit, q.page * q.limit), total: items.length, page: q.page, limit: q.limit });
 const has = (term, ...values) => !term || values.some((v) => v?.toString().toLowerCase().includes(term));
 
@@ -223,14 +223,16 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}, annou
     res.json(page(items, q));
   });
 
-  // Sales: every checkout of one shop-time month as a receipt, and what the paid ones sold.
+  // Sales: every checkout (all months, or one shop-time month) as a receipt, what the paid ones sold,
+  // and each month's paid totals.
   router.get('/admin/sales', (req, res) => {
     const settings = store.appointmentSettings;
-    const month = parse(salesQuery, req.query).month ?? shopDate(new Date(), settings).slice(0, 7);
+    const month = parse(salesQuery, req.query).month ?? 'all';
+    const monthOf = (o) => shopDate(new Date(o.createdAt), settings).slice(0, 7);
     const receipts = store.orders
-      .filter((o) => o.status !== 'cancelled' && shopDate(new Date(o.createdAt), settings).startsWith(month))
+      .filter((o) => o.status !== 'cancelled' && (month === 'all' || monthOf(o) === month))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map(adminOrder);
+      .map((o) => ({ ...adminOrder(o), month: monthOf(o) }));
     const paid = receipts.filter((o) => o.paymentStatus === 'paid');
     const byProduct = new Map();
     for (const o of paid) for (const i of o.items) {
@@ -241,8 +243,12 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}, annou
     }
     const sold = [...byProduct.values()].sort((a, b) => b.total - a.total);
     const sum = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
+    const months = [...new Set(receipts.map((o) => o.month))].map((m) => {
+      const rows = paid.filter((o) => o.month === m);
+      return { month: m, orders: rows.length, pieces: rows.reduce((n, o) => n + sum(o.items, 'quantity'), 0), sales: sum(rows, 'total') };
+    });
     res.json({
-      month, receipts, sold,
+      month, receipts, sold, months,
       totals: { orders: paid.length, pieces: sum(sold, 'quantity'), items: sum(sold, 'total'), discount: sum(paid, 'discount'), shipping: sum(paid, 'shippingFee'), sales: sum(paid, 'total') },
     });
   });

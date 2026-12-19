@@ -7,10 +7,12 @@ import StatusBadge from '../../components/StatusBadge.jsx';
 import { btn, EmptyBlock, ErrorBlock, LoadingBlock } from '../../components/ui.jsx';
 import { Table, td } from '../../components/admin.jsx';
 
-/** Every checkout as a receipt (items, pieces, prices), and what the month's paid orders sold. */
+const monthName = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+
+/** Every checkout: a ledger by month (buyer, items, date and time, month totals), receipts, and what sold. */
 export default function AdminSales() {
   const [month, setMonth] = useState('');
-  const { data, loading, error, reload } = useApi('/admin/sales', month ? { month } : undefined);
+  const { data, loading, error, reload } = useApi('/admin/sales', { month: month || 'all' });
   const [printing, setPrinting] = useState(null); // an order number, 'all', or null
 
   const print = (what) => {
@@ -25,9 +27,11 @@ export default function AdminSales() {
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <label className="text-sm text-mute">
           Month
-          <input type="month" value={month || data?.month || ''} onChange={(e) => setMonth(e.target.value)}
+          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)}
             className="mt-1 block rounded-tag border border-line bg-shelf px-3 py-2 text-tag [color-scheme:dark]" />
         </label>
+        <button type="button" onClick={() => setMonth('')} aria-pressed={!month}
+          className={`${btn.ghost} ${!month ? 'border-gold text-tag' : ''}`}>All months</button>
         {data?.receipts.length > 0 && <button type="button" onClick={() => print('all')} className={btn.ghost}><Printer className="size-4" aria-hidden="true" />Print all receipts</button>}
       </div>
 
@@ -44,10 +48,12 @@ export default function AdminSales() {
             ))}
           </dl>
 
+          <Ledger data={data} />
+
           <section aria-labelledby="sold-title" className="mt-10">
             <h2 id="sold-title" className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Items sold (paid orders)</h2>
             {data.sold.length === 0
-              ? <p className="text-mute">Nothing paid yet this month.</p>
+              ? <p className="text-mute">Nothing paid yet.</p>
               : (
                 <Table caption="Items sold this month" minWidth="32rem" head={[['Item'], ['SKU'], ['Pieces', true], ['Sales', true]]}>
                   {data.sold.map((r) => (
@@ -64,7 +70,7 @@ export default function AdminSales() {
 
           <section aria-labelledby="receipts-title" className={`mt-10 ${printing === 'all' ? 'print-area' : ''}`}>
             <h2 id="receipts-title" className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Receipts</h2>
-            {data.receipts.length === 0 && <EmptyBlock title="No checkouts this month">Pick another month above.</EmptyBlock>}
+            {data.receipts.length === 0 && <EmptyBlock title="No checkouts yet">Pick another month above.</EmptyBlock>}
             <div className="grid gap-4 lg:grid-cols-2">
               {data.receipts.map((o) => <Receipt key={o.id} order={o} printing={printing === o.number} onPrint={() => print(o.number)} />)}
             </div>
@@ -72,6 +78,47 @@ export default function AdminSales() {
         </>
       )}
     </div>
+  );
+}
+
+/** One line per checkout, newest first, with a total line for each month (paid orders only). */
+function Ledger({ data }) {
+  if (data.receipts.length === 0) return null;
+  const th = 'px-3 py-2 font-semibold';
+  return (
+    <section aria-labelledby="ledger-title" className="mt-10">
+      <h2 id="ledger-title" className="mb-3 font-condensed text-xl font-extrabold uppercase text-tag">Sales ledger</h2>
+      <div className="overflow-x-auto rounded-tag border border-line">
+        <table className="w-full min-w-[44rem] text-left text-sm">
+          <caption className="sr-only">Every checkout with buyer, items, date and time, and month totals</caption>
+          <thead className="bg-shelf text-mute">
+            <tr><th scope="col" className={th}>Date &amp; time</th><th scope="col" className={th}>Order</th><th scope="col" className={th}>Buyer</th><th scope="col" className={th}>Items</th><th scope="col" className={`${th} text-right`}>Pcs</th><th scope="col" className={`${th} text-right`}>Total</th><th scope="col" className={th}>Payment</th></tr>
+          </thead>
+          {data.months.map((m) => (
+            <tbody key={m.month} className="divide-y divide-line border-t border-line">
+              <tr className="bg-shelf-2/60">
+                <th scope="rowgroup" colSpan={4} className="px-3 py-2 font-condensed text-base font-extrabold uppercase text-tag">{monthName(m.month)}</th>
+                <td className="px-3 py-2 text-right font-bold tabular text-tag">{m.pieces}</td>
+                <td className="px-3 py-2 text-right font-bold tabular text-tag">{peso(m.sales)}</td>
+                <td className="px-3 py-2 text-xs text-mute">{m.orders} paid {m.orders === 1 ? 'order' : 'orders'}</td>
+              </tr>
+              {data.receipts.filter((o) => o.month === m.month).map((o) => (
+                <tr key={o.id} className="align-top">
+                  <td className="whitespace-nowrap px-3 py-2 text-mute">{dateTime(o.createdAt)}</td>
+                  <td className="px-3 py-2"><Link to={`/admin/orders/${o.number}`} className="font-semibold text-glass tabular hover:underline">{o.number}</Link></td>
+                  <td className="px-3 py-2 text-tag">{o.customer?.fullName ?? o.shippingAddress?.fullName ?? 'Deleted user'}</td>
+                  <td className="px-3 py-2 text-tag">{o.items.map((i) => <span key={i.productId} className="block">{i.name} <span className="text-mute">× {i.quantity} · {peso(i.unitPrice)}</span></span>)}</td>
+                  <td className="px-3 py-2 text-right tabular text-tag">{o.items.reduce((n, i) => n + i.quantity, 0)}</td>
+                  <td className="px-3 py-2 text-right font-semibold tabular text-tag">{peso(o.total)}</td>
+                  <td className="px-3 py-2"><StatusBadge status={o.paymentStatus} /></td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-mute">Month totals count paid orders only; unpaid ones are listed but not added.</p>
+    </section>
   );
 }
 
