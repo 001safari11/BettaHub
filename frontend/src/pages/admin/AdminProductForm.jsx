@@ -80,13 +80,16 @@ function StockAdjust({ product, onChange }) {
   );
 }
 
-/** Shrinks a photo to at most 1200 px on its long side, as a JPEG well under the server's 1 MB limit. */
+/** Shrinks a photo to at most 1800 px on its long side, as a fine JPEG under the server's 1 MB limit. */
 async function shrink(file) {
   const img = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  for (const q of [0.92, 0.85, 0.75]) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
+    if (blob.size < 950_000 || q === 0.75) return blob;
+  }
 }
 
 /** Four photo slots. The first filled slot is the main photo (shop grid, cart, link previews). */

@@ -34,7 +34,7 @@ function cutOut(url) {
       img.onerror = () => resolve(url);
       img.onload = () => {
         try {
-          const s = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+          const s = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
           const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
           const c = document.createElement('canvas');
           c.width = w; c.height = h;

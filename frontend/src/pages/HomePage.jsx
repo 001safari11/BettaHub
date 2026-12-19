@@ -23,13 +23,13 @@ const TAILS = [
 ];
 const SILHOUETTE = { body: '#3a3d44', fin: '#5b606a', edge: '#2b2d33' };
 
-function Section({ title, sub, action, children, id }) {
+function Section({ title, sub, action, children, id, center = false }) {
   return (
     <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-20">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-10 sm:gap-4">
+      <div className={`mb-6 flex flex-wrap items-end gap-3 sm:mb-10 sm:gap-4 ${center ? 'justify-center text-center' : 'justify-between'}`}>
         <div>
           <h2 className="font-condensed text-[1.35rem] font-extrabold uppercase leading-none text-tag sm:text-4xl">{title}</h2>
-          {sub && <p className="mt-1.5 max-w-xl text-xs text-mute sm:mt-3 sm:text-base">{sub}</p>}
+          {sub && <p className={`mt-1.5 max-w-xl text-xs text-mute sm:mt-3 sm:text-base ${center ? 'mx-auto' : ''}`}>{sub}</p>}
         </div>
         {action}
       </div>
@@ -77,54 +77,100 @@ function Hero() {
 const BUBBLES = [[12, 6, 9, 0], [22, 4, 7, 3], [31, 8, 11, 1], [44, 5, 8, 5], [52, 3, 6, 2], [61, 7, 10, 6], [70, 4, 7.5, 1.5], [78, 9, 12, 4], [86, 5, 8.5, 0.5], [93, 3, 6.5, 3.5], [38, 3, 7, 7], [66, 6, 9.5, 8]];
 
 const HERO_VIDEO = '/hero/betta.mp4';
-// Measured on the clip (1280×720, 24 fps, 10 s): the fish stays between 10% and 77% across; the tank glass and
-// the generator's mark sit outside the band shown. The last frame matches the first frame mirrored and moved
-// 6.25% left, so every second pass is drawn mirrored: one unbroken swim, no part of the clip skipped.
-const CROP = { left: 0.07, width: 0.8 };
-const MIRROR_LEFT = 0.0675; // CROP.left less the 6.25% shift, read from the mirrored side
+// Measured on the clip (1280×720, 24 fps, 10 s). The fish swims the whole width and turns both ways; it barely
+// moves in the first second, so each pass runs from frame 23 to the end. Every second pass is mirrored (and moved
+// 2.5% across): the clip's end then matches the next pass's start, and the two blend over their last and first
+// 8 frames, so the swim carries on round and round with no stop and no jump. The band shown (10%–88% across)
+// keeps the whole fish on both passes and leaves out the tank glass and the generator's mark.
+const FPS = 24;
+const CROP = { left: 0.10, width: 0.78 };
+const SHIFT = 0.025;
+const PASS = { from: 23 / FPS + 0.001, blend: 8 / FPS };
 
 /**
- * The owner's betta clip, drawn frame by frame onto a canvas from one looping video. Drawing it lets every frame
- * be cropped and, on every second pass, mirrored exactly as it is shown, so the loop never stalls or jumps.
- * Muted and inline, as phones require to play on their own; it pauses while off screen; under reduced motion
- * it holds the first frame.
+ * The owner's betta clip, drawn frame by frame onto a canvas from two copies of the video that take turns, the
+ * second mirrored. Near the end of one pass the other starts, and both are drawn, one fading into the other.
+ * Muted and inline, as phones require to play on their own; it pauses while off screen; under reduced motion it
+ * holds still.
  */
 function HeroClip({ src }) {
-  const videoRef = useRef(null);
+  const refs = [useRef(null), useRef(null)];
   const canvasRef = useRef(null);
   useEffect(() => {
-    const v = videoRef.current, c = canvasRef.current, ctx = c.getContext('2d');
-    v.muted = true;
-    let pass = 0, last = 0, stop = false, handle = 0;
-    const draw = (t) => {
-      if (!v.videoWidth) return;
-      if (t < last - 1) pass += 1; // the video wrapped to its start: mirror every second pass
-      last = t;
+    const vids = refs.map((r) => r.current), c = canvasRef.current, ctx = c.getContext('2d');
+    let active = 0, incoming = false, stop = false;
+    const mirrored = [false, true];
+    const paint = (v, mirror, alpha) => {
       const w = v.videoWidth, h = v.videoHeight;
-      if (c.width !== Math.round(w * CROP.width)) { c.width = Math.round(w * CROP.width); c.height = h; }
-      ctx.save();
-      if (pass % 2) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(v, w * (pass % 2 ? MIRROR_LEFT : CROP.left), 0, c.width, h, 0, 0, c.width, h);
+      ctx.globalAlpha = alpha;
+      if (!mirror) { ctx.drawImage(v, w * CROP.left, 0, c.width, h, 0, 0, c.width, h); return; }
+      ctx.save(); ctx.translate(c.width, 0); ctx.scale(-1, 1);
+      ctx.drawImage(v, w * (1 - CROP.left - CROP.width - SHIFT), 0, c.width, h, 0, 0, c.width, h);
       ctx.restore();
     };
-    const frames = 'requestVideoFrameCallback' in v;
-    const tick = (_, meta) => { if (stop) return; draw(meta ? meta.mediaTime : v.currentTime); handle = frames ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick); };
-    const first = () => draw(0);
-    v.addEventListener('loadeddata', first);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { v.removeEventListener('loadeddata', first); };
-    handle = frames ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+    const draw = () => {
+      const cur = vids[active], nxt = vids[1 - active];
+      const w = cur.videoWidth, h = cur.videoHeight;
+      if (!w) return;
+      if (c.width !== Math.round(w * CROP.width)) { c.width = Math.round(w * CROP.width); c.height = h; ctx.imageSmoothingQuality = 'high'; }
+      ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+      const k = incoming ? Math.min(1, Math.max(0, (cur.currentTime - (cur.duration - PASS.blend)) / PASS.blend)) : 0;
+      paint(cur, mirrored[active], 1);
+      if (k > 0) paint(nxt, mirrored[1 - active], k);
+      ctx.globalAlpha = 1;
+    };
+    const onFrame = (i) => {
+      const cur = vids[active];
+      if (!incoming && i === active && cur.currentTime >= cur.duration - PASS.blend) {
+        incoming = true; vids[1 - active].play().catch(() => {});
+      }
+      if (incoming && cur.ended) {
+        // The pass is over: the other copy carries on alone; this one rewinds to wait, mirrored the other way.
+        const old = cur;
+        active = 1 - active; incoming = false;
+        mirrored[1 - active] = !mirrored[active];
+        old.currentTime = PASS.from;
+      }
+      draw();
+    };
+    const frames = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+    const handles = [];
+    if (frames) {
+      vids.forEach((v, i) => {
+        const cb = () => { if (stop) return; onFrame(i); handles[i] = v.requestVideoFrameCallback(cb); };
+        handles[i] = v.requestVideoFrameCallback(cb);
+      });
+    } else {
+      // shortcut: browsers without frame callbacks (Safari before 15.4) draw on every screen refresh instead.
+      const raf = () => { if (stop) return; onFrame(active); handles[0] = requestAnimationFrame(raf); };
+      handles[0] = requestAnimationFrame(raf);
+    }
+    // An ended video gives no more frames: finish the hand-over then too.
+    const onEnded = (e) => { if (vids[active] === e.target) onFrame(active); };
+    vids.forEach((v) => {
+      v.addEventListener('loadedmetadata', () => { v.muted = true; v.currentTime = PASS.from; }, { once: true });
+      v.addEventListener('ended', onEnded);
+    });
+    vids[0].addEventListener('seeked', draw, { once: true });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { stop = true; };
     // Play only while the hero is on screen.
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); });
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { vids[active].play().catch(() => {}); if (incoming) vids[1 - active].play().catch(() => {}); }
+      else vids.forEach((v) => v.pause());
+    });
     io.observe(c);
     return () => {
-      stop = true; io.disconnect(); v.removeEventListener('loadeddata', first);
-      if (frames) v.cancelVideoFrameCallback(handle); else cancelAnimationFrame(handle);
+      stop = true; io.disconnect();
+      vids.forEach((v) => v.removeEventListener('ended', onEnded));
+      if (frames) vids.forEach((v, i) => v.cancelVideoFrameCallback(handles[i])); else cancelAnimationFrame(handles[0]);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      {/* The source sits under the canvas, full size: browsers pause a muted video they think is hidden. */}
-      <video ref={videoRef} src={src} muted loop playsInline preload="auto" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-cover" />
+      {/* The sources sit under the canvas, full size: browsers pause a muted video they think is hidden. */}
+      {refs.map((r, i) => (
+        <video key={i} ref={r} src={src} muted playsInline preload="auto" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-cover" />
+      ))}
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full [filter:brightness(1.05)_contrast(1.2)]" />
     </>
   );
@@ -139,11 +185,11 @@ function HeroClip({ src }) {
 function WaterStage() {
   return (
     <Link to="/shop?type=fish" aria-label="Shop bettas"
-      className="absolute right-0 top-0 block h-[13.5rem] w-[82%] overflow-hidden [container-type:size] sm:h-80 sm:w-[70%] lg:inset-y-0 lg:h-auto lg:w-[58%] lg:[mask-image:linear-gradient(to_right,transparent,#000_28%)] max-lg:[mask-image:radial-gradient(ellipse_70%_75%_at_62%_45%,#000_55%,transparent)]">
+      className="absolute right-0 top-0 block h-[13.5rem] w-[82%] overflow-hidden [container-type:size] sm:h-80 sm:w-[70%] lg:bottom-0 lg:h-full lg:w-[58%] lg:[mask-image:linear-gradient(to_right,transparent,#000_28%)] max-lg:[mask-image:radial-gradient(ellipse_70%_75%_at_62%_45%,#000_55%,transparent)]">
       <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_60%_20%,#16415a,#0a2433_45%,#03090d_85%)]" />
       <div aria-hidden="true" className="water-rays absolute -inset-x-1/4 -top-1/4 h-[130%] bg-[repeating-linear-gradient(100deg,transparent_0_7%,rgb(160_215_235/0.07)_9%,transparent_12%_19%)]" />
       <div aria-hidden="true" className="water-caustics absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgb(140_210_235/0.10),transparent_35%),radial-gradient(circle_at_75%_15%,rgb(140_210_235/0.08),transparent_30%)]" />
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden mix-blend-screen [mask-image:linear-gradient(to_right,transparent,#000_4%,#000_96%,transparent)]"
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden mix-blend-screen [mask-image:linear-gradient(to_right,transparent,#000_2%,#000_98%,transparent)]"
         style={{ width: `min(100cqw, ${CROP.width * (16 / 9) * 100}cqh)`, aspectRatio: `${CROP.width * (16 / 9)}` }}>
         <HeroClip src={HERO_VIDEO} />
       </div>
@@ -263,20 +309,26 @@ function FeaturedCard({ product: p, delay = 0 }) {
   const chips = [SEX_LABEL[f.sex], f.sizeCm && `${f.sizeCm} cm`, f.ageMonths && `${f.ageMonths} mo`].filter(Boolean);
   const to = `/shop/${p.slug}`;
   return (
-    <article className="showcase-rise group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-shelf/70 transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/50" style={{ animationDelay: `${delay}ms` }}>
-      <Link to={to} tabIndex={-1} aria-hidden="true" className="block bg-black/40"><Jar product={p} square /></Link>
-      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-4">
-        <p className="truncate font-condensed text-[10px] font-bold uppercase tracking-[0.14em] text-gold sm:text-xs">{lotNo(p.lot)} · {TAIL_LABEL[f.tail] ?? f.tail}</p>
-        <h3 className="truncate font-condensed text-sm font-extrabold uppercase leading-tight text-tag sm:text-lg" title={p.name}><Link to={to} className="hover:underline">{p.name}</Link></h3>
+    <article className="showcase-rise group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-shelf transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/50" style={{ animationDelay: `${delay}ms` }}>
+      {/* A wide picture across the top: the lot's photo (shot on black) filling it, or its drawing on dark water. */}
+      <Link to={to} className="relative block aspect-[4/3] overflow-hidden bg-[radial-gradient(ellipse_70%_70%_at_50%_45%,#0f2a3a,#05090c_75%)]">
+        {p.photo
+          ? <img src={p.photo} alt={p.name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          : <span className="grid size-full place-items-center"><BettaArt art={p.art} tail={f.tail} sex={f.sex} className="fin-beat w-[72%] brightness-110 transition-transform duration-700 group-hover:scale-105" /><span className="sr-only">{p.name}</span></span>}
+      </Link>
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-3">
+        <h3 className="truncate font-condensed text-[11px] font-bold uppercase tracking-[0.12em] text-gold sm:text-[13px]" title={p.name}>
+          {lotNo(p.lot)} · {TAIL_LABEL[f.tail] ?? f.tail}<span className="sr-only">: {p.name}</span>
+        </h3>
         {chips.length > 0 && (
           <ul className="flex flex-wrap gap-1">
-            {chips.map((c) => <li key={c} className="rounded-full border border-line bg-ink/50 px-1.5 py-0.5 text-[10px] text-glass sm:px-2 sm:text-xs">{c}</li>)}
+            {chips.map((c) => <li key={c} className="rounded border border-line bg-ink/60 px-1.5 py-0.5 text-[10px] text-glass sm:text-[11px]">{c}</li>)}
           </ul>
         )}
-        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1.5">
-          <span className="font-condensed text-base font-extrabold text-tag tabular sm:text-xl">{peso(p.price)}</span>
-          <Link to={to} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gold px-2.5 py-1.5 text-[11px] font-bold text-tag-ink transition-colors hover:bg-gold-2 sm:px-3.5 sm:text-xs">
-            View<span className="max-sm:sr-only"> betta</span><span className="sr-only">: {p.name}</span><ArrowRight className="size-3.5" aria-hidden="true" />
+        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1">
+          <span className="font-condensed text-base font-extrabold text-tag tabular sm:text-lg">{peso(p.price)}</span>
+          <Link to={to} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-gold px-2 py-1 text-[11px] font-bold text-tag-ink transition-colors hover:bg-gold-2 sm:px-2.5 sm:text-xs">
+            View<span className="max-sm:sr-only"> Betta</span><span className="sr-only">: {p.name}</span><ArrowRight className="size-3" aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -289,14 +341,18 @@ function FeaturedLots() {
   const { data, loading, error, reload } = useApi('/products', { type: 'fish', inStock: 'true', sort: 'best-selling', limit: 8 });
   if (data?.items.length === 0) return null; // nothing for sale: no empty heading
   return (
-    <Section title="Featured bettas — available lots" sub="The exact fish you see is the exact fish you get."
-      action={<Link to="/shop?type=fish" className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 px-3.5 py-1.5 text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-tag-ink sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm">See all bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
+    <Section center title="Featured bettas — available lots" sub="The exact fish you see is the exact fish you get.">
       {loading && <LotSkeletons count={4} className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4" />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
+        <>
         <div className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+5)]:hidden md:grid-cols-4 lg:gap-4">
           {data.items.map((p, k) => <FeaturedCard key={p.id} product={p} delay={k * 90} />)}
         </div>
+        <p className="mt-6 text-center sm:mt-8">
+          <Link to="/shop?type=fish" className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 px-4 py-2 text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-tag-ink sm:px-5 sm:py-2.5 sm:text-sm">See all bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        </p>
+        </>
       )}
     </Section>
   );

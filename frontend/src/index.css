@@ -205,12 +205,13 @@
   mask-image: linear-gradient(to right, transparent 38%, #000 52%);
 }
 
+/* Photos are shown sharp, as shot: the old ripple filter (index.html #alive) smeared scales and fin rays. */
 @utility alive-photo {
-  filter: url(#alive);
+  image-rendering: auto;
 }
 
 @utility alive-fins {
-  filter: url(#alive-fins);
+  image-rendering: auto;
 }
 
 /* Drawn fish (BettaArt): the tail sways from where it meets the body, the top and bottom fins
