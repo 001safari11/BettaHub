@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ChevronDown, Copy, Droplets, Fish, Home as HomeIcon, MessageCircle, ShieldCheck, ShoppingBag, Truck, Wallet } from 'lucide-react';
 import { useCutout } from '../lib/cutout.js';
@@ -28,8 +28,8 @@ function Section({ title, sub, action, children, id }) {
     <section id={id} className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-20">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-10 sm:gap-4">
         <div>
-          <h2 className="font-condensed text-2xl font-extrabold uppercase leading-none text-tag sm:text-4xl">{title}</h2>
-          {sub && <p className="mt-2 max-w-xl text-sm text-mute sm:mt-3 sm:text-base">{sub}</p>}
+          <h2 className="font-condensed text-[1.35rem] font-extrabold uppercase leading-none text-tag sm:text-4xl">{title}</h2>
+          {sub && <p className="mt-1.5 max-w-xl text-xs text-mute sm:mt-3 sm:text-base">{sub}</p>}
         </div>
         {action}
       </div>
@@ -47,17 +47,17 @@ function Hero() {
   return (
     <>
     <section className="relative overflow-hidden border-b border-line/60" aria-labelledby="hero-title">
-      {fish[0]?.photo && <WaterStage product={fish[0]} />}
-      <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:py-24">
-          <div className="max-w-xl lg:max-w-[38rem]">
-            <p className="font-condensed text-[11px] font-bold uppercase tracking-[0.2em] text-gold sm:text-sm">Curated champion bloodlines · Nationwide shipping</p>
-            <h1 id="hero-title" className="mt-3 font-condensed text-[2.4rem] font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl lg:text-[4rem]">
+      <WaterStage />
+      <div className="pointer-events-none relative mx-auto max-w-7xl px-4 pb-8 pt-[9.5rem] sm:px-6 sm:pt-64 lg:py-24">
+          <div className="max-w-xl lg:max-w-[38rem] [&_a]:pointer-events-auto">
+            <p className="font-condensed text-[10px] font-bold uppercase tracking-[0.18em] text-gold sm:text-sm sm:tracking-[0.2em]">Curated champion bloodlines · Nationwide shipping</p>
+            <h1 id="hero-title" className="mt-2 font-condensed text-[2rem] font-extrabold uppercase leading-[0.92] text-tag [text-shadow:0_2px_14px_rgb(0_0_0/0.7)] sm:mt-3 sm:text-6xl lg:text-[4rem]">
               Masterpiece bettas:<span className="block text-gold">The exact fish you see is the one you own</span>
             </h1>
-            <p className="mt-4 max-w-[32rem] text-sm leading-relaxed text-mute sm:mt-5 sm:text-base">Hand-picked show-grade bettas. Choose your exact fish by tail type, color and size: each one individually photographed, packed in its own oxygen bag and shipped to your door with our live arrival guarantee.</p>
-          <div className="mt-6 flex flex-wrap gap-2 sm:gap-3">
-            <Link to="/shop?type=fish" className="inline-flex items-center gap-2 rounded-full bg-gold px-4 py-2.5 text-[13px] font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-gold-2 sm:px-6 sm:py-3 sm:text-sm">Shop bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <a href="#shipping" className="inline-flex items-center rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold text-glass transition-colors hover:border-glass/50 sm:px-6 sm:py-3 sm:text-sm">How shipping works</a>
+            <p className="mt-3 max-w-[32rem] text-[13px] leading-relaxed text-mute sm:mt-5 sm:text-base">Hand-picked show-grade bettas. Choose your exact fish by tail type, color and size: each one individually photographed, packed in its own oxygen bag and shipped to your door with our live arrival guarantee.</p>
+          <div className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+            <Link to="/shop?type=fish" className="inline-flex items-center gap-2 rounded-full bg-gold px-4 py-2 text-xs font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-gold-2 sm:px-6 sm:py-3 sm:text-sm">Shop bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <a href="#shipping" className="inline-flex items-center rounded-full border border-line px-4 py-2 text-xs font-semibold text-glass transition-colors hover:border-glass/50 sm:px-6 sm:py-3 sm:text-sm">How shipping works</a>
           </div>
           </div>
       </div>
@@ -76,29 +76,81 @@ function Hero() {
 // Bubbles rising through the hero's water: left %, size px, seconds to rise, delay.
 const BUBBLES = [[12, 6, 9, 0], [22, 4, 7, 3], [31, 8, 11, 1], [44, 5, 8, 5], [52, 3, 6, 2], [61, 7, 10, 6], [70, 4, 7.5, 1.5], [78, 9, 12, 4], [86, 5, 8.5, 0.5], [93, 3, 6.5, 3.5], [38, 3, 7, 7], [66, 6, 9.5, 8]];
 
+const HERO_VIDEO = '/hero/betta.mp4';
+// Measured on the clip (1280×720, 24 fps, 10 s): the fish stays between 10% and 77% across; the tank glass and
+// the generator's mark sit outside the band shown. The last frame matches the first frame mirrored and moved
+// 6.25% left, so every second pass is drawn mirrored: one unbroken swim, no part of the clip skipped.
+const CROP = { left: 0.07, width: 0.8 };
+const MIRROR_LEFT = 0.0675; // CROP.left less the 6.25% shift, read from the mirrored side
+
 /**
- * The hero's water: deep blue lit from above, light rays swaying, bubbles rising, and the top fish
- * cut out from its black and hanging in the water, drifting, its edges rippling (the alive filters).
- * On wide screens it fills the right of the hero and fades into the page; on phones a band above the words.
+ * The owner's betta clip, drawn frame by frame onto a canvas from one looping video. Drawing it lets every frame
+ * be cropped and, on every second pass, mirrored exactly as it is shown, so the loop never stalls or jumps.
+ * Muted and inline, as phones require to play on their own; it pauses while off screen; under reduced motion
+ * it holds the first frame.
  */
-function WaterStage({ product: p }) {
-  const gif = /[?&]gif\b/.test(p.photo);
-  const cut = useCutout(gif ? null : p.photo);
+function HeroClip({ src }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const v = videoRef.current, c = canvasRef.current, ctx = c.getContext('2d');
+    v.muted = true;
+    let pass = 0, last = 0, stop = false, handle = 0;
+    const draw = (t) => {
+      if (!v.videoWidth) return;
+      if (t < last - 1) pass += 1; // the video wrapped to its start: mirror every second pass
+      last = t;
+      const w = v.videoWidth, h = v.videoHeight;
+      if (c.width !== Math.round(w * CROP.width)) { c.width = Math.round(w * CROP.width); c.height = h; }
+      ctx.save();
+      if (pass % 2) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(v, w * (pass % 2 ? MIRROR_LEFT : CROP.left), 0, c.width, h, 0, 0, c.width, h);
+      ctx.restore();
+    };
+    const frames = 'requestVideoFrameCallback' in v;
+    const tick = (_, meta) => { if (stop) return; draw(meta ? meta.mediaTime : v.currentTime); handle = frames ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick); };
+    const first = () => draw(0);
+    v.addEventListener('loadeddata', first);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { v.removeEventListener('loadeddata', first); };
+    handle = frames ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+    // Play only while the hero is on screen.
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); });
+    io.observe(c);
+    return () => {
+      stop = true; io.disconnect(); v.removeEventListener('loadeddata', first);
+      if (frames) v.cancelVideoFrameCallback(handle); else cancelAnimationFrame(handle);
+    };
+  }, []);
   return (
-    <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`}
-      className="group relative block h-60 overflow-hidden sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[58%] lg:[mask-image:linear-gradient(to_right,transparent,#000_28%)] max-lg:[mask-image:linear-gradient(to_bottom,#000_70%,transparent)]">
+    <>
+      {/* The source sits under the canvas, full size: browsers pause a muted video they think is hidden. */}
+      <video ref={videoRef} src={src} muted loop playsInline preload="auto" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-cover" />
+      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full [filter:brightness(1.05)_contrast(1.2)]" />
+    </>
+  );
+}
+
+/**
+ * The hero's water: deep blue lit from above, light rays swaying, bubbles rising, and the owner's betta clip
+ * swimming in it. The clip is shot on black, so it is blended in with "screen": the black drops away and the
+ * whole fish, every fin, stays as filmed. Its edges (the tank glass) fade out. On wide screens it fills the
+ * right of the hero and fades into the page; on phones a band above the words.
+ */
+function WaterStage() {
+  return (
+    <Link to="/shop?type=fish" aria-label="Shop bettas"
+      className="absolute right-0 top-0 block h-[13.5rem] w-[82%] overflow-hidden [container-type:size] sm:h-80 sm:w-[70%] lg:inset-y-0 lg:h-auto lg:w-[58%] lg:[mask-image:linear-gradient(to_right,transparent,#000_28%)] max-lg:[mask-image:radial-gradient(ellipse_70%_75%_at_62%_45%,#000_55%,transparent)]">
       <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_60%_20%,#16415a,#0a2433_45%,#03090d_85%)]" />
       <div aria-hidden="true" className="water-rays absolute -inset-x-1/4 -top-1/4 h-[130%] bg-[repeating-linear-gradient(100deg,transparent_0_7%,rgb(160_215_235/0.07)_9%,transparent_12%_19%)]" />
       <div aria-hidden="true" className="water-caustics absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgb(140_210_235/0.10),transparent_35%),radial-gradient(circle_at_75%_15%,rgb(140_210_235/0.08),transparent_30%)]" />
-      <div className={`hero-drift absolute inset-[6%] flex items-center justify-center lg:inset-x-[10%] lg:inset-y-[16%] ${gif ? 'mix-blend-screen' : ''}`}>
-        {gif ? <img src={p.photo} alt="" className="max-h-full max-w-full object-contain" />
-          : cut && <img src={cut} alt="" className="alive-photo max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgb(0_0_0/0.55)] transition-transform duration-700 group-hover:scale-[1.03]" />}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden mix-blend-screen [mask-image:linear-gradient(to_right,transparent,#000_4%,#000_96%,transparent)]"
+        style={{ width: `min(100cqw, ${CROP.width * (16 / 9) * 100}cqh)`, aspectRatio: `${CROP.width * (16 / 9)}` }}>
+        <HeroClip src={HERO_VIDEO} />
       </div>
       {BUBBLES.map(([left, size, dur, delay]) => (
         <span key={`${left}-${delay}`} aria-hidden="true" className="water-bubble absolute bottom-0 rounded-full border border-white/40 bg-white/10"
           style={{ left: `${left}%`, width: size, height: size, animationDuration: `${dur}s`, animationDelay: `-${delay}s` }} />
       ))}
-      <span className="absolute bottom-3 right-4 font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-gold/90 lg:bottom-5 lg:right-6">{lotNo(p.lot)} · {p.name}</span>
     </Link>
   );
 }
@@ -119,14 +171,14 @@ function TrustBar() {
         {items.map((t) => {
           const inner = (
             <>
-              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold sm:size-11"><t.icon className="size-4 sm:size-5" aria-hidden="true" /></span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold sm:size-11"><t.icon className="size-3.5 sm:size-5" aria-hidden="true" /></span>
               <span className="min-w-0">
-                <span className="block text-[13px] font-bold leading-tight text-tag sm:text-[15px]">{t.title}</span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-mute sm:text-[13px]">{t.body}</span>
+                <span className="block text-xs font-bold leading-tight text-tag sm:text-[15px]">{t.title}</span>
+                <span className="mt-0.5 block text-[10.5px] leading-snug text-mute sm:text-[13px]">{t.body}</span>
               </span>
             </>
           );
-          const cls = 'flex h-full items-start gap-2.5 rounded-2xl border border-line bg-shelf/70 p-3 sm:items-center sm:gap-3 sm:p-4';
+          const cls = 'flex h-full items-start gap-2 rounded-xl border border-line bg-shelf/70 p-2.5 sm:items-center sm:gap-3 sm:rounded-2xl sm:p-4';
           return (
             <li key={t.title}>
               {!t.to ? <div className={cls}>{inner}</div>
@@ -276,20 +328,20 @@ function ShopByTail() {
   return (
     <Section title="Shop by tail" sub="Collectors know the shape they want. Start there.">
       {/* A list, picture on the left: one column on phones, two from tablets up. */}
-      <ul className="grid border-t border-line sm:grid-cols-2 sm:gap-x-8">
+      <ul className="grid grid-cols-2 gap-x-3 border-t border-line sm:gap-x-8">
         {tails.map((t) => (
           <li key={t.tail} className="border-b border-line">
-            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full items-center gap-3 px-2 py-2 hover:bg-shelf sm:gap-4 sm:py-3">
+            <Link to={`/shop?tail=${t.tail}`} className="group flex h-full items-center gap-2 py-2 hover:bg-shelf sm:gap-4 sm:px-2 sm:py-3">
               {t.photo ? (
-                <img src={t.photo} alt={`${t.label} betta`} loading="lazy" className="aspect-square w-20 shrink-0 rounded-tag object-cover transition-transform duration-500 group-hover:scale-105 sm:w-24" />
+                <img src={t.photo} alt={`${t.label} betta`} loading="lazy" className="aspect-square w-11 shrink-0 rounded-tag object-cover transition-transform duration-500 group-hover:scale-105 sm:w-24" />
               ) : (
-                <BettaArt art={SILHOUETTE} tail={t.tail} className="w-20 shrink-0 transition-transform duration-500 group-hover:scale-105 sm:w-24" />
+                <BettaArt art={SILHOUETTE} tail={t.tail} className="w-11 shrink-0 transition-transform duration-500 group-hover:scale-105 sm:w-24" />
               )}
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-condensed text-sm font-extrabold uppercase text-tag sm:text-lg">{t.label}</span>
-                <span className="text-xs text-mute sm:text-sm">{t.note}</span>
+                <span className="truncate font-condensed text-[13px] font-extrabold uppercase text-tag sm:text-lg">{t.label}</span>
+                <span className="line-clamp-1 text-[10.5px] text-mute sm:text-sm">{t.note}</span>
               </span>
-              <ArrowRight className="size-4 shrink-0 text-mute transition-transform group-hover:translate-x-0.5 group-hover:text-tag" aria-hidden="true" />
+              <ArrowRight className="size-4 shrink-0 text-mute transition-transform max-sm:hidden group-hover:translate-x-0.5 group-hover:text-tag" aria-hidden="true" />
             </Link>
           </li>
         ))}

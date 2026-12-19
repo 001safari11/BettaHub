@@ -135,10 +135,10 @@ export default function FishShowcase({ products }) {
                     <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`} className="relative z-10 block"><Jar product={p} lit /></Link>
                   ) : (
                     <button type="button" onClick={() => go(i, i > pos ? 1 : -1)} aria-label={`Show ${p.name}, ${lotNo(p.lot)}`}
-                      className="block w-full rounded-xl border border-glass/15 bg-shelf-2/70 p-1.5 text-left lg:rounded-2xl lg:p-2 backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-[#d6b26e]/60">
+                      className="group block w-full text-left transition-transform duration-300 hover:-translate-y-1">
                       <span className="pointer-events-none block"><Jar product={p} /></span>
-                      <span className="mt-1.5 block truncate px-0.5 text-[11px] font-semibold leading-tight text-tag sm:text-xs lg:mt-2 lg:px-1 lg:text-sm">{p.name}</span>
-                      <span className="mt-0.5 block truncate px-0.5 font-condensed text-[10px] font-bold uppercase leading-tight tracking-wide text-[#d6b26e] lg:px-1 lg:text-xs lg:tracking-wider">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
+                      <span className="mt-0.5 block truncate px-[5%] text-[11px] font-semibold leading-tight text-tag group-hover:text-[#e3c68c] sm:text-xs lg:text-sm">{p.name}</span>
+                      <span className="mt-0.5 block truncate px-[5%] font-condensed text-[10px] font-bold uppercase leading-tight tracking-wide text-[#d6b26e] lg:text-xs lg:tracking-wider">{lotNo(p.lot)} · {TAIL_LABEL[p.fish?.tail] ?? p.fish?.tail ?? ''}</span>
                     </button>
                   )}
                   {on && (

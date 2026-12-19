@@ -267,8 +267,8 @@
   min-height: calc(var(--big) * 1.25); /* the big frame's height, so nothing below jumps while it grows */
   transition: transform 900ms var(--ease-out-expo);
 }
-@media (min-width: 640px) { .showcase-track { --big: clamp(10rem, calc((100svh - 34rem) * 0.8), 17rem); --sm: calc(var(--big) * 0.62); --gap: 1rem; } }
-@media (min-width: 1024px) { .showcase-track { --big: clamp(12rem, calc((100svh - 18rem) * 0.6), 16rem); --sm: calc(var(--big) * 0.45); --gap: 1.25rem; } }
+@media (min-width: 640px) { .showcase-track { --big: clamp(9.5rem, calc((100svh - 34rem) * 0.7), 14rem); --sm: calc(var(--big) * 0.62); --gap: 1rem; } }
+@media (min-width: 1024px) { .showcase-track { --big: clamp(11rem, calc((100svh - 18rem) * 0.5), 13.5rem); --sm: calc(var(--big) * 0.55); --gap: 1.25rem; } }
 .showcase-slide {
   width: var(--sm);
   margin-right: var(--gap);
