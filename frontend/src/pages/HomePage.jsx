@@ -5,7 +5,7 @@ import { useCutout } from '../lib/cutout.js';
 import Jar from '../components/art/Jar.jsx';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { lotNo, peso, TAIL_LABEL } from '../lib/format.js';
+import { lotNo, peso, SEX_LABEL, TAIL_LABEL } from '../lib/format.js';
 import FishShowcase from '../components/FishShowcase.jsx';
 import { StockLine } from '../components/LotTag.jsx';
 import { useCart } from '../context/CartContext.jsx';
@@ -45,24 +45,61 @@ function Hero() {
   const fish = [...(withPhoto.length ? withPhoto : all?.items ?? [])].sort((a, b) => Number(b.featured) - Number(a.featured));
   const data = all && { items: fish };
   return (
-    <section className="relative overflow-hidden" aria-labelledby="hero-title">
-      <div className="mx-auto max-w-7xl px-4 pb-4 pt-6 sm:px-6 lg:pt-10">
-        <div className="mb-6 flex flex-col gap-5 border-b border-line/60 pb-6 md:flex-row md:items-end md:justify-between lg:mb-8 lg:pb-8">
-          <div className="max-w-2xl">
-            <p className="font-condensed text-xs font-bold uppercase tracking-[0.22em] text-gold sm:text-sm">Live bettas · Shipped across the Philippines</p>
-            <h1 id="hero-title" className="mt-2 font-condensed text-[2rem] font-extrabold uppercase leading-[0.95] text-tag sm:text-5xl lg:text-6xl">Show-quality bettas, one fish per lot</h1>
-            <p className="mt-3 max-w-xl text-sm text-mute sm:text-base">Choose the exact fish you want by tail, color, size and age. Each one travels in its own oxygen bag inside an insulated box.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2 sm:gap-3">
+    <>
+    <section className="relative overflow-hidden border-b border-line/60" aria-labelledby="hero-title">
+      {fish[0]?.photo && <WaterStage product={fish[0]} />}
+      <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:py-24">
+          <div className="max-w-xl lg:max-w-[38rem]">
+            <p className="font-condensed text-[11px] font-bold uppercase tracking-[0.2em] text-gold sm:text-sm">Curated champion bloodlines · Nationwide shipping</p>
+            <h1 id="hero-title" className="mt-3 font-condensed text-[2.4rem] font-extrabold uppercase leading-[0.92] text-tag sm:text-6xl lg:text-[4rem]">
+              Masterpiece bettas:<span className="block text-gold">The exact fish you see is the one you own</span>
+            </h1>
+            <p className="mt-4 max-w-[32rem] text-sm leading-relaxed text-mute sm:mt-5 sm:text-base">Hand-picked show-grade bettas. Choose your exact fish by tail type, color and size: each one individually photographed, packed in its own oxygen bag and shipped to your door with our live arrival guarantee.</p>
+          <div className="mt-6 flex flex-wrap gap-2 sm:gap-3">
             <Link to="/shop?type=fish" className="inline-flex items-center gap-2 rounded-full bg-gold px-4 py-2.5 text-[13px] font-bold uppercase tracking-wider text-tag-ink transition-colors hover:bg-gold-2 sm:px-6 sm:py-3 sm:text-sm">Shop bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <a href="#shipping" className="inline-flex items-center rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold text-glass transition-colors hover:border-glass/50 sm:px-6 sm:py-3 sm:text-sm">How shipping works</a>
           </div>
-        </div>
+          </div>
+      </div>
+    </section>
+    <section className="relative overflow-hidden" aria-label="Fish for sale">
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-8 sm:px-6 lg:pt-10">
         {loading && <LoadingBlock label="Setting out the jars" />}
         {error && <div className="py-10"><ErrorBlock message={error} onRetry={reload} /></div>}
         {data?.items.length > 0 && <FishShowcase products={data.items} />}
       </div>
     </section>
+    </>
+  );
+}
+
+// Bubbles rising through the hero's water: left %, size px, seconds to rise, delay.
+const BUBBLES = [[12, 6, 9, 0], [22, 4, 7, 3], [31, 8, 11, 1], [44, 5, 8, 5], [52, 3, 6, 2], [61, 7, 10, 6], [70, 4, 7.5, 1.5], [78, 9, 12, 4], [86, 5, 8.5, 0.5], [93, 3, 6.5, 3.5], [38, 3, 7, 7], [66, 6, 9.5, 8]];
+
+/**
+ * The hero's water: deep blue lit from above, light rays swaying, bubbles rising, and the top fish
+ * cut out from its black and hanging in the water, drifting, its edges rippling (the alive filters).
+ * On wide screens it fills the right of the hero and fades into the page; on phones a band above the words.
+ */
+function WaterStage({ product: p }) {
+  const gif = /[?&]gif\b/.test(p.photo);
+  const cut = useCutout(gif ? null : p.photo);
+  return (
+    <Link to={`/shop/${p.slug}`} aria-label={`${p.name}, ${lotNo(p.lot)}`}
+      className="group relative block h-60 overflow-hidden sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[58%] lg:[mask-image:linear-gradient(to_right,transparent,#000_28%)] max-lg:[mask-image:linear-gradient(to_bottom,#000_70%,transparent)]">
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_60%_20%,#16415a,#0a2433_45%,#03090d_85%)]" />
+      <div aria-hidden="true" className="water-rays absolute -inset-x-1/4 -top-1/4 h-[130%] bg-[repeating-linear-gradient(100deg,transparent_0_7%,rgb(160_215_235/0.07)_9%,transparent_12%_19%)]" />
+      <div aria-hidden="true" className="water-caustics absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgb(140_210_235/0.10),transparent_35%),radial-gradient(circle_at_75%_15%,rgb(140_210_235/0.08),transparent_30%)]" />
+      <div className={`hero-drift absolute inset-[6%] flex items-center justify-center lg:inset-x-[10%] lg:inset-y-[16%] ${gif ? 'mix-blend-screen' : ''}`}>
+        {gif ? <img src={p.photo} alt="" className="max-h-full max-w-full object-contain" />
+          : cut && <img src={cut} alt="" className="alive-photo max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgb(0_0_0/0.55)] transition-transform duration-700 group-hover:scale-[1.03]" />}
+      </div>
+      {BUBBLES.map(([left, size, dur, delay]) => (
+        <span key={`${left}-${delay}`} aria-hidden="true" className="water-bubble absolute bottom-0 rounded-full border border-white/40 bg-white/10"
+          style={{ left: `${left}%`, width: size, height: size, animationDuration: `${dur}s`, animationDelay: `-${delay}s` }} />
+      ))}
+      <span className="absolute bottom-3 right-4 font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-gold/90 lg:bottom-5 lg:right-6">{lotNo(p.lot)} · {p.name}</span>
+    </Link>
   );
 }
 
@@ -168,18 +205,45 @@ function ShowcaseCard({ product: p, delay = 0 }) {
   );
 }
 
-function BestSellers() {
-  // The ten fish sold most, ranked by sales.
-  const { data, loading, error, reload } = useApi('/products', { type: 'fish', sort: 'best-selling', limit: 10 });
-  if (data?.items.length === 0) return null; // no fish yet: no empty heading
+/** A lot for sale as a big card: the fish, lot and tail, sex · size · age chips, the price and a View betta button. */
+function FeaturedCard({ product: p, delay = 0 }) {
+  const f = p.fish ?? {};
+  const chips = [SEX_LABEL[f.sex], f.sizeCm && `${f.sizeCm} cm`, f.ageMonths && `${f.ageMonths} mo`].filter(Boolean);
+  const to = `/shop/${p.slug}`;
   return (
-    <Section title="Best sellers" sub="The bettas buyers pick most."
-      action={<Link to="/shop?type=fish&sort=best-selling" className="inline-flex items-center gap-1.5 rounded-full border border-[#d6b26e]/50 px-3.5 py-1.5 text-xs font-semibold sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm text-[#d6b26e] transition-colors hover:bg-[#d6b26e] hover:text-tag-ink">See all best sellers <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
-      {loading && <LotSkeletons count={5} className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+5)]:hidden sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4" />}
+    <article className="showcase-rise group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-shelf/70 transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-gold/50" style={{ animationDelay: `${delay}ms` }}>
+      <Link to={to} tabIndex={-1} aria-hidden="true" className="block bg-black/40"><Jar product={p} square /></Link>
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-4">
+        <p className="truncate font-condensed text-[10px] font-bold uppercase tracking-[0.14em] text-gold sm:text-xs">{lotNo(p.lot)} · {TAIL_LABEL[f.tail] ?? f.tail}</p>
+        <h3 className="truncate font-condensed text-sm font-extrabold uppercase leading-tight text-tag sm:text-lg" title={p.name}><Link to={to} className="hover:underline">{p.name}</Link></h3>
+        {chips.length > 0 && (
+          <ul className="flex flex-wrap gap-1">
+            {chips.map((c) => <li key={c} className="rounded-full border border-line bg-ink/50 px-1.5 py-0.5 text-[10px] text-glass sm:px-2 sm:text-xs">{c}</li>)}
+          </ul>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1.5">
+          <span className="font-condensed text-base font-extrabold text-tag tabular sm:text-xl">{peso(p.price)}</span>
+          <Link to={to} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gold px-2.5 py-1.5 text-[11px] font-bold text-tag-ink transition-colors hover:bg-gold-2 sm:px-3.5 sm:text-xs">
+            View<span className="max-sm:sr-only"> betta</span><span className="sr-only">: {p.name}</span><ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function FeaturedLots() {
+  // Fish still for sale, the ones buyers pick most first.
+  const { data, loading, error, reload } = useApi('/products', { type: 'fish', inStock: 'true', sort: 'best-selling', limit: 8 });
+  if (data?.items.length === 0) return null; // nothing for sale: no empty heading
+  return (
+    <Section title="Featured bettas — available lots" sub="The exact fish you see is the exact fish you get."
+      action={<Link to="/shop?type=fish" className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 px-3.5 py-1.5 text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-tag-ink sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm">See all bettas <ArrowRight className="size-4" aria-hidden="true" /></Link>}>
+      {loading && <LotSkeletons count={4} className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4" />}
       {error && <ErrorBlock message={error} onRetry={reload} />}
       {data && (
-        <div className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+7)]:hidden sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
-          {data.items.map((p, k) => <ShowcaseCard key={p.id} product={p} delay={k * 90} />)}
+        <div className="grid grid-cols-2 gap-3 max-sm:[&>*:nth-child(n+5)]:hidden md:grid-cols-4 lg:gap-4">
+          {data.items.map((p, k) => <FeaturedCard key={p.id} product={p} delay={k * 90} />)}
         </div>
       )}
     </Section>
@@ -354,7 +418,7 @@ export default function HomePage() {
       <Hero />
       <TrustBar />
       <PromoBanner />
-      <BestSellers />
+      <FeaturedLots />
       <ShopByTail />
       <RecentlySold />
       {/* "New to bettas?" is hidden for now; put <Beginners /> back here to show it. */}
