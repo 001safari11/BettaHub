@@ -3,6 +3,7 @@ import { AdminLayout } from '../../components/admin.jsx';
 import AdminOverview from './AdminOverview.jsx';
 import AdminOrders from './AdminOrders.jsx';
 import AdminOrderDetail from './AdminOrderDetail.jsx';
+import AdminSales from './AdminSales.jsx';
 import AdminProducts from './AdminProducts.jsx';
 import AdminProductForm from './AdminProductForm.jsx';
 import { AdminCustomers, AdminPayments } from './AdminPeople.jsx';
@@ -24,6 +25,7 @@ export default function AdminApp() {
         <Route index element={<AdminOverview />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="orders/:number" element={<AdminOrderDetail />} />
+        <Route path="sales" element={<AdminSales />} />
         <Route path="products" element={<AdminProducts />} />
         <Route path="products/new" element={<AdminProductForm />} />
         <Route path="products/:id" element={<AdminProductForm />} />

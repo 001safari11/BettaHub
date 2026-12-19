@@ -323,6 +323,14 @@
 /* Admin tables: full width with a minimum on desktops; on phones and tablets each row becomes a card, the first
    cell its title across the top and every other cell labelled with its column name, two to a line (three on tablets). */
 .admin-table { min-width: var(--min-w); }
+/* Printing a receipt (Admin → Sales): only the marked part, black on white. */
+@media print {
+  body:has(.print-area) * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; color: #000 !important; background: none !important; border-color: #999 !important; }
+  .print-area { position: absolute; inset: 0 0 auto 0; }
+  .print-area .no-print { display: none; }
+  .print-area .receipt { break-inside: avoid; margin-bottom: 1rem; }
+}
 @media (max-width: 1023px) {
   .admin-table { min-width: 0; }
   .admin-table, .admin-table tbody { display: block; }

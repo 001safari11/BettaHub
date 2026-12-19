@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CalendarDays, CreditCard, Fish, LayoutDashboard, LogOut, MessageCircle, MoreHorizontal, Package, Search, Star,
+  CalendarDays, CreditCard, Fish, LayoutDashboard, LogOut, MessageCircle, MoreHorizontal, Package, ReceiptText, Search, Star,
   Store, Tag, ThumbsUp, Truck, Undo2, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -13,6 +13,7 @@ import { btn } from './ui.jsx';
 export const ADMIN_AREAS = [
   { to: '/admin', label: 'Overview', end: true, icon: LayoutDashboard, group: 'Daily', about: 'Sales, stock running low, and what still needs setting up.' },
   { to: '/admin/orders', label: 'Orders', icon: Package, group: 'Daily', badge: 'ordersToDo', about: 'See new orders, mark them paid, add tracking and ship, or cancel.' },
+  { to: '/admin/sales', label: 'Sales', icon: ReceiptText, group: 'Daily', about: 'A receipt for every checkout (items, pieces, prices) and what sold each month. Printable.' },
   { to: '/admin/messages', label: 'Inbox', icon: MessageCircle, group: 'Daily', badge: 'inbox', about: 'Chats with customers, photos and videos, and messages from the Contact page.' },
   { to: '/admin/appointments', label: 'Appointments', icon: CalendarDays, group: 'Daily', badge: 'pendingAppointments', about: 'Pickup and care consultation bookings, and your opening days.' },
   { to: '/admin/refunds', label: 'Refunds', icon: Undo2, group: 'Daily', badge: 'openRefunds', about: 'Refund requests from buyers (for example a fish that arrived dead).' },

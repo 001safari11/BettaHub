@@ -11,6 +11,7 @@ import { photoSlots } from './catalog.js';
 import { publicStoreInfo, QR_SLOTS } from './content.js';
 import { cancelOrder } from '../payments/settle.js';
 import { lastCourier, orderChanged, promoTaken } from '../db/writes.js';
+import { shopDate } from '../appointments/schedule.js';
 
 // Allowed order status changes. Shipping only happens after payment
 // (an order reaches "processing" when it is paid).
@@ -187,6 +188,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+const salesQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() });
 const page = (items, q) => ({ items: items.slice((q.page - 1) * q.limit, q.page * q.limit), total: items.length, page: q.page, limit: q.limit });
 const has = (term, ...values) => !term || values.some((v) => v?.toString().toLowerCase().includes(term));
 
@@ -219,6 +221,30 @@ export function adminRouter(store, config, writes, notifyOrder = () => {}, annou
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(adminOrder);
     res.json(page(items, q));
+  });
+
+  // Sales: every checkout of one shop-time month as a receipt, and what the paid ones sold.
+  router.get('/admin/sales', (req, res) => {
+    const settings = store.appointmentSettings;
+    const month = parse(salesQuery, req.query).month ?? shopDate(new Date(), settings).slice(0, 7);
+    const receipts = store.orders
+      .filter((o) => o.status !== 'cancelled' && shopDate(new Date(o.createdAt), settings).startsWith(month))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(adminOrder);
+    const paid = receipts.filter((o) => o.paymentStatus === 'paid');
+    const byProduct = new Map();
+    for (const o of paid) for (const i of o.items) {
+      const row = byProduct.get(i.productId) ?? { productId: i.productId, name: i.name, sku: i.sku, quantity: 0, total: 0 };
+      row.quantity += i.quantity;
+      row.total += i.lineTotal;
+      byProduct.set(i.productId, row);
+    }
+    const sold = [...byProduct.values()].sort((a, b) => b.total - a.total);
+    const sum = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
+    res.json({
+      month, receipts, sold,
+      totals: { orders: paid.length, pieces: sum(sold, 'quantity'), items: sum(sold, 'total'), discount: sum(paid, 'discount'), shipping: sum(paid, 'shippingFee'), sales: sum(paid, 'total') },
+    });
   });
 
   router.get('/admin/orders/:number', (req, res) => {

@@ -22,11 +22,30 @@ const setStatus = (ctx, number, body) => request(ctx.app).patch(`/api/admin/orde
 describe('admin access', () => {
   it('blocks customers and anonymous users from every admin endpoint', async () => {
     const { app, customer } = await setup();
-    for (const path of ['/api/admin/orders', '/api/admin/products', '/api/admin/customers', '/api/admin/payments']) {
+    for (const path of ['/api/admin/orders', '/api/admin/sales', '/api/admin/products', '/api/admin/customers', '/api/admin/payments']) {
       expect((await request(app).get(path)).status).toBe(401);
       expect((await request(app).get(path).set(auth(customer))).status).toBe(403);
     }
     expect((await request(app).post('/api/admin/products').set(auth(customer)).send({})).status).toBe(403);
+  });
+});
+
+describe('admin sales', () => {
+  it('shows each checkout of the month as a receipt and adds up only the paid ones', async () => {
+    const ctx = await setup();
+    const order = await paidOrder(ctx);
+    const unpaid = (await placeOrder(ctx.app, ctx.customer)).body.order;
+    const res = await request(ctx.app).get('/api/admin/sales').set(auth(ctx.admin));
+    expect(res.status).toBe(200);
+    const numbers = res.body.receipts.map((o) => o.number);
+    expect(numbers).toEqual(expect.arrayContaining([order.number, unpaid.number]));
+    const paid = res.body.receipts.filter((o) => o.paymentStatus === 'paid');
+    const lines = paid.flatMap((o) => o.items);
+    expect(res.body.totals.pieces).toBe(lines.reduce((n, i) => n + i.quantity, 0));
+    expect(res.body.totals.sales).toBe(paid.reduce((n, o) => n + o.total, 0));
+    expect(res.body.sold.find((r) => r.productId === order.items[0].productId).quantity).toBeGreaterThanOrEqual(order.items[0].quantity);
+    expect((await request(ctx.app).get('/api/admin/sales?month=2001-01').set(auth(ctx.admin))).body.receipts).toEqual([]);
+    expect((await request(ctx.app).get('/api/admin/sales?month=2026-13').set(auth(ctx.admin))).status).toBe(400);
   });
 });
 
